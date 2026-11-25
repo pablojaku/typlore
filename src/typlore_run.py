@@ -22,12 +22,14 @@ from typlore_check import (  # first: it stops with FAIL on a Python older than 
 from typlore_findings import CheckError, Finding, report
 from typlore_git import Git
 from typlore_hosts import BundleHost, Built, Host, Progress
+from typlore_review import check_review
 from typlore_sources import write_sources
 
 # The steps every host shares, run after the host's own steps.
 SHARED_STEPS = (
     "Verify every citation at its pinned commit",
     "Flag stale pages and uncommitted sources",
+    "Report the claim review (reviews.json: do the cited lines support each claim?)",
 )
 
 Finish = Callable[[Built, Git], None]
@@ -90,7 +92,10 @@ def _shared_steps(progress: Progress, wiki: Path, built: Built, git: Git) -> lis
     pages = check_pages(built.pages, built.cites, git) + check_presents(built.pages, built.examples)
     head = git.head()[:7]
     progress.note(f"ok: nothing stale (repo HEAD {head})" if not pages else f"{len(pages)} findings (repo HEAD {head})")
-    return cites + pages
+    progress.step()
+    review, line = check_review(wiki, built.html, built.cites, git)
+    progress.note(line)
+    return cites + pages + review
 
 
 class _Parser(argparse.ArgumentParser):

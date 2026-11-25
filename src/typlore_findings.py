@@ -1,4 +1,6 @@
 """What a check finds, and how a run ends: the findings, worst first, then PASS or FAIL.
+
+The check (typlore_run.py) and the claim review (typlore_review.py) both end this way.
 """
 from __future__ import annotations
 
