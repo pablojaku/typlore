@@ -9,7 +9,6 @@ Exit code 0 means PASS, 1 means FAIL. The last line printed is PASS or FAIL.
 """
 from __future__ import annotations
 
-import argparse
 import subprocess
 import sys
 import tempfile
@@ -19,6 +18,7 @@ from typing import Callable
 from typlore.check import (
     check_citations, check_layout, check_pages, check_presents, install_site,
 )
+from typlore.command import Parser, guarded
 from typlore.findings import CheckError, Finding, report
 from typlore.git import Git
 from typlore.hosts import BundleHost, Built, Host, Progress
@@ -52,8 +52,9 @@ def run_check(host: Host, *, strict: bool = False, finish: Finish | None = None,
         say(f"  {n}. {title}")
     say("")
     progress = Progress(titles, say)
-    with tempfile.TemporaryDirectory() as tmp:
-        try:
+
+    def run() -> int:
+        with tempfile.TemporaryDirectory() as tmp:
             git = _repo(host)
             built = host.build(progress, Path(tmp) / "site")
             if progress.done != len(host.steps):
@@ -65,16 +66,10 @@ def run_check(host: Host, *, strict: bool = False, finish: Finish | None = None,
                 return 1
             if finish:
                 finish(built, git)
-        except CheckError as err:
-            say(f"  {err}")
-            say(f"FAIL{unwritten}")
-            return 1
-        except Exception as err:  # still end on FAIL, whatever went wrong
-            say(f"  unexpected error: {type(err).__name__}: {err}")
-            say(f"FAIL{unwritten}")
-            return 1
-    say(f"PASS ({summary})")
-    return 0
+        say(f"PASS ({summary})")
+        return 0
+
+    return guarded(run, say=say, after_fail=unwritten)
 
 
 def _repo(host: Host) -> Git:
@@ -103,16 +98,9 @@ def _shared_steps(progress: Progress, wiki: Path, built: Built, git: Git) -> lis
     return cites + pages + layout + review
 
 
-class _Parser(argparse.ArgumentParser):
-    def error(self, message):  # a usage mistake ends on FAIL too, exit 1 (argparse would exit 2)
-        self.print_usage(sys.stdout)
-        print(f"FAIL: {message}")
-        sys.exit(1)
-
-
 def main(argv: list[str] | None = None) -> int:
     """Bundle mode's command line (scripts/check.sh and scripts/build.sh run it)."""
-    parser = _Parser(description=__doc__.splitlines()[0])
+    parser = Parser(description=__doc__.splitlines()[0])
     parser.add_argument("wiki", help="wiki directory (holds typlore.toml)")
     parser.add_argument("--repo", help="documented repo; overrides typlore.toml")
     parser.add_argument("--out", help="keep the built site here (replaces a previous build)")

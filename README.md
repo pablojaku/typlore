@@ -105,6 +105,7 @@ src/        typlore.typ (page template), typlore.css, typlore-base.css,
             typlore-search.js (search box),
             typlore/ (the Python package: checker, builder and review tools):
               run.py (the check run, on any host, and its command line),
+              command.py (what every command shares: it ends with PASS or FAIL, whatever happens),
               hosts.py (the host seam and bundle mode's adapter),
               findings.py (findings, worst first, and the PASS or FAIL rule),
               cites.py (the wiki's citations: which can be checked, their numbers, the cited files),

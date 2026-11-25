@@ -29,6 +29,7 @@ from typing import Callable
 
 from typlore.cites import Citations
 from typlore.claims import extract_claims
+from typlore.command import Parser, guarded
 from typlore.findings import CheckError, Finding, report
 from typlore.git import Git
 from typlore.hosts import BundleHost
@@ -152,15 +153,8 @@ def _bundle_loader(wiki: Path, args: argparse.Namespace) -> Loaded:
         raise ReviewError(str(err)) from err
 
 
-class _Parser(argparse.ArgumentParser):
-    def error(self, message):  # a usage mistake ends on FAIL too, exit 1 (argparse would exit 2)
-        self.print_usage(sys.stdout)
-        print(f"FAIL: {message}")
-        sys.exit(1)
-
-
 def _parser() -> argparse.ArgumentParser:
-    ap = _Parser(description=__doc__.splitlines()[0])  # subcommands' parsers are _Parser too
+    ap = Parser(description=__doc__.splitlines()[0])  # subcommands' parsers are Parsers too
     ap.add_argument("wiki", help="wiki directory (holds typlore.toml)")
     ap.add_argument("--repo", help="documented repo; overrides typlore.toml")
     ap.add_argument("--typst", default="typst", help="typst binary")
@@ -218,41 +212,36 @@ def _verdict_file(file: str) -> tuple[list[tuple[str, str, str]], str | None]:
 def main(argv: list[str] | None = None, load: Callable[[Path, argparse.Namespace], Loaded] = _bundle_loader) -> int:
     args = _parser().parse_args(argv)
     wiki = Path(args.wiki).resolve()
-    try:
-        loaded = load(wiki, args)
-        sources = Sources(loaded.git)
-        items = build_items(loaded, sources)
-        ledger = Ledger(wiki, items)
-        by_id = {i.id: i for i in items}
-        asked = args.ids if args.cmd == "show" else [args.id] if args.cmd == "set" else []
-        unknown = [i for i in asked if i not in by_id]
-        if unknown:
-            raise ReviewError(f"no current claim has id {', '.join(unknown)}")
-        if args.cmd == "pending":
-            return _pending(args, ledger, sources)
-        if args.cmd == "show":
-            print("\n\n".join(render(by_id[i], sources, args.around, ledger.verdict(by_id[i])) for i in args.ids))
-            return 0
-        if args.cmd == "set":
-            return _record(ledger, [(by_id[args.id], args.verdict, args.note)], args.by)
-        if args.cmd == "apply":
-            rows_, by = _verdict_file(args.file)
-            by = args.by or by
-            if not by:
-                raise ReviewError("say who judged the claims: `by` in the file, or --by NAME")
-            unknown = [i for i, _, _ in rows_ if i not in by_id]
-            if unknown:
-                raise ReviewError(f"no current claim has id {', '.join(unknown)}; nothing recorded")
-            return _record(ledger, [(by_id[i], v, n) for i, v, n in rows_], by)
-    except (ReviewError, CheckError) as err:  # CheckError: a cited file git can't read, with its fix
-        print(f"  {err}")
-        print("FAIL")
-        return 1
-    except Exception as err:  # still end on FAIL, whatever went wrong
-        print(f"  unexpected error: {type(err).__name__}: {err}")
-        print("FAIL")
-        return 1
+    # ReviewError and CheckError (a cited file git can't read) say what to fix.
+    return guarded(lambda: _run(args, wiki, load), expected=(ReviewError, CheckError))
 
+
+def _run(args: argparse.Namespace, wiki: Path, load: Callable[[Path, argparse.Namespace], Loaded]) -> int:
+    loaded = load(wiki, args)
+    sources = Sources(loaded.git)
+    items = build_items(loaded, sources)
+    ledger = Ledger(wiki, items)
+    by_id = {i.id: i for i in items}
+    asked = args.ids if args.cmd == "show" else [args.id] if args.cmd == "set" else []
+    unknown = [i for i in asked if i not in by_id]
+    if unknown:
+        raise ReviewError(f"no current claim has id {', '.join(unknown)}")
+    if args.cmd == "pending":
+        return _pending(args, ledger, sources)
+    if args.cmd == "show":
+        print("\n\n".join(render(by_id[i], sources, args.around, ledger.verdict(by_id[i])) for i in args.ids))
+        return 0
+    if args.cmd == "set":
+        return _record(ledger, [(by_id[args.id], args.verdict, args.note)], args.by)
+    if args.cmd == "apply":
+        rows_, by = _verdict_file(args.file)
+        by = args.by or by
+        if not by:
+            raise ReviewError("say who judged the claims: `by` in the file, or --by NAME")
+        unknown = [i for i, _, _ in rows_ if i not in by_id]
+        if unknown:
+            raise ReviewError(f"no current claim has id {', '.join(unknown)}; nothing recorded")
+        return _record(ledger, [(by_id[i], v, n) for i, v, n in rows_], by)
     print(f"typlore review: {wiki}")
     # unsupported claims fail; partial and unreviewed ones warn, so --strict fails them too
     passed, _ = report(ledger.findings(), strict=args.strict)

@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from typlore.check import load_config
+from typlore.command import Parser, guarded
 from typlore.findings import CheckError
 from typlore.hosts import BundleHost
 from typlore.run import run_check, write_site
@@ -232,41 +233,32 @@ def cmd_drop(wiki: Path, slugs: list[str]) -> int:
     return 0
 
 
-class _Parser(argparse.ArgumentParser):
-    def error(self, message):  # a usage mistake ends on FAIL too, exit 1 (argparse would exit 2)
-        self.print_usage(sys.stdout)
-        print(f"FAIL: {message}")
-        sys.exit(1)
-
-
 def main(argv: list[str] | None = None) -> int:
-    ap = _Parser(description=__doc__.splitlines()[0])
+    ap = Parser(description=__doc__.splitlines()[0])
     ap.add_argument("wiki", help="wiki directory (holds typlore.toml)")
     ap.add_argument("--typst", default="typst", help="typst binary")
-    sub = ap.add_subparsers(dest="cmd", parser_class=_Parser)
+    sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("list", help="the drafts")
     sub.add_parser("diff", help="a draft against its page").add_argument("slug")
     sub.add_parser("check", help="check the wiki with the drafts in it").add_argument("--strict", action="store_true")
     sub.add_parser("promote", help="move drafts into pages/").add_argument("slugs", nargs="*")
     sub.add_parser("drop", help="delete drafts").add_argument("slugs", nargs="+")
     args = ap.parse_args(argv)
-    wiki = Path(args.wiki).resolve()
-    try:
-        if not (wiki / "typlore.toml").is_file():
-            raise CheckError(f"no typlore.toml in {wiki}")
-        if args.cmd == "diff":
-            return cmd_diff(wiki, args.slug)
-        if args.cmd == "check":
-            return cmd_check(wiki, args.strict, args.typst)
-        if args.cmd == "promote":
-            return cmd_promote(wiki, args.slugs)
-        if args.cmd == "drop":
-            return cmd_drop(wiki, args.slugs)
-        return cmd_list(wiki)
-    except CheckError as err:
-        print(f"  {err}")
-        print("FAIL")
-        return 1
+    return guarded(lambda: _run(args, Path(args.wiki).resolve()))
+
+
+def _run(args: argparse.Namespace, wiki: Path) -> int:
+    if not (wiki / "typlore.toml").is_file():
+        raise CheckError(f"no typlore.toml in {wiki}")
+    if args.cmd == "diff":
+        return cmd_diff(wiki, args.slug)
+    if args.cmd == "check":
+        return cmd_check(wiki, args.strict, args.typst)
+    if args.cmd == "promote":
+        return cmd_promote(wiki, args.slugs)
+    if args.cmd == "drop":
+        return cmd_drop(wiki, args.slugs)
+    return cmd_list(wiki)
 
 
 if __name__ == "__main__":
