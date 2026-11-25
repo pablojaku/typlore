@@ -51,7 +51,8 @@
 // Show rule for the wiki entry file. Links to a page (`@slug`) render as the
 // page title, and the stylesheet ships with the bundle: page-wide rules
 // (typlore-base.css) plus the components (typlore.css), which other hosts such
-// as shiroa load on their own. typlore.js adds the citation toggle and hover previews.
+// as shiroa load on their own. typlore.js adds the citation toggle, hover
+// previews and diagram walkthroughs; scripts/build.sh writes the source pages.
 #let wiki(name: "Wiki", repo-url: none, body) = {
   _config.update((name: name, repo-url: repo-url, source-base: "source/"))
   show ref: it => {
@@ -327,6 +328,7 @@
 
 // Diagrams (typlore-diagram.typ).
 #let diagram-figure = _kit.diagram-figure
+#let walkthrough = _kit.walkthrough
 
 // Cite an external page. The checker counts these but cannot verify them.
 #let src-url(url, title) = {

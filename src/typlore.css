@@ -19,6 +19,8 @@
   --tl-planned: #f2eef8;
   --tl-figure-filter: none;
   --tl-darkness: 0%;          /* 0% light, 100% dark: drives the diagram palette (theme-css) */
+  --tl-badge: #2563eb;        /* step numbers, same as the diagram badges */
+  --tl-badge-ink: #fefefe;
   --tl-switch-on: #22a35a;    /* citation switch track */
   --tl-switch-off: #4b5563;
 }
@@ -41,6 +43,8 @@
     /* Typst draws diagrams in black; flip them on dark backgrounds. */
     --tl-figure-filter: invert(1) hue-rotate(180deg);
     --tl-darkness: 100%;
+    --tl-badge: #7db4e6;
+    --tl-badge-ink: #0f1720;
     --tl-switch-on: #2fb86a;
     --tl-switch-off: #2b3038;
   }
@@ -96,6 +100,25 @@ figure svg { max-width: 100%; height: auto; margin: 0 auto; filter: var(--tl-fig
 figcaption { font-size: 0.9em; color: var(--tl-muted); }
 /* Kit diagrams are recoloured per theme (theme-css), so they are never inverted. */
 .tl-diagram figure svg { filter: none; }
+
+/* Walkthrough: numbered steps beside the diagram; each step lights its part. */
+.tl-walk { display: grid; gap: 12px 24px; margin: 4px 0; }
+@media (min-width: 900px) {
+  .tl-walk-side { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .tl-walk-side .tl-walk-figure { position: sticky; top: 64px; }
+}
+/* Steps under a wide diagram: on a tall enough screen the diagram stays in view while
+   the steps scroll beneath it, so the lit part is always visible. */
+@media (min-width: 900px) and (min-height: 760px) {
+  .tl-walk-stack .tl-walk-figure {
+    position: sticky; top: 52px; z-index: 2; padding: 6px 0 8px;
+    background: var(--tl-card); border-bottom: 1px solid var(--tl-line);
+  }
+}
+.tl-walk figure { margin: 0; }
+/* Each walkthrough ships its own <style>: per step, it dims the diagram and re-lights the
+   step's colour keys. These transitions make the switch a short fade. */
+.tl-walk svg :is(path, use) { transition: opacity 160ms ease, stroke-width 160ms ease; }
 .tl-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px;
   margin: 6px 0 2px; font-size: 0.8em; color: var(--tl-muted); }
 .tl-legend-item { display: inline-flex; align-items: center; gap: 6px; }
@@ -103,6 +126,50 @@ figcaption { font-size: 0.9em; color: var(--tl-muted); }
 /* A diagram's text version: read by screen readers, not shown. */
 .tl-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Play: a script-only control above the steps. */
+.tl-walk-bar { display: none; align-items: center; gap: 10px; margin: 0 0 8px; }
+.tl-js .tl-walk-bar { display: flex; }
+.tl-walk-play {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 10px; cursor: pointer;
+  font: inherit; font-size: 0.85em; font-weight: 600; color: var(--tl-accent);
+  background: none; border: 1px solid var(--tl-line); border-radius: 999px;
+}
+.tl-walk-play:hover, .tl-walk-play[aria-pressed="true"] { background: var(--tl-answer); }
+.tl-walk-play:focus-visible { outline: 2px solid var(--tl-accent); outline-offset: 2px; }
+.tl-play-icon {
+  box-sizing: border-box; width: 9px; height: 12px;
+  border-style: solid; border-color: transparent transparent transparent currentColor;
+  border-width: 6px 0 6px 9px;
+}
+.tl-walk-play[aria-pressed="true"] .tl-play-icon {
+  border-color: currentColor; border-width: 0 3px;   /* two bars: pause */
+}
+.tl-walk-progress { font-size: 0.8em; color: var(--tl-muted); }
+
+.tl-walk-steps { margin: 0; padding: 0; list-style: none; counter-reset: tl-step; }
+/* A phase heading groups the steps of one stage; it is not a step. */
+.tl-walk-steps li.tl-walk-phase {
+  margin: 12px 0 4px; padding: 0 12px; font-size: 0.78em; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--tl-muted);
+}
+.tl-walk-steps li.tl-walk-phase:first-child { margin-top: 0; }
+.tl-walk-steps li[data-step] {
+  position: relative; margin: 0 0 6px; padding: 8px 12px 8px 42px; cursor: pointer;
+  border: 1px solid transparent; border-radius: 8px; counter-increment: tl-step;
+  transition: background-color 150ms, border-color 150ms;
+}
+.tl-walk-steps li[data-step]::before {
+  content: counter(tl-step); position: absolute; left: 12px; top: 9px;
+  width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--tl-badge); color: var(--tl-badge-ink); font-size: 12px; font-weight: 700;
+}
+.tl-walk-steps li[data-step]:hover, .tl-walk-steps li:focus-visible, .tl-walk-steps li.tl-step-on {
+  background: var(--tl-answer); border-color: var(--tl-line); outline: none;
+}
+.tl-walk-steps li.tl-step-pinned { border-color: var(--tl-accent); }
+.tl-walk-steps strong { display: block; margin-bottom: 2px; }
+@media (prefers-reduced-motion: reduce) { .tl-walk-steps li, .tl-walk svg :is(path, use) { transition: none; } }
 
 /* Example: what goes in beside what comes out. Side by side when there is room. */
 .tl-example { margin: 16px 0; }

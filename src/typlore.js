@@ -1,5 +1,8 @@
-// typlore in the browser: the citation on/off toggle and hover previews of cited lines.
-// Clicking a citation is a plain link, so pages still work without this script.
+// typlore in the browser: the citation on/off toggle, hover previews of cited lines,
+// and diagram walkthroughs (each step
+// lights its part of the diagram; Play steps through on its own).
+// Clicking a citation is a plain link, and a walkthrough without this script shows its
+// overview, so pages still work without it.
 //
 // Loaded in <head> so the saved toggle state applies before the page draws. Every
 // handler is delegated to `document`, because shiroa swaps page content in and out.
@@ -17,6 +20,7 @@
     try { localStorage.setItem(KEY, value); } catch (e) { /* private mode: not remembered */ }
   }
   root.classList.toggle(OFF, saved() === "off");
+  root.classList.add("tl-js");  // CSS shows script-only controls (Play, the node hint)
 
   // ---- toggle (a switch: CSS draws it from the class on <html>) ----
   function syncSwitches() {
@@ -191,6 +195,104 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") hide(true);
+  });
+
+  // ---- diagram walkthroughs ----
+  // Hover or focus previews a step; a click pins it (click again to unpin). Leaving the
+  // list returns to the pinned step, or to the overview.
+  function showStep(walk, n) {
+    walk.setAttribute("data-step", String(n));  // the walkthrough's own CSS lights step n
+    stepItems(walk).forEach(function (li) {
+      li.classList.toggle("tl-step-on", li.getAttribute("data-step") === String(n));
+    });
+  }
+  function stepItems(walk) {
+    return Array.prototype.slice.call(walk.querySelectorAll(".tl-walk-steps li[data-step]"));
+  }
+  function stepOf(target) {
+    var li = target && target.closest ? target.closest(".tl-walk-steps li[data-step]") : null;
+    return li ? { li: li, walk: li.closest(".tl-walk") } : null;
+  }
+
+  // Play: show each step in turn, for about as long as it takes to read, then return to
+  // the overview. The button pauses and resumes; pointing at or clicking a step pauses.
+  var plays = new WeakMap();  // walkthrough -> { n: the step showing, timer }
+  function playState(walk, playing, n) {
+    var button = walk.querySelector(".tl-walk-play");
+    if (!button) return;
+    button.setAttribute("aria-pressed", String(playing));
+    var label = button.querySelector(".tl-play-label");
+    if (label) label.textContent = playing ? "Pause" : n ? "Resume" : "Play";
+    var progress = walk.querySelector(".tl-walk-progress");
+    if (progress) progress.textContent = !n ? "" : (playing ? "Step " : "Paused at step ") + n + " of " + stepItems(walk).length;
+  }
+  function pause(walk) {
+    var st = plays.get(walk);
+    if (!st || !st.timer) return;
+    clearTimeout(st.timer);
+    st.timer = 0;
+    playState(walk, false, st.n);
+  }
+  function advance(walk) {
+    var st = plays.get(walk), items = stepItems(walk);
+    if (!st || !document.contains(walk)) return;
+    if (st.n >= items.length) {
+      plays.delete(walk);
+      playState(walk, false, 0);
+      showStep(walk, walk.getAttribute("data-pinned") || 0);
+      return;
+    }
+    st.n += 1;
+    var li = items[st.n - 1];
+    showStep(walk, st.n);
+    playState(walk, true, st.n);
+    if (li.scrollIntoView) li.scrollIntoView({ block: "nearest" });
+    var hidden = li.querySelector(".tl-sr");    // the screen-reader line isn't on screen to read
+    var chars = li.textContent.length - (hidden ? hidden.textContent.length : 0);
+    var read = Math.max(2200, Math.min(6500, 1200 + 38 * chars));
+    st.timer = setTimeout(function () { advance(walk); }, read);
+  }
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest && e.target.closest(".tl-walk-play");
+    var walk = button && button.closest(".tl-walk");
+    if (!walk) return;
+    var st = plays.get(walk);
+    if (st && st.timer) { pause(walk); return; }
+    if (!st) plays.set(walk, { n: 0, timer: 0 });
+    advance(walk);
+  });
+
+  document.addEventListener("mouseover", function (e) {
+    var s = stepOf(e.target);
+    if (s) { pause(s.walk); showStep(s.walk, s.li.getAttribute("data-step")); }
+  });
+  document.addEventListener("focusin", function (e) {
+    var s = stepOf(e.target);
+    if (s) showStep(s.walk, s.li.getAttribute("data-step"));
+  });
+  document.addEventListener("mouseout", function (e) {
+    var s = stepOf(e.target);
+    if (!s || (e.relatedTarget && s.walk.querySelector(".tl-walk-steps").contains(e.relatedTarget))) return;
+    showStep(s.walk, s.walk.getAttribute("data-pinned") || 0);
+  });
+  document.addEventListener("click", function (e) {
+    var s = stepOf(e.target);
+    if (!s || (e.target.closest && e.target.closest("a"))) return;
+    var n = s.li.getAttribute("data-step");
+    var wasPinned = s.walk.getAttribute("data-pinned") === n;
+    pause(s.walk);
+    s.walk.querySelectorAll(".tl-step-pinned").forEach(function (li) { li.classList.remove("tl-step-pinned"); });
+    if (wasPinned) { s.walk.removeAttribute("data-pinned"); showStep(s.walk, 0); return; }
+    s.walk.setAttribute("data-pinned", n);
+    s.li.classList.add("tl-step-pinned");
+    showStep(s.walk, n);
+  });
+  document.addEventListener("keydown", function (e) {
+    var s = stepOf(e.target);
+    if (!s || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+    var items = stepItems(s.walk);
+    var next = items[items.indexOf(s.li) + (e.key === "ArrowDown" ? 1 : -1)];  // skips phase headings
+    if (next) { e.preventDefault(); next.focus(); }
   });
 
   window.addEventListener("scroll", function (e) {

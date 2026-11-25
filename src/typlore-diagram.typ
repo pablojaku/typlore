@@ -12,6 +12,10 @@
 //     edges: (("agent", "ghr", [call]),),
 //   )
 //   #diagram-figure(d, caption: [...])                       // a still diagram
+//   #walkthrough(d, caption: [...], steps: (                  // steps beside it
+//     (node: "agent", title: [Agent], body: [...]),
+//     (route: ("agent", "ghr"), title: [Call], body: [...]),
+//   ))
 //
 // A flow can also carry phases: (label:, nodes:) boxes that group the nodes of one stage.
 //
@@ -113,7 +117,81 @@
   (nodes: nodes, edges: edges, phases: phases, spacing: spacing)
 }
 
+// What a step or case lights: a node, several nodes, a route (a path of ids along edges),
+// or several routes (a path that branches).
+#let _route(d, r) = {
+  assert(type(r) == array and r.len() >= 2, message: "typlore: a route is two or more node ids")
+  for id in r { assert(id in d.nodes, message: "typlore: step route names unknown node " + repr(id)) }
+  let pairs = r.windows(2)
+  for (a, b) in pairs {
+    assert(d.edges.any(e => (e.from, e.to) == (a, b) or (e.from, e.to) == (b, a)),
+      message: "typlore: step route has no edge " + a + " -> " + b)
+  }
+  (nodes: r, edges: pairs)
+}
+
+#let _focus(d, step) = {
+  if "route" in step or "routes" in step {
+    let parts = (if "route" in step { (step.route,) } else { step.routes }).map(r => _route(d, r))
+    (nodes: parts.map(p => p.nodes).flatten().dedup(), edges: parts.map(p => p.edges).join())
+  } else {
+    let ids = if "node" in step { (step.node,) } else { step.at("nodes", default: ()) }
+    assert(ids.len() > 0, message: "typlore: a step needs node:, nodes:, route: or routes:")
+    for id in ids { assert(id in d.nodes, message: "typlore: step names unknown node " + repr(id)) }
+    (nodes: ids, edges: ())
+  }
+}
+
+// The keyed elements a focus lights: its nodes, the edges between them, and their phases.
+#let _lit(d, f) = {
+  let edges = d.edges.enumerate()
+    .filter(((j, e)) => f.edges.any(p => p == (e.from, e.to) or p == (e.to, e.from)))
+    .map(((j, e)) => "e" + str(j))
+  let phases = d.phases.enumerate()
+    .filter(((j, p)) => f.nodes.any(id => id in p.nodes))
+    .map(((j, p)) => "p" + str(j))
+  (nodes: f.nodes, edges: edges, phases: phases)
+}
+
 // ---- drawing ----
+
+// Colour keys. A walkthrough is drawn once: every node and edge gets its own copy of its
+// palette colours, nudged by a few steps in one channel (invisible to the eye). Typst
+// writes each colour onto every shape and glyph it paints, so CSS can find "everything
+// node 3 painted" by colour, dim the rest, and recolour each key for dark themes.
+#let _byte(x) = int(calc.round(x / 100% * 255))
+#let _key(base, t) = {
+  let (r, g, b) = base.components(alpha: false).map(_byte)
+  let k = t + 1
+  rgb(r, g, if b + k <= 255 { b + k } else { b - k })
+}
+
+// Per element (node id, edge index as "e<i>", phase index as "p<i>"): role -> (paint,
+// palette colour it stands for). A node's first role is its fill (typlore.js relies on it).
+#let _keys(d) = {
+  let out = (:)
+  let ids = d.nodes.keys()
+  for (t, id) in ids.enumerate() {
+    let k = kinds.at(d.nodes.at(id).kind)
+    let roles = (fill: k.fill, stroke: k.stroke, ink: _ink, badge: _badge, badge-ink: _badge-ink)
+    out.insert(id, roles.pairs().map(((role, c)) => (role, (paint: _key(c.light, t), base: c))).to-dict())
+  }
+  for (j, e) in d.edges.enumerate() {
+    let t = ids.len() + j
+    out.insert("e" + str(j), (line: (paint: _key(_line.light, t), base: _line), ink: (paint: _key(_ink.light, t), base: _ink)))
+  }
+  for (j, p) in d.phases.enumerate() {
+    let t = ids.len() + d.edges.len() + j
+    out.insert("p" + str(j), (line: (paint: _key(_phase-line.light, t), base: _phase-line),
+      ink: (paint: _key(_phase-ink.light, t), base: _phase-ink)))
+  }
+  // Keys must not collide with each other or with a palette colour (CSS matches by value).
+  let all = out.values().map(r => r.values().map(c => c.paint.to-hex())).flatten()
+  let palette = _palette().map(c => c.light.to-hex())
+  assert(all.dedup().len() == all.len() and all.all(h => h not in palette),
+    message: "typlore: diagram colour keys collide; reorder or split the diagram")
+  out
+}
 
 #let _badge-box(n, fill, ink) = box(
   fill: fill, radius: 99pt, inset: (x: 3.4pt, y: 1.8pt), baseline: 18%,
@@ -207,7 +285,65 @@
   }
 ]
 
+// What a step or case lights, for a step list or a case: "Highlighted: Agent to ghr."
+#let _highlighted(d, s) = {
+  let name(id) = d.nodes.at(id).label
+  let path(r) = r.map(name).join([ to ])
+  let what = if "route" in s { path(s.route) } else if "routes" in s { s.routes.map(path).join([; ]) }
+    else if "node" in s { name(s.node) } else { s.nodes.map(name).join([, ]) }
+  _sr("span")[Highlighted: #what.]
+}
+
 #let _figure(body, caption) = figure(body, caption: caption, kind: "typlore-diagram", supplement: [Figure])
+
+// Every keyed diagram needs its own element id, for its own CSS.
+#let _ids = counter("typlore-diagram-id")
+
+#let _mix(key, base) = "color-mix(in srgb, " + key.to-hex() + ", " + base.dark.to-hex() + " var(--tl-darkness, 0%))"
+#let _paints(keys, id) = keys.at(id).values().map(c => c.paint.to-hex())
+// Shapes to dim: drawn paths and glyph copies (use), but not the glyph outlines in
+// <defs>. Those have no fill to re-light by, and Safari applies a rule on them to every
+// copy, so a lit node's label would stay dim.
+#let _shapes = " svg :is(path, use):not(defs *):not([fill=\"" + _surface.light.to-hex() + "\"])"
+
+// Dark-theme colours for a keyed diagram's colour keys.
+#let _key-css(sel, keys) = {
+  let rules = ()
+  for (_, roles) in keys {
+    for (_, c) in roles {
+      let h = c.paint.to-hex()
+      rules.push(sel + " svg [fill=\"" + h + "\"] { fill: " + _mix(c.paint, c.base) + "; }")
+      rules.push(sel + " svg [stroke=\"" + h + "\"] { stroke: " + _mix(c.paint, c.base) + "; }")
+    }
+  }
+  rules
+}
+
+// Under `scope`, re-light what focus f names. The caller dims everything first, with a
+// rule of lower specificity (see walkthrough and compare).
+#let _light-css(scope, d, keys, f) = {
+  let lit = _lit(d, f)
+  let match = (lit.nodes + lit.edges + lit.phases).map(id => _paints(keys, id)).flatten()
+    .map(h => "[fill=\"" + h + "\"], [stroke=\"" + h + "\"]").join(", ")
+  let outlines = lit.nodes.map(id => keys.at(id).stroke) + lit.edges.map(id => keys.at(id).line)
+  let strokes = outlines.map(c => "[stroke=\"" + c.paint.to-hex() + "\"]").join(", ")
+  (
+    scope + _shapes + ":is(" + match + ") { opacity: 1; }",
+    scope + _shapes + ":is(" + strokes + ") { stroke-width: 1.8px; }",
+  )
+}
+
+// Step numbers by node: each step's number goes on the node it starts at.
+#let _badges(focuses) = {
+  let out = (:)
+  for (i, f) in focuses.enumerate() { out.insert(f.nodes.first(), out.at(f.nodes.first(), default: ()) + (i + 1,)) }
+  out
+}
+
+#let _wide(d) = {
+  let xs = d.nodes.values().map(n => n.pos.at(0))
+  calc.max(..xs) - calc.min(..xs) >= 3
+}
 
 // A still diagram with an optional legend, as a numbered figure.
 #let diagram-figure(d, caption: none, legend: true) = {
@@ -215,4 +351,60 @@
     #_figure([#_drawing(d) #_text-version(d)], caption)
     #if legend { _legend(d) }
   ]
+}
+
+// A diagram with numbered steps beside it (below it when the diagram is wide). Each step
+// lights its node or route: the diagram is drawn once with colour keys, and typlore.js
+// sets data-step on the walkthrough so its CSS dims everything else. The Play button
+// steps through on its own. Steps are grouped under the phase of the node they start at.
+// Without JavaScript the whole diagram shows, with step numbers on the nodes.
+// steps: ((node: id | nodes: (ids) | route: (ids) | routes: ((ids), ...), title: content, body: content), ...)
+#let walkthrough(d, caption: none, steps: (), legend: true, layout: auto) = {
+  assert(steps.len() > 0, message: "typlore: walkthrough() needs steps")
+  let focuses = steps.map(s => _focus(d, s))
+  let badges = _badges(focuses)
+  let layout = if layout != auto { layout } else if _wide(d) { "stack" } else { "side" }
+  let keys = _keys(d)
+  let rows = ()
+  let current = none
+  for (i, s) in steps.enumerate() {
+    let phase = d.phases.position(p => focuses.at(i).nodes.first() in p.nodes)
+    if phase != none and phase != current {
+      rows.push(html.elem("li", attrs: (class: "tl-walk-phase"), d.phases.at(phase).label))
+    }
+    current = phase
+    rows.push(html.elem("li", attrs: ("data-step": str(i + 1), tabindex: "0"))[
+      #if s.at("title", default: none) != none { html.elem("strong", s.title) }
+      #s.at("body", default: [])
+      #_highlighted(d, s)
+    ])
+  }
+  _ids.step()
+  context {
+    let id = "tl-walk-" + str(_ids.get().first())
+    let sel = "#" + id
+    let on = sel + "[data-step=\"{n}\"]:not([data-step=\"0\"])"
+    let css = _key-css(sel, keys)
+    css.push(sel + "[data-step]:not([data-step=\"0\"])" + _shapes + " { opacity: 0.18; }")
+    for (i, f) in focuses.enumerate() { css += _light-css(on.replace("{n}", str(i + 1)), d, keys, f) }
+    html.elem("div", attrs: (class: "tl-diagram tl-walk tl-walk-" + layout, id: id, "data-step": "0"))[
+      #html.elem("style", css.join("\n"))
+      #html.elem("div", attrs: (class: "tl-walk-figure"))[
+        #_figure([#_drawing(d, keys: keys, badges: badges) #_text-version(d)], caption)
+        #if legend { _legend(d) }
+      ]
+      #html.elem("div", attrs: (class: "tl-walk-panel"))[
+        #if steps.len() > 1 {
+          html.elem("div", attrs: (class: "tl-walk-bar"))[
+            #html.elem("button", attrs: (class: "tl-walk-play", type: "button", "aria-pressed": "false"))[
+              #html.elem("span", attrs: (class: "tl-play-icon", "aria-hidden": "true"))
+              #html.elem("span", attrs: (class: "tl-play-label"))[Play]
+            ]
+            #html.elem("span", attrs: (class: "tl-walk-progress", "aria-live": "polite"))
+          ]
+        }
+        #html.elem("ol", attrs: (class: "tl-walk-steps"), rows.join())
+      ]
+    ]
+  }
 }

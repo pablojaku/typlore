@@ -15,6 +15,7 @@ SRC = ROOT / "src"
 CONTRACT = {
     claims.CITE_MARKER: ("typlore.typ", "typlore.js", "typlore.css"),
     claims.SOURCES: ("typlore.typ", "typlore.css"),
+    claims.TEXT_VERSION: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
 }
 
 
