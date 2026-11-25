@@ -1,13 +1,20 @@
 """Tests for the claim review: unit tests with a fake repo, then the real commands."""
 
+import contextlib
+import io
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+from helpers import ROOT, commit_files, make_repo, make_wiki, page
 from test_claims import mark
 from typlore_cites import Citations
-from typlore_review import Loaded, ReviewError, Sources, build_items, check_review
+from typlore_findings import CheckError
+from typlore_run import main as check
+from typlore_present import enclosing, render
+from typlore_review import Loaded, ReviewError, Sources, build_items, check_review, main
 from typlore_verdicts import Ledger, reviewed
 
 SHA = "a" * 40
@@ -136,6 +143,131 @@ class Verdicts(unittest.TestCase):
         (self.wiki / "reviews.json").write_text('{"reviews": {"abc": {"verdict": "fine"}}}')
         with self.assertRaisesRegex(ReviewError, "valid verdict"):
             Ledger(self.wiki, self.items)
+
+    def test_render_marks_the_cited_lines_and_shows_lines_around_them(self):
+        text = render(self.items[0], Sources(FakeGit()), around=1)
+        self.assertIn("Claim: One.", text)
+        self.assertIn("Context (the claim is in [[ ]]): [[One.]] Two. Three.", text)
+        self.assertIn("Source [1]: a.py:2-3@aaaaaaa", text)
+        self.assertIn("      1  line 1\n>     2  line 2\n>     3  line 3\n      4  line 4", text)
+        self.assertNotIn("line 5", text)
+
+    def test_enclosing_names_the_block_or_the_markdown_heading_above(self):
+        code = ["def run():", "    x = 1", "    if x:", "        # note", "        go()", "LIMIT = 5"]
+        self.assertEqual(enclosing(code, 5, 5), "if x: (line 3)")
+        self.assertEqual(enclosing(code, 2, 5), "def run(): (line 1)")
+        self.assertIsNone(enclosing(code, 6, 6))
+        self.assertEqual(enclosing(["# Title", "", "## Limits", "text", "more"], 5, 5, "a.md"), "## Limits (line 3)")
+
+
+def run(command, *args: str) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = command(list(args))
+    return code, out.getvalue()
+
+
+class ReviewCommand(unittest.TestCase):
+    """The commands against a real repo and a real typst build."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self.tmp.name)
+        self.repo = self.project / "repo"
+        self.sha = make_repo(self.repo, {"a.py": "\n".join(FILE) + "\n"})
+        body = ('It waits for its turn.#src("a.py", lines: (2, 3))\n\n'
+                'Then it calls `gh`.#src("a.py", lines: 5)\n\n#example[`a.py`][A turn.]')
+        self.wiki = make_wiki(self.project, self.repo, {"intro": page("intro", self.sha, body=body)})
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def pending_ids(self) -> list[str]:
+        code, out = run(main, str(self.wiki), "pending", "--json")
+        self.assertEqual(code, 0, out)
+        return [row["id"] for row in json.loads(out)]
+
+    def test_review_cycle_from_pending_to_pass(self):
+        code, out = run(check, str(self.wiki))
+        self.assertEqual(code, 0, out)
+        self.assertIn("not reviewed yet", out)          # no reviews.json: reported, not warned
+        self.assertIn("0 warnings", out)
+
+        code, out = run(main, str(self.wiki), "pending")
+        self.assertIn("Claim: It waits for its turn.", out)
+        self.assertIn(">     2  line 2", out)
+        self.assertIn("2 of 2 pending claims shown", out)
+
+        first, second = self.pending_ids()
+        code, out = run(main, str(self.wiki), "set", first, "supported", "--by", "tester")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.pending_ids(), [second])
+
+        code, out = run(check, str(self.wiki))          # reviewed in part: the rest warns
+        self.assertEqual(code, 0, out)
+        self.assertIn("WARN intro: 1 of 2 cited claims not reviewed", out)
+
+        verdicts = self.project / "verdicts.json"
+        verdicts.write_text(json.dumps({"by": "tester", "verdicts": [
+            {"id": second, "verdict": "unsupported", "note": "line 5 never calls gh"}]}))
+        code, out = run(main, str(self.wiki), "apply", str(verdicts))
+        self.assertEqual(code, 0, out)
+
+        code, out = run(check, str(self.wiki))          # an unsupported claim fails the check
+        self.assertEqual(code, 1)
+        self.assertIn(f"FAIL intro: claim {second} [2] is not supported", out)
+        code, out = run(main, str(self.wiki))
+        self.assertEqual(code, 1)
+        self.assertTrue(out.rstrip().endswith("FAIL (2 cited claims: 1 supported, 0 partial, 1 unsupported, 0 pending)"), out)
+
+    def test_changing_the_cited_code_expires_the_verdict(self):
+        first, second = self.pending_ids()
+        for claim in (first, second):
+            run(main, str(self.wiki), "set", claim, "supported", "--by", "tester")
+        self.assertEqual(self.pending_ids(), [])
+
+        new_sha = commit_files(self.repo, {"a.py": "\n".join(["line 1", "changed", *FILE[2:]]) + "\n"})
+        page_file = self.wiki / "pages" / "intro.typ"
+        page_file.write_text(page_file.read_text().replace(self.sha, new_sha))
+        self.assertEqual(len(self.pending_ids()), 1)    # only the claim whose lines changed
+
+    def test_unknown_ids_and_missing_reviewer_record_nothing(self):
+        code, out = run(main, str(self.wiki), "set", "nope", "supported", "--by", "tester")
+        self.assertEqual(code, 1)
+        self.assertIn("no current claim has id nope", out)
+        verdicts = self.project / "verdicts.json"
+        verdicts.write_text(json.dumps({"verdicts": [{"id": self.pending_ids()[0], "verdict": "supported"}]}))
+        code, out = run(main, str(self.wiki), "apply", str(verdicts))
+        self.assertEqual(code, 1)
+        self.assertIn("say who judged", out)
+        self.assertFalse((self.wiki / "reviews.json").exists())
+
+    def test_a_usage_mistake_ends_with_fail_and_exit_1(self):
+        for args in ((), (str(self.wiki), "--nope"), (str(self.wiki), "set", "x", "fine", "--by", "t")):
+            with self.subTest(args=args), self.assertRaises(SystemExit) as stop:
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    main(list(args))
+            self.assertEqual(stop.exception.code, 1)
+            self.assertTrue(out.getvalue().rstrip().splitlines()[-1].startswith("FAIL: "), out.getvalue())
+        result = subprocess.run(["bash", str(ROOT / "scripts" / "review.sh")], capture_output=True, text=True)
+        self.assertEqual((result.returncode, result.stdout.splitlines()[-1]), (1, "FAIL: no wiki directory given"))
+
+
+
+class MissingBlob(unittest.TestCase):
+    def test_a_cited_file_git_cant_read_ends_with_its_message_not_unexpected_error(self):
+        class PartialClone(FakeGit):
+            def file_text(self, commit, path):
+                raise CheckError("a.py is in commit abc1234, but its contents aren't in this clone")
+
+        load = lambda wiki, args: Loaded({"intro": f"<p>It waits. {mark(1)}</p>"}, Citations([cite()]), PartialClone())
+        with tempfile.TemporaryDirectory() as wiki:
+            code, out = run(lambda argv: main(argv, load=load), wiki, "pending")
+        self.assertEqual(code, 1)
+        self.assertIn("  a.py is in commit abc1234, but its contents aren't in this clone", out)
+        self.assertNotIn("unexpected error", out)
+        self.assertEqual(out.rstrip().splitlines()[-1], "FAIL")
 
 
 if __name__ == "__main__":
