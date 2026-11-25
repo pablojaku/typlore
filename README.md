@@ -1,0 +1,140 @@
+# typlore
+
+An agent skill and Typst template for project wikis. A wiki presents the whole
+project, not only its code: what it is for, what goes in and what comes out,
+examples of it in use, and how the code makes it work. It does so at four depths,
+from "what is this?" to code reference. Each page is an explainer:
+the answer first, one question per panel, diagrams, and sources pinned to a
+commit. The wiki builds into a static site, either with Typst's `bundle` export
+or with [shiroa](https://github.com/Myriad-Dreamin/shiroa) (sidebar, search, themes).
+
+Diagrams are written as data (nodes with a kind, edges, steps) and drawn by a small kit
+on fletcher: colour by meaning, a legend, true dark-mode colours, and walkthroughs where
+each step lights its node or route (with a Play button). The same diagram can be shown
+once per case to compare outcomes, phases box the nodes of one stage, and a click on a
+node shows the code behind it. Sequence diagrams show who sends what to whom, in order, and
+timelines list what happened when, as text a screen reader and the claim review read as is. Screen readers get each diagram as text (its boxes,
+connections and highlighted steps), written from the same data. Citations can be switched off per reader. When they're on, hovering one previews
+the cited lines, and clicking opens the file at its pinned commit in a new tab.
+
+Nothing an agent writes reaches the wiki unread: it drafts pages into `candidates/`,
+`scripts/candidates.sh <wiki> check` builds a preview with them, and only the owner, at a
+terminal, promotes them into `pages/`.
+
+Every build also writes the whole wiki as one PDF (`<name>-wiki.pdf`), from the same pages,
+and every page's sidebar links to it: a title page and contents, then each page on its
+own sheets, with its diagrams drawn, a walkthrough's steps listed under it, and the same
+citation numbers and source lists as the site.
+
+> Status: P0 done: the skill, the page template, the checker.
+> P1 done: interactive diagrams (walkthroughs with Play, comparisons, phases, code behind nodes).
+> Also done: the claim review, which records whether each cited range supports its sentence.
+> P2 done: a sidebar, previous/next links and search in typlore's own build, a PDF of the
+> whole wiki beside the site, and a guide and workflow for publishing a wiki on GitHub Pages
+> beside its repository, at `/<repository>/`. The workflow
+> has not run on GitHub yet: typlore has no GitHub repository.
+
+## Try it
+
+Give an agent `skill/SKILL.md` in the project you want a wiki for. Its Init step sets up
+the wiki folder (`typlore.toml`, `wiki.typ`, `pages/`), and every page cites that
+project's own files at a pinned commit. Then:
+
+```sh
+scripts/check.sh path/to/wiki        # read-only: build, verify every citation, flag stale pages
+scripts/build.sh path/to/wiki -y     # the same check, then the site and its PDF in path/to/wiki/dist
+python3 -m http.server 25520 --bind 127.0.0.1 --directory path/to/wiki/dist
+```
+
+## Audience layers
+
+| Layer | Reader | Example question |
+|---|---|---|
+| **L0 What** | Anyone | What does this project do? |
+| **L1 Concepts** | Engineer new to the domain | Why do agents on one Mac need to share GitHub's limits? |
+| **L2 Architecture** | Contributor | How do agents take turns on GitHub? |
+| **L3 Code** | Maintainer | What should an agent do after each exit code? |
+
+## What gets checked
+
+`scripts/check.sh <wiki>` is read-only and ends with `PASS` or `FAIL` (exit 0 or 1,
+also for a usage mistake). It reads the repo without writing to it: no index refresh,
+no fsmonitor daemon, and no download in a partial clone.
+
+| Check | Result if it fails |
+|---|---|
+| The site builds: every `@page` link and up/down link resolves | FAIL (Typst compile error) |
+| Every cited file and line range exists at its pinned commit | FAIL |
+| Every page and citation is pinned to a full commit SHA, not a branch or tag | FAIL |
+| Cited paths and a page's `sources:` are repo paths, written one way: no leading `/`, no `.` or `..` parts (read as paths, never as git patterns) | FAIL |
+| Every cited file gets its own page in the site: no two differ only in letter case, and no name is too long | FAIL |
+| A page's sources changed since its commit (the page is stale) | WARN |
+| A page cites a file with uncommitted changes | WARN |
+| A page cites nothing, or a page below L0 has no `up:` link | WARN |
+| No L0 page shows the project in use with an `example` (what goes in, what comes out) | WARN |
+| A label or box in a diagram collides with another, crosses a phase outline, or sticks out of the drawing | WARN |
+| A path in a page's `sources:` doesn't exist at its commit | WARN |
+| A reviewed claim was judged unsupported by its cited lines | FAIL |
+| A claim was judged partly supported, or was not reviewed since it changed | WARN |
+
+`--strict` turns warnings into failures. `scripts/build.sh <wiki>` runs the same
+check and writes `dist/` only when it passes.
+
+The checker proves a citation *exists*. Whether the cited lines support the
+sentence is a judgment, so it is reviewed, not computed:
+
+```sh
+scripts/review.sh <wiki> pending     # every unreviewed claim beside its cited lines
+scripts/review.sh <wiki> apply verdicts.json   # record supported / partial / unsupported
+scripts/review.sh <wiki>             # summary; ends PASS or FAIL
+```
+
+Verdicts are kept in `<wiki>/reviews.json`. Each belongs to one claim and its
+cited lines, so editing the sentence or the code sends that claim back to
+review. A wiki with no `reviews.json` is reported as not reviewed, without
+warnings. See `skill/SKILL.md`, section Review.
+
+## Layout
+
+```
+skill/      SKILL.md and its references: the workflow an agent follows;
+            templates/github-pages.yml: the workflow that publishes a wiki
+src/        typlore.typ (page template), typlore.css, typlore-base.css,
+            typlore.js (citation toggle, previews, walkthroughs and Play, node code),
+            typlore-diagram.typ (diagram kit),
+            typlore_run.py (the check run, on any host, and its command line),
+            typlore_hosts.py (the host seam and bundle mode's adapter),
+            typlore_findings.py (findings, worst first, and the PASS or FAIL rule),
+            typlore_cites.py (the wiki's citations: which can be checked, their numbers, the cited files),
+            typlore_check.py (the check's rules and typst), typlore_git.py (reads the repo, never writes),
+            typlore_sources.py (source pages),
+            typlore_layout.py (labels and boxes that collide in a diagram),
+            typlore_review.py (claim review: claims and its command line), typlore_claims.py,
+            typlore_verdicts.py (the recorded verdicts), typlore_present.py (a claim beside its lines),
+            typlore-search.js and typlore_search.py (search box and its index)
+scripts/    build.sh, check.sh, review.sh (bundle mode)
+tests/      unit tests (git mocked) and integration tests (real git and typst)
+```
+
+## Why Typst
+
+- **Pages are source files in git.** The HTML site is build output.
+- **Mistakes fail the build.** A link to a page that doesn't exist is a compile error.
+- **Pages carry queryable metadata.** `typst query` reads each page's layer,
+  sources and commit, which is how the checker finds citations and stale pages.
+
+Requires Typst 0.15.1 and Python 3.11+. Bundle export is experimental in Typst
+0.15, so pin the version.
+
+## Tests
+
+```sh
+cd tests && python3 -m unittest
+shellcheck scripts/*.sh
+```
+
+## Credits
+
+- Explainer page style adapted from [archify](https://github.com/tt-a1i/archify) (Apache-2.0).
+- Wiki workflow from [Karpathy's LLM Wiki idea](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
+  and [Astro-Han/karpathy-llm-wiki](https://github.com/Astro-Han/karpathy-llm-wiki) (MIT).
