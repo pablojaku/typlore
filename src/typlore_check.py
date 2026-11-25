@@ -1,13 +1,26 @@
-"""The check's rules: what makes a citation or a page fail or warn.
+"""The check's rules and its read-only tools: git, typst and the wiki's config.
 
 The rules take a wiki's metadata and return findings (FAIL or WARN). They read the
 documented repository only through Git, which never writes to it (ADR 0004).
+typlore_run.py runs them in order on any host; typlore_hosts.py builds the wiki.
 """
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11, such as macOS's /usr/bin/python3 (3.9)
+    print(f"FAIL: typlore needs Python 3.11 or newer; {sys.executable} is {sys.version.split()[0]}")
+    sys.exit(1)
+from dataclasses import dataclass
+from pathlib import Path
+
 from typlore_cites import Citations, pinned, repo_relative
-from typlore_findings import Finding
+from typlore_findings import CheckError, Finding
 from typlore_git import Git
 from typlore_sources import name_clashes
 
@@ -103,3 +116,64 @@ def check_presents(pages: list[dict], examples: list[dict]) -> list[Finding]:
         return []
     return [Finding("WARN", front[0], "no L0 page shows the project in use: add an `example` with what goes "
                     "in and what comes out (page-authoring.md, Present the project)")]
+
+
+def _typst_errors(stderr: str) -> str:
+    lines = stderr.splitlines()
+    start = next((i for i, line in enumerate(lines) if line.startswith("error")), 0)
+    return "\n".join(lines[start:]).strip() or "typst failed without a message"
+
+
+class Typst:
+    """Compile and query the wiki bundle with the typst CLI."""
+
+    def __init__(self, entry: Path, root: Path, binary: str = "typst"):
+        self.entry, self.root, self.binary = entry, root, binary
+
+    def _run(self, *args: str) -> subprocess.CompletedProcess:
+        cmd = [self.binary, *args, "--root", str(self.root), "--features", "bundle,html"]
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True)
+        except FileNotFoundError as err:
+            raise CheckError(f"typst not found ({self.binary}). Install Typst 0.15.1") from err
+
+    def build(self, out_dir: Path) -> None:
+        """Write the site."""
+        res = self._run("compile", str(self.entry), str(out_dir), "-f", "bundle")
+        if res.returncode != 0:
+            raise CheckError("build failed:\n" + _typst_errors(res.stderr))
+
+    def query(self, label: str) -> list[dict]:
+        res = self._run("query", str(self.entry), f"<{label}>", "--field", "value",
+                        "--target", "bundle")
+        if res.returncode != 0:
+            raise CheckError(f"query <{label}> failed:\n" + _typst_errors(res.stderr))
+        return json.loads(res.stdout)
+
+
+@dataclass(frozen=True)
+class Config:
+    name: str
+    repo: Path
+    entry: Path
+    root: Path
+
+
+def load_config(wiki: Path, repo_override: str | None = None) -> Config:
+    path = wiki / "typlore.toml"
+    if not path.is_file():
+        raise CheckError(f"no typlore.toml in {wiki}. See skill/SKILL.md, section Init")
+    try:
+        data = tomllib.loads(path.read_text())
+    except tomllib.TOMLDecodeError as err:
+        raise CheckError(f"{path} is not valid TOML: {err}") from err
+    for key in ("name", "repo"):
+        if key not in data:
+            raise CheckError(f"typlore.toml needs `{key}`")
+    repo = Path(repo_override) if repo_override else wiki / data["repo"]
+    return Config(
+        name=data["name"],
+        repo=repo.resolve(),
+        entry=(wiki / data.get("entry", "wiki.typ")).resolve(),
+        root=(wiki / data.get("typst_root", ".")).resolve(),
+    )
