@@ -5,6 +5,8 @@
 // pinned to a commit of the documented repository.
 // Authoring guide: skill/references/page-authoring.md
 
+#import "typlore-diagram.typ" as _kit: flow, kinds, theme-css
+
 #let layers = (
   L0: (name: "What", reader: "Anyone"),
   L1: (name: "Concepts", reader: "An engineer new to the domain"),
@@ -56,7 +58,7 @@
     let el = it.element
     if el != none and el.func() == heading { link(it.target, el.body) } else { it }
   }
-  asset("typlore.css", read("typlore-base.css") + "\n" + read("typlore.css"))
+  asset("typlore.css", read("typlore-base.css") + "\n" + read("typlore.css") + "\n" + theme-css())
   asset("typlore.js", read("typlore.js"))
   body
 }
@@ -322,6 +324,9 @@
 // Cite lines of a file in the documented repo, at the page's commit unless
 // `commit` is given. Renders a numbered marker that links to the source list.
 #let src(path, lines: none, commit: none) = _repo-cite(path, lines, commit, _cite-marker)
+
+// Diagrams (typlore-diagram.typ).
+#let diagram-figure = _kit.diagram-figure
 
 // Cite an external page. The checker counts these but cannot verify them.
 #let src-url(url, title) = {
