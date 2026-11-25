@@ -10,6 +10,7 @@ the claim review, PASS or FAIL) is the same on every host: typlore_run.run_check
 """
 from __future__ import annotations
 
+import dataclasses
 import shutil
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -74,12 +75,16 @@ class BundleHost:
         "Read page and citation metadata",
     )
 
-    def __init__(self, wiki: Path, repo: str | None = None, typst: str = "typst"):
-        self.wiki, self._repo, self._binary = wiki, repo, typst
+    def __init__(self, wiki: Path, repo: str | None = None, typst: str = "typst", entry: Path | None = None):
+        """`entry`: compile this file instead of typlore.toml's entry (the candidates
+        preview, typlore_candidates.py)."""
+        self.wiki, self._repo, self._binary, self._entry = wiki, repo, typst, entry
         self._typst: Typst | None = None
 
     def _config(self):
         cfg = load_config(self.wiki, self._repo)   # CheckError when typlore.toml is missing or wrong
+        if self._entry is not None:
+            cfg = dataclasses.replace(cfg, entry=self._entry)
         if self._typst is None:
             self._typst = Typst(cfg.entry, cfg.root, self._binary)
         return cfg

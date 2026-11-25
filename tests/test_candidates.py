@@ -1,0 +1,93 @@
+"""Tests for the review gate (src/typlore_candidates.py, scripts/candidates.sh)."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from helpers import make_repo, make_wiki, page
+from test_scripts import script
+from typlore_candidates import add_include
+
+README = "one\ntwo\nthree\n"
+
+
+class Gate(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        project = Path(self.tmp.name)
+        self.sha = make_repo(project / "repo", {"README.md": README})
+        intro = page("intro", self.sha, body='The first claim.#src("README.md", lines: 1)')
+        self.wiki = make_wiki(project, project / "repo", {"intro": intro})
+        (self.wiki / "log.md").write_text("# demo wiki log\n")
+        drafts = self.wiki / "candidates"
+        drafts.mkdir()
+        (drafts / "intro.typ").write_text((self.wiki / "pages" / "intro.typ").read_text()
+                                          .replace("The first claim.", "The first claim, rewritten."))
+        (drafts / "deep.typ").write_text('#import "../../src/typlore.typ": *\n' + page(
+            "deep", self.sha, layer="L1", up="<intro>", body='A deeper claim.#src("README.md", lines: 2)'))
+        self.entry = (self.wiki / "wiki.typ").read_text()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_list_says_which_drafts_are_new_and_which_change_a_page(self):
+        result = script("candidates.sh", str(self.wiki))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("deep (L1): Page deep. new page", result.stdout)
+        self.assertIn("intro (L0): Page intro. changes pages/intro.typ (+1 -1 lines)", result.stdout)
+        self.assertEqual(result.stdout.splitlines()[-1], "PASS (2 drafts)")
+
+    def test_diff_shows_a_draft_against_its_page(self):
+        result = script("candidates.sh", str(self.wiki), "diff", "intro")
+        self.assertIn("+  The first claim, rewritten.", result.stdout)
+        self.assertIn("-  The first claim.", result.stdout)
+
+    def test_check_builds_the_wiki_with_the_drafts_and_writes_a_preview_only(self):
+        result = script("candidates.sh", str(self.wiki), "check")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        preview = self.wiki / "candidates" / "preview"
+        self.assertIn("The first claim, rewritten.", (preview / "intro.html").read_text())
+        self.assertIn("A deeper claim.", (preview / "deep.html").read_text())
+        self.assertIn("PASS (2 pages, 2 citations", result.stdout)
+        self.assertFalse((self.wiki / "dist").exists())                  # the wiki's own site: untouched
+        self.assertEqual((self.wiki / "wiki.typ").read_text(), self.entry)
+        self.assertEqual(sorted(p.name for p in self.wiki.iterdir() if p.name.startswith(".")), [])
+
+    def test_check_fails_a_draft_whose_citation_is_wrong(self):
+        deep = self.wiki / "candidates" / "deep.typ"
+        deep.write_text(deep.read_text().replace("lines: 2)", "lines: 9)"))
+        result = script("candidates.sh", str(self.wiki), "check")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("deep", result.stdout)
+        self.assertEqual(result.stdout.splitlines()[-1].split(" ")[0], "FAIL")
+
+    def test_a_draft_named_unlike_its_slug_fails(self):
+        (self.wiki / "candidates" / "deep.typ").rename(self.wiki / "candidates" / "other.typ")
+        result = script("candidates.sh", str(self.wiki))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("candidates/other.typ is a page with slug 'deep'; name the file deep.typ", result.stdout)
+
+    def test_the_wiki_check_notes_drafts_that_are_not_in_it(self):
+        result = script("check.sh", str(self.wiki))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("note: 2 draft pages in candidates/ are not part of this run", result.stdout)
+
+
+class Includes(unittest.TestCase):
+    ENTRY = '#show: wiki\n#include "pages/a.typ"\n#include "pages/b.typ"\n#include "pages/c.typ"\n'
+    LAYERS = {"a": "L0", "b": "L1", "c": "L2"}
+
+    def test_a_new_page_goes_after_the_last_page_of_its_layer(self):
+        self.assertEqual(add_include(self.ENTRY, "pages", "x", self.LAYERS | {"x": "L1"}),
+                         '#show: wiki\n#include "pages/a.typ"\n#include "pages/b.typ"\n#include "pages/x.typ"\n'
+                         '#include "pages/c.typ"\n')
+
+    def test_a_page_shallower_than_all_goes_first_and_one_deeper_goes_last(self):
+        layers = self.LAYERS | {"x": "L0", "y": "L3"}
+        self.assertTrue(add_include(self.ENTRY.replace("pages/a", "pages/b0"), "pages", "x",
+                                    layers | {"b0": "L1"}).startswith('#show: wiki\n#include "pages/x.typ"\n'))
+        self.assertTrue(add_include(self.ENTRY, "pages", "y", layers).endswith('#include "pages/y.typ"\n'))
+
+
+if __name__ == "__main__":
+    unittest.main()

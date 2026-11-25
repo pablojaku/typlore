@@ -120,6 +120,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--typst", default="typst", help="typst binary")
     args = parser.parse_args(argv)
     wiki = Path(args.wiki).resolve()
+    drafts = sorted((wiki / "candidates").glob("*.typ"))
+    if drafts:
+        print(f"note: {len(drafts)} draft pages in candidates/ are not part of this run; "
+              f"see scripts/candidates.sh {args.wiki} list")
     finish = write_site(Path(args.out).resolve()) if args.out else None
     return run_check(BundleHost(wiki, args.repo, args.typst), strict=args.strict, finish=finish)
 
