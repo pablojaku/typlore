@@ -83,6 +83,19 @@ class Template(unittest.TestCase):
         self.assertIn("[1]", self.html(dist, "other"))
         self.assertNotIn("[2]", self.html(dist, "other"))
 
+    def test_citation_opens_its_source_and_carries_a_preview(self):
+        body = 'One.#src("docs/a.md", lines: (2, 4))'
+        result, dist = self.compile_pages(intro=page("intro", SHA, body=body))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        intro = self.html(dist, "intro")
+        self.assertIn(f'href="source/{SHA}/docs/a.md.html#L2-L4" target="_blank"', intro)
+        self.assertIn(f'data-tl-preview="source/{SHA}/docs/a.md.js"', intro)
+        self.assertIn('data-tl-lines="2-4"', intro)
+        self.assertIn('class="tl-cite-toggle" type="button" role="switch"', intro)
+        self.assertIn('class="tl-switch-knob"', intro)
+        self.assertIn('<script src="typlore.js"></script>', intro)
+        self.assertTrue((dist / "typlore.js").is_file())
+
     def test_cited_paths_are_percent_encoded_in_links(self):
         body = 'One.#src("C#/a b?.cs", lines: 1) Two.#src("docs/ü%.md", lines: 1)'
         result, dist = self.compile_pages(intro=page("intro", SHA, body=body))

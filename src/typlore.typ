@@ -49,7 +49,7 @@
 // Show rule for the wiki entry file. Links to a page (`@slug`) render as the
 // page title, and the stylesheet ships with the bundle: page-wide rules
 // (typlore-base.css) plus the components (typlore.css), which other hosts such
-// as shiroa load on their own.
+// as shiroa load on their own. typlore.js adds the citation toggle and hover previews.
 #let wiki(name: "Wiki", repo-url: none, body) = {
   _config.update((name: name, repo-url: repo-url, source-base: "source/"))
   show ref: it => {
@@ -57,12 +57,14 @@
     if el != none and el.func() == heading { link(it.target, el.body) } else { it }
   }
   asset("typlore.css", read("typlore-base.css") + "\n" + read("typlore.css"))
+  asset("typlore.js", read("typlore.js"))
   body
 }
 
 #let _head() = {
   html.elem("meta", attrs: (name: "viewport", content: "width=device-width, initial-scale=1"))
   html.elem("link", attrs: (rel: "stylesheet", href: "typlore.css"))
+  html.elem("script", attrs: (src: "typlore.js"))
 }
 
 // Every page of the wiki in reading order: layer by layer, then as included in wiki.typ.
@@ -112,6 +114,18 @@
     #html.elem("main", attrs: (class: "tl-main"), body)
   ]
 }
+
+// A sliding switch that shows or hides every citation marker and source list;
+// typlore.js handles the click and remembers the choice. On: green track, knob right.
+// Off: dark track, knob left. The state is a class on <html>, so CSS draws it.
+#let cite-toggle() = html.elem("button", attrs: (
+  class: "tl-cite-toggle", type: "button", role: "switch", "aria-checked": "true",
+  title: "Show or hide citations",
+))[
+  #html.elem("span", attrs: (class: "tl-switch-label"))[Citations]
+  #html.elem("span", attrs: (class: "tl-switch-track", "aria-hidden": "true"),
+    html.elem("span", attrs: (class: "tl-switch-knob")))
+]
 
 #let _site-header(extra) = context {
   let cfg = _config.get()
@@ -238,7 +252,7 @@
     #_panels.update(0)
     #counter(figure.where(kind: "typlore-diagram")).update(0)
     #metadata(meta) <typlore-page>
-    #_frame(slug, _site-header[#_layer-badge(layer) #_el("span", "tl-commit")[from #raw(_short(commit))]])[
+    #_frame(slug, _site-header[#_layer-badge(layer) #_el("span", "tl-commit")[from #raw(_short(commit))] #cite-toggle()])[
       #heading(level: 1, title) #label(slug)
       #body
       #_layer-nav(up, down)
