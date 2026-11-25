@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Callable
 
 from typlore_check import (  # first: it stops with FAIL on a Python older than 3.11
-    check_citations, check_pages, check_presents, install_site,
+    check_citations, check_layout, check_pages, check_presents, install_site,
 )
 from typlore_findings import CheckError, Finding, report
 from typlore_git import Git
@@ -30,6 +30,7 @@ from typlore_sources import write_sources
 SHARED_STEPS = (
     "Verify every citation at its pinned commit",
     "Flag stale pages and uncommitted sources",
+    "Check that no label or box in a diagram collides with another",
     "Report the claim review (reviews.json: do the cited lines support each claim?)",
 )
 
@@ -94,9 +95,12 @@ def _shared_steps(progress: Progress, wiki: Path, built: Built, git: Git) -> lis
     head = git.head()[:7]
     progress.note(f"ok: nothing stale (repo HEAD {head})" if not pages else f"{len(pages)} findings (repo HEAD {head})")
     progress.step()
+    layout = check_layout(built.html)
+    progress.note("ok: no collisions" if not layout else f"{len(layout)} collisions")
+    progress.step()
     review, line = check_review(wiki, built.html, built.cites, git)
     progress.note(line)
-    return cites + pages + review
+    return cites + pages + layout + review
 
 
 class _Parser(argparse.ArgumentParser):

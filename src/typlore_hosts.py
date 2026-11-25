@@ -5,8 +5,8 @@ metadata, its citations and examples, and each page's HTML. The host here:
 
   BundleHost (here)             Typst's bundle export compiles the whole wiki at once
 
-Everything after the build (verifying citations, flagging stale pages, PASS or FAIL)
-is the same on every host: typlore_run.run_check.
+Everything after the build (verifying citations, flagging stale pages, the layout check,
+the claim review, PASS or FAIL) is the same on every host: typlore_run.run_check.
 """
 from __future__ import annotations
 

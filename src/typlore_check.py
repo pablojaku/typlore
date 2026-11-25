@@ -24,6 +24,7 @@ from pathlib import Path
 from typlore_cites import Citations, pinned, repo_relative
 from typlore_findings import CheckError, Finding
 from typlore_git import Git
+from typlore_layout import page_collisions
 from typlore_sources import name_clashes
 
 def _short(sha: str) -> str:
@@ -118,6 +119,12 @@ def check_presents(pages: list[dict], examples: list[dict]) -> list[Finding]:
         return []
     return [Finding("WARN", front[0], "no L0 page shows the project in use: add an `example` with what goes "
                     "in and what comes out (page-authoring.md, Present the project)")]
+
+
+def check_layout(html: dict[str, str]) -> list[Finding]:
+    """Diagram labels and boxes that collide (typlore_layout.py), by page slug."""
+    return [Finding("WARN", slug, f"diagram {line}; widen the diagram's `spacing:` or shorten the label")
+            for slug, page in html.items() for line in page_collisions(page)]
 
 
 def _typst_errors(stderr: str) -> str:
