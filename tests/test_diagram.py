@@ -1,12 +1,15 @@
 """Tests for the diagram kit (src/typlore-diagram.typ): checks, walkthroughs, theming."""
 
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import make_wiki, page
+from helpers import make_repo, make_wiki, page
 from test_template import SHA, build
-from typlore_claims import all_text, parse, walk
+from typlore_run import main as check
+from typlore_claims import all_text, extract_claims, parse, walk
 
 FLOW = '''#let d = flow(
   nodes: (
@@ -68,6 +71,28 @@ class DiagramKit(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("tl-walk-play", (dist / "intro.html").read_text())
 
+    def test_compare_draws_the_diagram_once_per_case_and_lights_each_with_css(self):
+        body = ('#compare(d, caption: [Two], cases: ((title: [Start], node: "a", body: [One.]), '
+                '(title: [Whole], route: ("a", "b"))))')
+        result, dist = self.compile(body)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (dist / "intro.html").read_text()
+        self.assertEqual(html.count("<svg"), 2)
+        self.assertEqual(html.count("<figcaption"), 1)  # one figure, two cases
+        self.assertIn('class="tl-diagram tl-compare tl-compare-side" id="tl-cmp-1"', html)
+        self.assertIn("#tl-cmp-1 .tl-compare-case svg", html)        # dims every case
+        self.assertIn("#tl-cmp-1-2.tl-compare-case svg", html)       # re-lights case 2's part
+        # case 1 lights node a only; case 2 also lights node b (store fill, second element: #ece4fd)
+        case1, case2 = (next(line for line in html.splitlines() if line.startswith(f"#tl-cmp-1-{n}.") and "opacity" in line)
+                        for n in (1, 2))
+        self.assertNotIn("#ece4fd", case1)
+        self.assertIn("#ece4fd", case2)
+
+    def test_compare_needs_two_cases(self):
+        result, _ = self.compile('#compare(d, cases: ((title: [One], node: "a"),))')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("two or more cases", result.stderr)
+
     def test_phases_box_their_nodes_and_head_their_steps(self):
         flow = FLOW.replace("  edges:", '  phases: ((label: [Prepare], nodes: ("a",)), (label: [Store], nodes: ("b",))),\n  edges:')
         steps = ('steps: ((node: "a", body: [One.]), (route: ("a", "b"), body: [Two.]), (node: "b", body: [Three.]))')
@@ -89,6 +114,39 @@ class DiagramKit(unittest.TestCase):
             result, _ = self.compile(flow)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(message, result.stderr)
+
+    def test_node_source_is_a_citation_with_a_hidden_link_keyed_by_colour(self):
+        flow = FLOW.replace('kind: "actor"', 'kind: "actor", src: ("README.md", (2, 3))')
+        wiki = make_wiki(self.project, self.project / "repo",
+                         {"intro": flow + page("intro", SHA, body='#diagram-figure(d)\nClaim.#src("b.md", lines: 1)')})
+        result = build(wiki)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (wiki / "dist" / "intro.html").read_text()
+        # the node's link carries its colour keys (fill first) and where its lines are
+        self.assertIn('data-tl-keys="#dbeaff ', html)
+        self.assertIn(f'href="source/{SHA}/README.md.html#L2-L3"', html)
+        self.assertIn('data-tl-lines="2-3"', html)
+        self.assertIn('fill="#dbeaff"', html)          # the node is drawn with that key
+        self.assertIn("cursor: pointer", html)
+        # the link's text is the node's label: what the claim review holds the code to
+        node = next(c for c in extract_claims(html) if c.kind == "node")
+        self.assertEqual(node.claim, "Diagram box: Alpha")
+        self.assertIn("Click a box to see its code", html)
+        # it is citation 1 in the source list; the text citation after it is 2
+        self.assertIn('<li id="intro--src-1">', html)
+        self.assertIn('aria-label="Source 2"', html)
+
+    def test_checker_verifies_a_node_source_like_any_citation(self):
+        repo = self.project / "repo"
+        sha = make_repo(repo, {"README.md": "one\ntwo\nthree\n"})
+        for lines, code in (("(2, 3)", 0), ("(2, 9)", 1)):
+            with self.subTest(lines=lines):
+                project = self.project / f"p{code}"
+                flow = FLOW.replace('kind: "actor"', f'kind: "actor", src: ("README.md", {lines})')
+                wiki = make_wiki(project, repo, {"intro": flow + page("intro", sha, body="#diagram-figure(d)")})
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(check([str(wiki)]), code, out.getvalue())
 
     def test_step_naming_an_unknown_node_is_a_compile_error(self):
         result, _ = self.compile('#walkthrough(d, steps: ((node: "zzz", body: [x]),))')
@@ -126,6 +184,18 @@ class DiagramKit(unittest.TestCase):
                                "Connections: Alpha to Beta: goes Beta to Alpha (dashed) Alpha, linked to Beta "
                                "Beta to Alpha and back")
         self.assertIn(".tl-sr {", (wiki / "dist" / "typlore.css").read_text())   # hidden from sight
+
+    def test_steps_and_cases_say_what_they_highlight(self):
+        result, dist = self.compile(f"#walkthrough(d, {STEPS})")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (dist / "intro.html").read_text()
+        self.assertEqual(text_versions(html)[1:], ["Highlighted: Alpha.", "Highlighted: Alpha to Beta."])
+        result, dist = self.compile('#compare(d, cases: ((title: [One], node: "a"), '
+                                    '(title: [Two], routes: (("a", "b"), ("b", "a")))))')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (dist / "intro.html").read_text()
+        self.assertEqual(html.count("<svg"), 2)
+        self.assertEqual(text_versions(html)[1:], ["Highlighted: Alpha.", "Highlighted: Alpha to Beta; Beta to Alpha."])
 
     def test_dark_theme_recolours_the_palette_instead_of_inverting(self):
         result, dist = self.compile("#diagram-figure(d, caption: [Flow])")

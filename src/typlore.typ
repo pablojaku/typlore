@@ -326,9 +326,25 @@
 // `commit` is given. Renders a numbered marker that links to the source list.
 #let src(path, lines: none, commit: none) = _repo-cite(path, lines, commit, _cite-marker)
 
-// Diagrams (typlore-diagram.typ).
-#let diagram-figure = _kit.diagram-figure
-#let walkthrough = _kit.walkthrough
+// The code behind a diagram node (a node's src:). A citation like any other: numbered,
+// in the source list, verified by the checker. It draws no marker; it is a hidden link
+// that typlore.js opens when the reader clicks the node, found by the node's colour keys.
+// Its text is the node's label, which the claim review reads as what the code must implement.
+#let _node-cite(spec, keys, label) = {
+  let s = if type(spec) == str { (path: spec) } else if type(spec) == array {
+    (path: spec.at(0), lines: spec.at(1, default: none))
+  } else { spec }
+  assert(type(s) == dictionary and "path" in s,
+    message: "typlore: a node src is \"path\", (\"path\", lines) or (path:, lines:, commit:)")
+  _repo-cite(s.path, s.at("lines", default: none), s.at("commit", default: none), (slug, n, meta) => {
+    html.elem("a", attrs: _cite-attrs(slug, n, meta) + (class: "tl-node-src", "data-tl-keys": keys.join(" ")), label)
+  })
+}
+
+// Diagrams (typlore-diagram.typ), wired to this page's citations.
+#let diagram-figure = _kit.diagram-figure.with(cite: _node-cite)
+#let walkthrough = _kit.walkthrough.with(cite: _node-cite)
+#let compare = _kit.compare.with(cite: _node-cite)
 
 // Cite an external page. The checker counts these but cannot verify them.
 #let src-url(url, title) = {

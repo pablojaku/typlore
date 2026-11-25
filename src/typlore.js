@@ -1,5 +1,5 @@
 // typlore in the browser: the citation on/off toggle, hover previews of cited lines,
-// and diagram walkthroughs (each step
+// diagram nodes that show their code on a click, and diagram walkthroughs (each step
 // lights its part of the diagram; Play steps through on its own).
 // Clicking a citation is a plain link, and a walkthrough without this script shows its
 // overview, so pages still work without it.
@@ -41,7 +41,7 @@
     hide(true);
   });
 
-  // ---- preview of cited lines, on hover for a citation ----
+  // ---- preview of cited lines: on hover for a citation, pinned by a click on a node ----
   var pop = null, current = null, anchor = null, pinned = false, showTimer = 0, hideTimer = 0, cache = {};
 
   function popover() {
@@ -195,6 +195,31 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") hide(true);
+  });
+  // ---- diagram nodes: a click shows the code behind the node ----
+  // A node with code has a hidden link (.tl-node-src) listing the colours only that node
+  // is painted with; the clicked shape's fill or stroke finds it.
+  function nodeSource(target) {
+    var svg = target && target.closest ? target.closest(".tl-diagram svg") : null;
+    if (!svg) return null;
+    var links = svg.closest(".tl-diagram").querySelectorAll(".tl-node-src");
+    for (var el = target; links.length && el && el !== svg; el = el.parentNode) {
+      var paints = [el.getAttribute("fill"), el.getAttribute("stroke")];
+      for (var i = 0; i < links.length; i++) {
+        var keys = (links[i].getAttribute("data-tl-keys") || "").split(" ");
+        if (paints.some(function (c) { return c && keys.indexOf(c) !== -1; })) {
+          // Sit next to the node's box (painted with its first key), not a single letter.
+          return { link: links[i], at: svg.querySelector('[fill="' + keys[0] + '"]') || el };
+        }
+      }
+    }
+    return null;
+  }
+  document.addEventListener("click", function (e) {
+    if (pop && pop.contains(e.target)) return;
+    var hit = root.classList.contains(OFF) ? null : nodeSource(e.target);
+    if (hit) show(hit.link, hit.at, true);
+    else if (pinned) hide(true);
   });
 
   // ---- diagram walkthroughs ----

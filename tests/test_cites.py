@@ -1,8 +1,13 @@
 """Tests for a wiki's citations (src/typlore_cites.py), and the numbers the page gives them."""
 
+import re
+import tempfile
 import unittest
+from pathlib import Path
 
-import helpers  # noqa: F401  (puts src/ on sys.path)
+from helpers import make_repo, make_wiki, page
+from test_template import build
+from typlore_check import Typst, load_config
 from typlore_cites import Citations
 
 SHA, OTHER = "a" * 40, "b" * 40
@@ -36,6 +41,40 @@ class Index(unittest.TestCase):
         cites = Citations([meta(page="a", lines=3), meta(page="b"), meta(page="a")])
         self.assertEqual([(c.page, c.n) for c in cites], [("a", 1), ("b", 1), ("a", 2)])
         self.assertEqual(next(iter(cites)).lines, (3, 3))
+
+
+PAGE_BODY = '''Plain claim.#src("README.md", lines: 1)
+
+Outside fact.#src-url("https://example.com", "Example")
+
+#diagram-figure(flow(
+  nodes: (
+    a: (pos: (0, 0), label: [Reader], kind: "actor", src: ("README.md", (2, 2))),
+    b: (pos: (1, 0), label: [Wiki], kind: "component"),
+  ),
+  edges: (("a", "b"),),
+), caption: [Who reads])
+
+Last claim.#src("README.md", lines: (1, 2))'''
+
+
+class PageNumbers(unittest.TestCase):
+    """The page gives each citation its number once; the metadata, the marker and the
+    source list all carry that same number, whatever kind of citation it is."""
+
+    def test_each_citation_records_the_number_its_marker_and_source_entry_show(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            sha = make_repo(project / "repo", {"README.md": "one\ntwo\n"})
+            wiki = make_wiki(project, project / "repo", {"intro": page("intro", sha, body=PAGE_BODY)})
+            self.assertEqual(build(wiki).returncode, 0)
+            cfg = load_config(wiki)
+            found = Typst(cfg.entry, cfg.root).query("typlore-cite")
+            html = (wiki / "dist" / "intro.html").read_text()
+        self.assertEqual([(m["kind"], m["n"]) for m in found], [("repo", 1), ("url", 2), ("repo", 3), ("repo", 4)])
+        self.assertEqual(sorted(set(re.findall(r'aria-label="Source (\d+)"', html))), ["1", "2", "3", "4"])
+        self.assertIn('class="tl-node-src"', html)                      # 3 is the node's hidden link
+        self.assertEqual(re.findall(r'<li id="intro--src-(\d+)"', html), ["1", "2", "3", "4"])
 
 
 if __name__ == "__main__":

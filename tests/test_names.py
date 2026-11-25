@@ -14,8 +14,12 @@ SRC = ROOT / "src"
 # name -> the files that must all use it (the writer first)
 CONTRACT = {
     claims.CITE_MARKER: ("typlore.typ", "typlore.js", "typlore.css"),
+    claims.NODE_SOURCE: ("typlore.typ", "typlore.js"),
     claims.SOURCES: ("typlore.typ", "typlore.css"),
+    claims.NODE_SOURCES: ("typlore-diagram.typ", "typlore.css"),
     claims.TEXT_VERSION: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
+    claims.DIAGRAM: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
+    "data-tl-keys": ("typlore.typ", "typlore.js"),   # a node link's colour keys (ADR 0005)
 }
 
 

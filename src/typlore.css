@@ -123,6 +123,10 @@ figcaption { font-size: 0.9em; color: var(--tl-muted); }
   margin: 6px 0 2px; font-size: 0.8em; color: var(--tl-muted); }
 .tl-legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .tl-swatch { width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; }
+.tl-legend-hint { display: none; flex-basis: 100%; text-align: center; }
+.tl-js:not(.tl-cites-off) .tl-legend-hint { display: block; }
+/* The hidden links behind diagram nodes with code; typlore.js opens them on a click. */
+.tl-node-sources { display: none; }
 /* A diagram's text version: read by screen readers, not shown. */
 .tl-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -170,6 +174,21 @@ figcaption { font-size: 0.9em; color: var(--tl-muted); }
 .tl-walk-steps li.tl-step-pinned { border-color: var(--tl-accent); }
 .tl-walk-steps strong { display: block; margin-bottom: 2px; }
 @media (prefers-reduced-motion: reduce) { .tl-walk-steps li, .tl-walk svg :is(path, use) { transition: none; } }
+
+/* Compare: the same diagram once per case, each with its own part lit (the diagram's own
+   <style> dims the rest). Side by side when there is room. */
+.tl-compare-cases { display: grid; gap: 16px 20px; }
+@media (min-width: 900px) {
+  .tl-compare-side .tl-compare-cases { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+.tl-compare-case {
+  padding: 10px 12px 12px; text-align: center;
+  border: 1px solid var(--tl-line); border-radius: 8px;
+}
+.tl-compare-title { margin: 0 0 8px; font-weight: 700; color: var(--tl-fg); }
+.tl-compare-body { margin-top: 8px; text-align: left; font-size: 0.95em; }
+.tl-compare-body > :first-child { margin-top: 0; }
+.tl-compare-body > :last-child { margin-bottom: 0; }
 
 /* Example: what goes in beside what comes out. Side by side when there is room. */
 .tl-example { margin: 16px 0; }
