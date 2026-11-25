@@ -8,6 +8,7 @@ typlore_run.py runs them in order on any host; typlore_hosts.py builds the wiki.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -133,6 +134,17 @@ def _typst_errors(stderr: str) -> str:
     return "\n".join(lines[start:]).strip() or "typst failed without a message"
 
 
+def _left_out(stderr: str) -> list[str]:
+    """The source location of each "... was ignored during paged export" warning."""
+    lines = stderr.splitlines()
+    found = []
+    for i, line in enumerate(lines):
+        if "ignored during paged export" in line:
+            where = next((m.group(1) for m in map(re.compile(r"┌─ (\S+)").search, lines[i + 1:i + 3]) if m), "?")
+            found.append(where)
+    return found
+
+
 class Typst:
     """Compile and query the wiki bundle with the typst CLI."""
 
@@ -146,11 +158,20 @@ class Typst:
         except FileNotFoundError as err:
             raise CheckError(f"typst not found ({self.binary}). Install Typst 0.15.1") from err
 
-    def build(self, out_dir: Path) -> None:
-        """Write the site."""
-        res = self._run("compile", str(self.entry), str(out_dir), "-f", "bundle")
+    def build(self, out_dir: Path, pdf: str | None = None) -> None:
+        """Write the site. `pdf`: the PDF's file name, so the sidebar links to it."""
+        extra = ("--input", f"typlore-pdf={pdf}") if pdf else ()
+        res = self._run("compile", str(self.entry), str(out_dir), "-f", "bundle", *extra)
         if res.returncode != 0:
             raise CheckError("build failed:\n" + _typst_errors(res.stderr))
+
+    def pdf(self, out_file: Path) -> list[str]:
+        """Write the wiki as one PDF (typlore-print.typ). Returns where Typst left out
+        HTML-only content: a page's own html.elem has no print version."""
+        res = self._run("compile", str(self.entry), str(out_file), "-f", "pdf", "--input", "typlore-target=pdf")
+        if res.returncode != 0:
+            raise CheckError("PDF build failed:\n" + _typst_errors(res.stderr))
+        return _left_out(res.stderr)
 
     def query(self, label: str) -> list[dict]:
         res = self._run("query", str(self.entry), f"<{label}>", "--field", "value",
@@ -166,6 +187,16 @@ class Config:
     repo: Path
     entry: Path
     root: Path
+
+    @property
+    def pdf(self) -> str:
+        return pdf_name(self.name)
+
+
+def pdf_name(wiki_name: str) -> str:
+    """The PDF's file name in the site: the wiki's name, safe in a URL ("My App" -> my-app-wiki.pdf)."""
+    stem = re.sub(r"[^a-z0-9]+", "-", wiki_name.lower()).strip("-")
+    return f"{stem}-wiki.pdf" if stem else "wiki.pdf"
 
 
 def load_config(wiki: Path, repo_override: str | None = None) -> Config:

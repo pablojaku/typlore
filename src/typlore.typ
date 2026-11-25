@@ -6,6 +6,7 @@
 // Authoring guide: skill/references/page-authoring.md
 
 #import "typlore-diagram.typ" as _kit: flow, kinds, theme-css
+#import "typlore-print.typ" as _print
 
 #let layers = (
   L0: (name: "What", reader: "Anyone"),
@@ -59,10 +60,12 @@
     let el = it.element
     if el != none and el.func() == heading { link(it.target, el.body) } else { it }
   }
-  asset("typlore.css", read("typlore-base.css") + "\n" + read("typlore.css") + "\n" + theme-css())
-  asset("typlore.js", read("typlore.js"))
-  asset("typlore-search.js", read("typlore-search.js"))
-  body
+  if _print.paged { _print.setup(name, body) } else {
+    asset("typlore.css", read("typlore-base.css") + "\n" + read("typlore.css") + "\n" + theme-css())
+    asset("typlore.js", read("typlore.js"))
+    asset("typlore-search.js", read("typlore-search.js"))
+    body
+  }
 }
 
 #let _head() = {
@@ -86,6 +89,9 @@
   #html.elem("div", attrs: (class: "tl-search-results"))
 ]
 
+// The PDF the build writes beside the site (scripts pass --input typlore-pdf=NAME.pdf), or none.
+#let _pdf = sys.inputs.at("typlore-pdf", default: none)
+
 // The sidebar: every page, grouped by layer, with the open page marked. Plain links, so it
 // works without JavaScript. On a narrow screen the Pages button in the header opens it.
 #let _sidebar(current) = context {
@@ -102,6 +108,7 @@
         html.elem("ul", here.map(p => html.elem("li", item(p.slug + ".html", p.slug == current, p.title))).join())
       }
     }
+    #if _pdf != none { _el("p", "tl-nav-pdf", html.elem("a", attrs: (href: _pdf, download: ""))[The whole wiki as a PDF]) }
   ]
 }
 
@@ -205,11 +212,15 @@
   }
   attrs
 }
-#let _cite-marker(slug, n, c) = _el("sup", "tl-cite", html.elem("a", attrs: _cite-attrs(slug, n, c))[\[#n\]])
+#let _cite-marker(slug, n, c) = if _print.paged {
+  let href = _cite-target(c).href
+  _print.marker(n, if href != none and href.starts-with("http") { href } else { label(_cite-id(slug, n)) })
+} else { _el("sup", "tl-cite", html.elem("a", attrs: _cite-attrs(slug, n, c))[\[#n\]]) }
 
 // Format one citation for the page's source list (call inside context).
 #let _format-source(c) = {
-  let a(href, body) = html.elem("a", attrs: (href: href, target: "_blank", rel: "noopener"), body)
+  let a(href, body) = if not _print.paged { html.elem("a", attrs: (href: href, target: "_blank", rel: "noopener"), body) }
+    else if href.starts-with("http") { link(href, body) } else { body }
   if c.kind == "url" {
     [#a(c.url)[#c.title] (external, not checked)]
   } else {
@@ -221,7 +232,9 @@
 
 #let _sources-section(slug) = context {
   let cites = query(<typlore-cite>).filter(m => m.value.page == slug)
-  if cites.len() > 0 {
+  if cites.len() > 0 and _print.paged {
+    _print.sources(cites.map(m => (n: m.value.n, id: _cite-id(slug, m.value.n), body: _format-source(m.value))))
+  } else if cites.len() > 0 {
     html.elem("section", attrs: (class: "tl-sources", id: slug + "--sources"))[
       #heading(level: 2)[Sources]
       #html.elem("ol", for m in cites {
@@ -237,7 +250,23 @@
     #if up != none [Step back: #ref(up) \ ]
     #if down.len() > 0 [Go deeper: #down.map(ref).join([ · ])]
   ]
-  _el("nav", "tl-layer-nav", body)
+  if _print.paged { block(above: 1.6em, text(size: 9.5pt, body)) } else { _el("nav", "tl-layer-nav", body) }
+}
+
+// One wiki page in the PDF (`meta` as in wiki-page): it starts on a new sheet. Hosts
+// with their own wiki-page (the shiroa adapter) call this too, with their own layer links.
+#let _print-page(meta, nav, body) = {
+  _print.page-start(meta.layer, layers.at(meta.layer), meta.commit)
+  _page.update((slug: meta.slug, commit: meta.commit))
+  _cites.update(0)
+  _panels.update(0)
+  counter(figure.where(kind: "typlore-diagram")).update(0)
+  [#metadata(meta) <typlore-page>]
+  [#heading(level: 1, meta.title) #label(meta.slug)]
+  body
+  nav
+  _sources-section(meta.slug)
+  _page.update(none)
 }
 
 // One wiki page: an HTML document with metadata the checker reads.
@@ -260,7 +289,7 @@
     up: if up == none { none } else { str(up) },
     down: down.map(str),
   )
-  document(slug + ".html", title: title)[
+  if _print.paged { _print-page(meta, _layer-nav(up, down), body) } else { document(slug + ".html", title: title)[
     #_head()
     #_page.update((slug: slug, commit: commit))
     #_cites.update(0)
@@ -275,18 +304,18 @@
       #_sources-section(slug)
     ]
     #_page.update(none)
-  ]
+  ] }
 }
 
 // The direct answer, read first. Put up to four reasons as a list inside.
-#let answer(scope: none, body) = _el("section", "tl-answer")[
+#let answer(scope: none, body) = if _print.paged { _print.answer(scope, body) } else { _el("section", "tl-answer")[
   #body
   #if scope != none { _el("p", "tl-scope")[Scope: #scope] }
-]
+] }
 
 // One question and the material that answers it. Inside a page it gets an id
 // (<slug>--q<n>), so search results and links can point at the panel.
-#let panel(question, body) = {
+#let panel(question, body) = if _print.paged { _print.panel(question, body) } else {
   _panels.step()
   context {
     let pg = _page.get()
@@ -305,6 +334,7 @@
   let heading-text = if title != none { title } else {
     (note: "Note", warning: "Warning", planned: "Planned, not built yet").at(kind)
   }
+  if _print.paged { return _print.callout(kind, heading-text, body) }
   _el("aside", "tl-callout tl-" + kind)[
     #_el("p", "tl-callout-title")[#heading-text]
     #body
@@ -349,14 +379,16 @@
   assert(type(s) == dictionary and "path" in s,
     message: "typlore: a node src is \"path\", (\"path\", lines) or (path:, lines:, commit:)")
   _repo-cite(s.path, s.at("lines", default: none), s.at("commit", default: none), (slug, n, meta) => {
+    if _print.paged { return [#label#_cite-marker(slug, n, meta)] }
     html.elem("a", attrs: _cite-attrs(slug, n, meta) + (class: "tl-node-src", "data-tl-keys": keys.join(" ")), label)
   })
 }
 
 // Diagrams (typlore-diagram.typ), wired to this page's citations.
-#let diagram-figure = _kit.diagram-figure.with(cite: _node-cite)
-#let walkthrough = _kit.walkthrough.with(cite: _node-cite)
-#let compare = _kit.compare.with(cite: _node-cite)
+#let _diagrams = if _print.paged { _print } else { _kit }
+#let diagram-figure = _diagrams.diagram-figure.with(cite: _node-cite)
+#let walkthrough = _diagrams.walkthrough.with(cite: _node-cite)
+#let compare = _diagrams.compare.with(cite: _node-cite)
 
 // Cite an external page. The checker counts these but cannot verify them.
 #let src-url(url, title) = {
@@ -378,13 +410,13 @@
   let pg = _page.get()
   assert(pg != none, message: "typlore: example() must be used inside wiki-page")
   [#metadata((kind: "example", page: pg.slug)) <typlore-example>]
-  html.elem("figure", attrs: (class: "tl-example"))[
+  if _print.paged { _print.example(caption, input, output) } else { html.elem("figure", attrs: (class: "tl-example"))[
     #_el("div", "tl-example-sides")[
       #_el("div", "tl-example-side")[#_el("p", "tl-example-label")[What goes in] #input]
       #_el("div", "tl-example-side")[#_el("p", "tl-example-label")[What comes out] #output]
     ]
     #if caption != none { html.elem("figcaption", caption) }
-  ]
+  ] }
 }
 
 // A static concept diagram (for example a fletcher diagram) with a caption.
@@ -394,7 +426,9 @@
 )
 
 // The wiki's front page: every page, grouped by layer, with its summary.
-#let index-page(title: "Wiki", intro: none) = document("index.html", title: title)[
+#let index-page(title: "Wiki", intro: none) = if _print.paged {
+  context _print.contents(title, intro, layers, _reading-order())
+} else { document("index.html", title: title)[
   #_head()
   #_frame(none, _site-header[])[
     #heading(level: 1, title)
@@ -412,4 +446,4 @@
       }
     }
   ]
-]
+] }

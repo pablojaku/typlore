@@ -1,6 +1,6 @@
 """The host seam: what builds a wiki's site and hands its contents to the check.
 
-A host turns a wiki into a built site plus what the check reads from it: each page's
+A host turns a wiki into a built site (BundleHost: with a PDF of it) plus what the check reads from it: each page's
 metadata, its citations and examples, and each page's HTML. The host here:
 
   BundleHost (here)             Typst's bundle export compiles the whole wiki at once
@@ -10,7 +10,9 @@ the claim review, PASS or FAIL) is the same on every host: typlore_run.run_check
 """
 from __future__ import annotations
 
+import shutil
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Protocol
@@ -68,6 +70,7 @@ class BundleHost:
 
     steps = (
         "Build the site (every page link and reference must resolve)",
+        "Build the PDF of the whole wiki",
         "Read page and citation metadata",
     )
 
@@ -86,10 +89,20 @@ class BundleHost:
         return self._config().repo
 
     def build(self, progress: Progress, site: Path) -> Built:
-        self._config()
+        cfg = self._config()
         progress.step()
-        self._typst.build(site)
-        progress.ok(f"{len(list(site.glob('*.html')))} HTML pages built")
+        # The two compiles don't depend on each other, so they run side by side. The PDF
+        # waits outside `site`, which the site compile writes, and moves in at the end.
+        with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(1) as pool:
+            printing = pool.submit(self._typst.pdf, Path(tmp) / cfg.pdf)
+            self._typst.build(site, pdf=cfg.pdf)
+            progress.ok(f"{len(list(site.glob('*.html')))} HTML pages built")
+            progress.step()
+            left_out = printing.result()
+            shutil.move(Path(tmp) / cfg.pdf, site / cfg.pdf)
+        progress.ok(f"{cfg.pdf} ({(site / cfg.pdf).stat().st_size // 1024} KB), linked from every page's sidebar")
+        for where in left_out:
+            progress.note(f"left out of the PDF (HTML only, no print version): {where}")
         progress.step()
         built = self._read(site)
         n_repo = sum(1 for c in built.cites if c.kind == "repo")
