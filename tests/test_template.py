@@ -71,6 +71,28 @@ class Template(unittest.TestCase):
         self.assertIn('<a href="deep.html#deep">Page deep</a>', self.html(dist, "intro"))
         self.assertIn("Step back:", self.html(dist, "deep"))
 
+    def test_citations_number_per_page_and_list_their_sources(self):
+        body = 'One.#src("a.md", lines: 5) Two.#src("b.md", lines: (2, 4))'
+        result, dist = self.compile_pages(intro=page("intro", SHA, body=body),
+                                          other=page("other", SHA, body='X.#src("c.md")'))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        intro = self.html(dist, "intro")
+        self.assertIn("[2]", intro)
+        self.assertIn("line 5 at", intro)
+        self.assertIn("lines 2–4 at", intro)
+        self.assertIn("[1]", self.html(dist, "other"))
+        self.assertNotIn("[2]", self.html(dist, "other"))
+
+    def test_cited_paths_are_percent_encoded_in_links(self):
+        body = 'One.#src("C#/a b?.cs", lines: 1) Two.#src("docs/ü%.md", lines: 1)'
+        result, dist = self.compile_pages(intro=page("intro", SHA, body=body))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        intro = self.html(dist, "intro")
+        self.assertIn(f'href="source/{SHA}/C%23/a%20b%3F.cs.html#L1-L1"', intro)
+        self.assertIn(f'data-tl-preview="source/{SHA}/C%23/a%20b%3F.cs.js"', intro)
+        self.assertIn(f'href="source/{SHA}/docs/%C3%BC%25.md.html#L1-L1"', intro)
+        self.assertIn("C#/a b?.cs · line 1", intro)  # the label shows the real name
+
     def test_index_groups_pages_by_layer_with_summaries(self):
         result, dist = self.compile_pages(
             intro=page("intro", SHA),
@@ -100,10 +122,36 @@ class Template(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("<title>demo wiki</title>", self.html(wiki / "dist", "index"))
 
+    def test_src_at_a_branch_name_is_a_compile_error(self):
+        body = 'One.#src("a.md", lines: 1, commit: "refs/heads/main")'
+        result, _ = self.compile_pages(intro=page("intro", SHA, body=body))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("src commit must be a full 40-character SHA", result.stderr)
+
     def test_sources_as_one_string_is_a_compile_error(self):
         result, _ = self.compile_pages(intro=page("intro", SHA, sources='("a.md")'))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("trailing comma", result.stderr)
+
+    def test_paths_outside_the_repo_or_written_two_ways_are_compile_errors(self):
+        for bad in ('""', '"../x"', '"./a.md"', '"a//b"'):
+            with self.subTest(path=bad):
+                result, _ = self.compile_pages(intro=page("intro", SHA, body=f"One.#src({bad})"))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("src path must be repo-relative", result.stderr)
+        result, _ = self.compile_pages(intro=page("intro", SHA, sources='("docs/../x",)'))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no . or .. parts", result.stderr)
+        result, _ = self.compile_pages(intro=page("intro", SHA, body='One.#src("a.md")', sources='("docs/",)'))
+        self.assertEqual(result.returncode, 0, result.stderr)  # a folder, with its trailing /
+
+    def test_src_outside_a_page_is_a_compile_error(self):
+        wiki = make_wiki(self.project, self.project / "repo", {"intro": page("intro", SHA)})
+        entry = wiki / "wiki.typ"
+        entry.write_text(entry.read_text() + '#document("x.html")[#src("a.md")]\n')
+        result = build(wiki)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("inside wiki-page", result.stderr)
 
 
 if __name__ == "__main__":

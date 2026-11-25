@@ -12,8 +12,11 @@
   L3: (name: "Code", reader: "A maintainer"),
 )
 
-#let _config = state("typlore-config", (name: "Wiki"))
+// source-base: where the build writes the cited files (see src/typlore_sources.py);
+// none means no source pages, so citations fall back to the page's source list.
+#let _config = state("typlore-config", (name: "Wiki", repo-url: none, source-base: none))
 #let _page = state("typlore-page", none)
+#let _cites = counter("typlore-cites")
 #let _panels = counter("typlore-panels")
 
 #let _sha-re = regex("^[0-9a-f]{40}$")
@@ -47,8 +50,8 @@
 // page title, and the stylesheet ships with the bundle: page-wide rules
 // (typlore-base.css) plus the components (typlore.css), which other hosts such
 // as shiroa load on their own.
-#let wiki(name: "Wiki", body) = {
-  _config.update((name: name))
+#let wiki(name: "Wiki", repo-url: none, body) = {
+  _config.update((name: name, repo-url: repo-url, source-base: "source/"))
   show ref: it => {
     let el = it.element
     if el != none and el.func() == heading { link(it.target, el.body) } else { it }
@@ -119,6 +122,86 @@
   ]
 }
 
+#let _cite-id(slug, n) = slug + "--src-" + str(n)
+
+#let _range-text(lines) = if lines == none { "whole file" } else if lines.at(0) == lines.at(1) {
+  "line " + str(lines.at(0))
+} else {
+  "lines " + str(lines.at(0)) + "–" + str(lines.at(1))
+}
+
+// A repo path as it goes into a URL: every character outside A-Z a-z 0-9 - . _ ~ /
+// is percent-encoded (UTF-8), so "C#/a b.cs" links to "C%23/a%20b.cs" and a "#", "?" or
+// "%" in a file name can't cut the link short.
+#let _url-safe = regex("^[A-Za-z0-9._~/-]$")
+#let _url-path(path) = path.codepoints().map(c => if c.match(_url-safe) != none { c } else {
+  array(bytes(c)).map(b => "%" + upper((if b < 16 { "0" } else { "" }) + str(b, base: 16))).join()
+}).join()
+
+// A cited file's place under source/<commit>/. A path part that starts with a dot gets a
+// `_` in front (`.github` becomes `_.github`): static hosts such as GitHub Pages drop
+// dot-files and dot-folders. src/typlore_sources.py writes the files with the same rule.
+#let _source-path(path) = path.split("/").map(s => if s.starts-with(".") { "_" + s } else { s }).join("/")
+
+// Where a citation leads (call inside context). `href`: the source on the repo's
+// web host if repo-url is set, else the build's own source page, else none.
+// `preview`: the script copy of the file that hover previews load, if the build has one.
+#let _cite-target(c) = {
+  if c.kind == "url" { return (href: c.url, preview: none) }
+  let cfg = _config.get()
+  let anchor = if c.lines == none { "" } else { "#L" + str(c.lines.at(0)) + "-L" + str(c.lines.at(1)) }
+  let base = cfg.at("source-base", default: none)
+  let own = if base == none { none } else { base + c.commit + "/" + _url-path(_source-path(c.path)) }
+  let href = if cfg.repo-url != none {
+    cfg.repo-url + "/blob/" + c.commit + "/" + _url-path(c.path) + anchor
+  } else if own != none { own + ".html" + anchor } else { none }
+  (href: href, preview: if own == none { none } else { own + ".js" })
+}
+
+// Citation marker [n]. Hovering shows the cited lines (typlore.js); a click
+// opens the source in a new tab. Without a source to open, it jumps to entry n of
+// the page's source list. Plain HTML anchors, so they also work in shiroa.
+#let _cite-attrs(slug, n, c) = {
+  let t = _cite-target(c)
+  let attrs = if t.href == none { (href: "#" + _cite-id(slug, n)) } else {
+    (href: t.href, target: "_blank", rel: "noopener")
+  }
+  attrs.insert("aria-label", "Source " + str(n))
+  attrs.insert("data-tl-label", if c.kind == "url" { c.title + " · " + c.url } else {
+    c.path + " · " + _range-text(c.lines) + " · " + _short(c.commit)
+  })
+  if t.preview != none {
+    attrs.insert("data-tl-preview", t.preview)
+    if c.lines != none { attrs.insert("data-tl-lines", str(c.lines.at(0)) + "-" + str(c.lines.at(1))) }
+  }
+  attrs
+}
+#let _cite-marker(slug, n, c) = _el("sup", "tl-cite", html.elem("a", attrs: _cite-attrs(slug, n, c))[\[#n\]])
+
+// Format one citation for the page's source list (call inside context).
+#let _format-source(c) = {
+  let a(href, body) = html.elem("a", attrs: (href: href, target: "_blank", rel: "noopener"), body)
+  if c.kind == "url" {
+    [#a(c.url)[#c.title] (external, not checked)]
+  } else {
+    let label-text = [#raw(c.path) #_range-text(c.lines) at #raw(_short(c.commit))]
+    let t = _cite-target(c)
+    if t.href == none { label-text } else { a(t.href, label-text) }
+  }
+}
+
+#let _sources-section(slug) = context {
+  let cites = query(<typlore-cite>).filter(m => m.value.page == slug)
+  if cites.len() > 0 {
+    html.elem("section", attrs: (class: "tl-sources", id: slug + "--sources"))[
+      #heading(level: 2)[Sources]
+      #html.elem("ol", for m in cites {
+        html.elem("li", attrs: (id: _cite-id(slug, m.value.n)), _format-source(m.value))
+      })
+    ]
+  }
+}
+
 #let _layer-nav(up, down) = {
   if up == none and down.len() == 0 { return }
   let body = [
@@ -151,6 +234,7 @@
   document(slug + ".html", title: title)[
     #_head()
     #_page.update((slug: slug, commit: commit))
+    #_cites.update(0)
     #_panels.update(0)
     #counter(figure.where(kind: "typlore-diagram")).update(0)
     #metadata(meta) <typlore-page>
@@ -159,6 +243,7 @@
       #body
       #_layer-nav(up, down)
       #_pager(slug)
+      #_sources-section(slug)
     ]
     #_page.update(none)
   ]
@@ -195,6 +280,46 @@
     #_el("p", "tl-callout-title")[#heading-text]
     #body
   ]
+}
+
+// Record a citation of repo lines and draw it with `draw(slug, n, meta)`.
+#let _repo-cite(path, lines, commit, draw) = {
+  assert(_repo-path(path),
+    message: "typlore: src path must be repo-relative (like \"src/a.py\": no leading /, no . or .. parts), got: "
+      + repr(path))
+  if type(lines) == int { lines = (lines, lines) }
+  assert(lines == none or (type(lines) == array and lines.len() == 2
+    and lines.at(0) >= 1 and lines.at(1) >= lines.at(0)),
+    message: "typlore: lines must be (start, end) with 1 <= start <= end")
+  assert(commit == none or (type(commit) == str and commit.match(_sha-re) != none),
+    message: "typlore: src commit must be a full 40-character SHA (a branch or tag moves), got: " + repr(commit))
+  _cites.step()
+  context {
+    let pg = _page.get()
+    assert(pg != none, message: "typlore: src() must be used inside wiki-page")
+    let pinned = if commit == none { pg.commit } else { commit }
+    let n = _cites.get().first()
+    let meta = (kind: "repo", page: pg.slug, n: n, path: path, lines: lines, commit: pinned)
+    [#metadata(meta) <typlore-cite>]
+    draw(pg.slug, n, meta)
+  }
+}
+
+// Cite lines of a file in the documented repo, at the page's commit unless
+// `commit` is given. Renders a numbered marker that links to the source list.
+#let src(path, lines: none, commit: none) = _repo-cite(path, lines, commit, _cite-marker)
+
+// Cite an external page. The checker counts these but cannot verify them.
+#let src-url(url, title) = {
+  _cites.step()
+  context {
+    let pg = _page.get()
+    assert(pg != none, message: "typlore: src-url() must be used inside wiki-page")
+    let n = _cites.get().first()
+    let meta = (kind: "url", page: pg.slug, n: n, url: url, title: title)
+    [#metadata(meta) <typlore-cite>]
+    _cite-marker(pg.slug, n, meta)
+  }
 }
 
 // The project in use: what goes in beside what comes out. Each side shows committed
