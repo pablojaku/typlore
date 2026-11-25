@@ -1,0 +1,192 @@
+// typlore: page template for layered project wikis.
+//
+// A wiki is one Typst bundle. Each page is one HTML document, written as an
+// explainer: the answer first, then one panel per question, with citations
+// pinned to a commit of the documented repository.
+// Authoring guide: skill/references/page-authoring.md
+
+#let layers = (
+  L0: (name: "What", reader: "Anyone"),
+  L1: (name: "Concepts", reader: "An engineer new to the domain"),
+  L2: (name: "Architecture", reader: "A contributor"),
+  L3: (name: "Code", reader: "A maintainer"),
+)
+
+#let _config = state("typlore-config", (name: "Wiki"))
+#let _page = state("typlore-page", none)
+#let _panels = counter("typlore-panels")
+
+#let _sha-re = regex("^[0-9a-f]{40}$")
+#let _slug-re = regex("^[a-z0-9][a-z0-9-]*$")
+
+// A path inside the repo, written one way only: "src/a.py", or "docs/" for a folder. No
+// leading "/", and no empty, "." or ".." parts ("./a.py" would be a second name for "a.py").
+#let _repo-path(p) = type(p) == str and p != "" and (
+  if p.ends-with("/") { p.slice(0, -1) } else { p }).split("/").all(s => s not in ("", ".", ".."))
+
+#let _el(tag, class, body) = html.elem(tag, attrs: (class: class), body)
+
+#let _short(sha) = sha.slice(0, 7)
+
+#let _check-page-args(slug, layer, commit, summary) = {
+  assert(type(slug) == str and slug.match(_slug-re) != none,
+    message: "typlore: slug must be lowercase letters, digits and dashes, got: " + repr(slug))
+  assert(layer in layers,
+    message: "typlore: layer must be one of L0, L1, L2, L3, got: " + repr(layer))
+  assert(type(commit) == str and commit.match(_sha-re) != none,
+    message: "typlore: commit must be a full 40-character SHA, got: " + repr(commit))
+  assert(type(summary) == str and summary.len() > 0,
+    message: "typlore: page " + slug + " needs a one-line summary")
+}
+
+#let _layer-badge(layer) = _el("span", "tl-layer tl-" + lower(layer))[
+  #layer · #layers.at(layer).name
+]
+
+// Show rule for the wiki entry file. Links to a page (`@slug`) render as the
+// page title, and the stylesheet ships with the bundle: page-wide rules
+// (typlore-base.css) plus the components (typlore.css), which other hosts such
+// as shiroa load on their own.
+#let wiki(name: "Wiki", body) = {
+  _config.update((name: name))
+  show ref: it => {
+    let el = it.element
+    if el != none and el.func() == heading { link(it.target, el.body) } else { it }
+  }
+  asset("typlore.css", read("typlore-base.css") + "\n" + read("typlore.css"))
+  body
+}
+
+#let _head() = {
+  html.elem("meta", attrs: (name: "viewport", content: "width=device-width, initial-scale=1"))
+  html.elem("link", attrs: (rel: "stylesheet", href: "typlore.css"))
+}
+
+// Every page of the wiki in reading order: layer by layer, then as included in wiki.typ.
+// Call inside context.
+#let _reading-order() = query(<typlore-page>).map(m => m.value).sorted(key: p => p.layer)
+
+#let _site-header(extra) = context {
+  let cfg = _config.get()
+  _el("header", "tl-site")[
+    #link("index.html")[#cfg.name wiki] #extra
+  ]
+}
+
+#let _layer-nav(up, down) = {
+  if up == none and down.len() == 0 { return }
+  let body = [
+    #if up != none [Step back: #ref(up) \ ]
+    #if down.len() > 0 [Go deeper: #down.map(ref).join([ · ])]
+  ]
+  _el("nav", "tl-layer-nav", body)
+}
+
+// One wiki page: an HTML document with metadata the checker reads.
+// - slug: file name and link label (`@slug` links here from any page)
+// - layer: "L0" to "L3" (see `layers`)
+// - commit: full SHA of the documented repo that the page was written from
+// - sources: extra repo paths the page depends on but does not cite
+// - up: the page one layer shallower; down: pages one layer deeper
+#let wiki-page(
+  slug: none, title: none, layer: none, commit: none, summary: none,
+  sources: (), up: none, down: (), body,
+) = {
+  _check-page-args(slug, layer, commit, summary)
+  assert(type(sources) == array and sources.all(_repo-path),
+    message: "typlore: sources must be an array of repo-relative paths (no leading /, no . or .. parts); "
+      + "one path needs a trailing comma, (\"a.md\",). Got: " + repr(sources))
+  let meta = (
+    kind: "page", slug: slug, title: title, layer: layer, commit: commit,
+    summary: summary, sources: sources,
+    up: if up == none { none } else { str(up) },
+    down: down.map(str),
+  )
+  document(slug + ".html", title: title)[
+    #_head()
+    #_page.update((slug: slug, commit: commit))
+    #_panels.update(0)
+    #counter(figure.where(kind: "typlore-diagram")).update(0)
+    #metadata(meta) <typlore-page>
+    #_site-header[#_layer-badge(layer) #_el("span", "tl-commit")[from #raw(_short(commit))]]
+    #heading(level: 1, title) #label(slug)
+    #body
+    #_layer-nav(up, down)
+    #_page.update(none)
+  ]
+}
+
+// The direct answer, read first. Put up to four reasons as a list inside.
+#let answer(scope: none, body) = _el("section", "tl-answer")[
+  #body
+  #if scope != none { _el("p", "tl-scope")[Scope: #scope] }
+]
+
+// One question and the material that answers it. Inside a page it gets an id
+// (<slug>--q<n>), so search results and links can point at the panel.
+#let panel(question, body) = {
+  _panels.step()
+  context {
+    let pg = _page.get()
+    let id = if pg == none { (:) } else { (id: pg.slug + "--q" + str(_panels.get().first())) }
+    html.elem("section", attrs: (class: "tl-panel") + id)[
+      #heading(level: 2, question)
+      #body
+    ]
+  }
+}
+
+// Callout kinds: "note", "warning", "planned" (designed, not built yet).
+#let callout(kind: "note", title: none, body) = {
+  assert(kind in ("note", "warning", "planned"),
+    message: "typlore: callout kind must be note, warning or planned")
+  let heading-text = if title != none { title } else {
+    (note: "Note", warning: "Warning", planned: "Planned, not built yet").at(kind)
+  }
+  _el("aside", "tl-callout tl-" + kind)[
+    #_el("p", "tl-callout-title")[#heading-text]
+    #body
+  ]
+}
+
+// The project in use: what goes in beside what comes out. Each side shows committed
+// text, cited like any claim. The checker warns when no L0 page has an example: a wiki
+// presents its project, and the code is only one part of it.
+#let example(caption: none, input, output) = context {
+  let pg = _page.get()
+  assert(pg != none, message: "typlore: example() must be used inside wiki-page")
+  [#metadata((kind: "example", page: pg.slug)) <typlore-example>]
+  html.elem("figure", attrs: (class: "tl-example"))[
+    #_el("div", "tl-example-sides")[
+      #_el("div", "tl-example-side")[#_el("p", "tl-example-label")[What goes in] #input]
+      #_el("div", "tl-example-side")[#_el("p", "tl-example-label")[What comes out] #output]
+    ]
+    #if caption != none { html.elem("figcaption", caption) }
+  ]
+}
+
+// A static concept diagram (for example a fletcher diagram) with a caption.
+// Figures number from 1 on each page.
+#let concept-figure(caption: none, body) = figure(
+  html.frame(body), caption: caption, kind: "typlore-diagram", supplement: [Figure],
+)
+
+// The wiki's front page: every page, grouped by layer, with its summary.
+#let index-page(title: "Wiki", intro: none) = document("index.html", title: title)[
+  #_head()
+  #_site-header[]
+  #heading(level: 1, title)
+  #if intro != none { _el("p", "tl-intro", intro) }
+  #context {
+    let pages = _reading-order()
+    for (key, info) in layers {
+      let here = pages.filter(p => p.layer == key)
+      if here.len() > 0 {
+        _el("section", "tl-index-layer")[
+          #heading(level: 2)[#_layer-badge(key) #info.reader]
+          #list(..here.map(p => [#link(label(p.slug), p.title) — #p.summary]))
+        ]
+      }
+    }
+  }
+]
