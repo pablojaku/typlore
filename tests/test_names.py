@@ -20,6 +20,9 @@ CONTRACT = {
     claims.TEXT_VERSION: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
     claims.DIAGRAM: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
     "data-tl-keys": ("typlore.typ", "typlore.js"),   # a node link's colour keys (ADR 0005)
+    claims.MESSAGE: ("typlore-sequence.typ", "typlore.css"),
+    claims.TIMELINE_EVENT: ("typlore-timeline.typ", "typlore.css"),
+    claims.TIMELINE_AT: ("typlore-timeline.typ", "typlore.css"),
 }
 
 

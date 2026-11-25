@@ -31,6 +31,9 @@ SOURCES = "tl-sources"             # a page's list of sources
 NODE_SOURCES = "tl-node-sources"   # a diagram's hidden list of node links
 TEXT_VERSION = "tl-sr"             # a diagram's text version, for screen readers
 DIAGRAM = "tl-diagram"             # a diagram's figure
+MESSAGE = "data-message"           # a sequence diagram's message, explained under the drawing
+TIMELINE_EVENT = "tl-timeline-event"   # one event of a timeline
+TIMELINE_AT = "tl-timeline-at"     # when it happened: a date, a version, a step
 _HIDDEN = {SOURCES, NODE_SOURCES, TEXT_VERSION}   # no claim text inside these
 
 
@@ -114,6 +117,12 @@ def _tokens(node: _Node, top: bool = True) -> list:
         elif top and child.tag == "strong" and "data-step" in node.attrs:
             # A step's title is a label on the page, not part of the sentence: say so.
             out.append('Step "' + _text(child) + '": ')
+        elif top and child.tag == "strong" and MESSAGE in node.attrs:
+            out.append(f'Message {node.attrs[MESSAGE]} "{_text(child)}": ')
+        elif top and child.tag == "strong" and TIMELINE_EVENT in node.classes:
+            out.append(f'"{_text(child)}": ')
+        elif TIMELINE_AT in child.classes:
+            out.append(f"At {_text(child)}, ")
         else:
             out += _tokens(child, top=False)
     return out

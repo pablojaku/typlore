@@ -48,6 +48,18 @@ done
   #concept-figure(caption: [A box.])[#box(stroke: 1pt, inset: 6pt)[Concept]]
 ]
 
+#panel[What happens in order?][
+  #sequence-figure(sequence(
+    participants: (a: (label: [Reader], kind: "actor"), b: (label: [Wiki], kind: "component")),
+    messages: ((from: "a", to: "b", label: [asks], body: [The reader asks.#src("README.md", lines: 1)]),
+               (from: "b", to: "a", label: [answers], reply: true)),
+  ), caption: [One question.])
+  #timeline(caption: [Its history.], events: (
+    (at: [v1], title: [First page], body: [It began.#src("README.md", lines: 2)]),
+    (at: [v2], title: [Second page], kind: "store"),
+  ))
+]
+
 Last claim.#src("README.md", lines: (1, 2))'''
 
 
@@ -91,7 +103,7 @@ class PdfBuild(unittest.TestCase):
         cfg = load_config(self.wiki)
         site = cite_metadata(cfg, "--target", "bundle")
         paper = cite_metadata(cfg, "--target", "paged", "--input", "typlore-target=pdf")
-        self.assertEqual(len(site), 12)
+        self.assertEqual(len(site), 14)
         self.assertEqual(paper, site)
 
     @unittest.skipUnless(shutil.which("pdftotext"), "needs pdftotext (poppler)")
@@ -103,12 +115,14 @@ class PdfBuild(unittest.TestCase):
                       "The demo explains itself. [1]", "Scope: The demo repo.", "WHAT GOES IN", "WHAT COMES OUT",
                       "Planned, not built yet", "Figure 1: Who reads. [5]", "Code behind the boxes: Reader[6]",
                       "Ask The reader asks. [8]", "Reads", "Stored", "Go deeper: Page deep",
-                      "Step back: Page intro", "[4] Example (external, not checked)", "[11] README.md lines 1–2"):
+                      "Step back: Page intro", "[4] Example (external, not checked)", "Figure 5: One question.",
+                      "asks The reader asks. [11]", "v1 First page It began. [12]", "[13] README.md lines 1–2"):
             self.assertIn(words, flat)
         self.assertLess(flat.index("Contents"), flat.index("The demo explains itself"))
         self.assertLess(flat.index("The demo explains itself"), flat.index("Deeper."))
         self.assertNotIn("Play", flat)          # site-only controls stay on the site
         self.assertNotIn("The diagram as text", flat)
+        self.assertNotIn("The sequence as text", flat)
 
 
 class LeftOut(unittest.TestCase):

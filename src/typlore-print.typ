@@ -190,3 +190,21 @@
   ], caption)
   _code(d, cite)
 }
+
+// The sequence and timeline twins get their module from typlore.typ (`seq:`, `tl:`):
+// importing it here too would make Typst evaluate the diagram kit once more per page.
+#let sequence-figure(s, caption: none, legend: true, seq: none) = {
+  _kit._figure(_drawing(seq.render-sequence(s), s, legend), caption)
+  for (n, m) in seq.explained(s) { _step(n + 1, m.label, m.body) }
+}
+
+// A timeline on paper: the `at` column, then each event's dot, title and body.
+#let timeline(caption: none, events: (), tl: none) = {
+  assert(events.len() >= 2, message: "typlore: timeline() needs two or more events")
+  let dot(e) = box(width: 0.7em, height: 0.7em, radius: 99pt, baseline: 5%,
+    fill: if e.kind == none { colors.accent } else { kinds.at(e.kind).fill.light },
+    stroke: if e.kind == none { none } else { kinds.at(e.kind).stroke.light + 0.6pt })
+  _kit._figure(align(left, grid(columns: (auto, 1fr), column-gutter: 12pt, row-gutter: 10pt,
+    ..events.map(tl.event).map(e => (align(right, text(size: 9pt, weight: "bold", fill: colors.muted, e.at)),
+      [#dot(e) #text(weight: "bold", e.title) \ #e.body])).flatten())), caption)
+}

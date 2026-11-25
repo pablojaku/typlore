@@ -1,0 +1,105 @@
+"""Tests for sequence diagrams (src/typlore-sequence.typ) and timelines (src/typlore-timeline.typ)."""
+
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from helpers import make_repo, make_wiki, page
+from test_diagram import text_versions
+from test_template import build
+from typlore_claims import extract_claims
+from typlore_layout import page_collisions
+
+SEQUENCE = '''#let s = sequence(
+  participants: (
+    agent: (label: [Agent], kind: "actor"),
+    ghr: (label: [ghr], kind: "component"),
+    gh: (label: [GitHub], kind: "external"),
+  ),
+  messages: (
+    (from: "agent", to: "ghr", label: [ghr call], body: [The agent asks ghr.#src("README.md", lines: 1)]),
+    ("ghr", "ghr", [waits its turn]),
+    ("ghr", "gh", [GET /search]),
+    (from: "gh", to: "ghr", label: [200 + headers], reply: true, body: [GitHub answers.#src("README.md", lines: 2)]),
+  ),
+)
+'''
+
+TIMELINE = '''#timeline(caption: [Its history.], events: (
+  (at: [v1.0], title: [No cache], body: [Every call asks GitHub.#src("README.md", lines: 1)]),
+  (at: [v1.4], title: [Disk cache], kind: "store", body: [Answers are kept.#src("README.md", lines: 2)]),
+  (at: [2026-11-20], title: [Budgets]),
+))'''
+
+
+class Diagrams(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self.tmp.name)
+        self.builds = 0
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def compile(self, body: str):
+        self.builds += 1  # a fresh project per call
+        project = self.project / f"build{self.builds}"
+        sha = make_repo(project / "repo", {"README.md": "one\ntwo\n"})
+        wiki = make_wiki(project, project / "repo", {"intro": page("intro", sha, body=body)})
+        result = build(wiki)
+        html = (wiki / "dist" / "intro.html").read_text() if result.returncode == 0 else ""
+        return result, html
+
+    def test_a_sequence_is_drawn_once_with_a_legend_and_told_in_order_as_text(self):
+        result, html = self.compile(SEQUENCE + "#sequence-figure(s, caption: [One call.])")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(html.count("<svg"), 1)
+        self.assertIn("Figure\u00a01: One call.", html)
+        self.assertEqual(re.findall(r'tl-swatch tl-k-(\w+)', html), ["actor", "component", "external"])
+        self.assertEqual(text_versions(html), [
+            "The sequence as text. Participants: Agent (Agent or person), ghr (Component), GitHub (External "
+            "system). Messages, in order: Agent to ghr: ghr call ghr, to itself: waits its turn ghr to GitHub: "
+            "GET /search GitHub to ghr: 200 + headers (reply)"])
+        self.assertEqual(page_collisions(html), [])
+
+    def test_explained_messages_keep_their_arrow_numbers_and_read_as_claims(self):
+        result, html = self.compile(SEQUENCE + "#sequence-figure(s)")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(re.findall(r'<li data-message="(\d+)">', html), ["1", "4"])
+        self.assertEqual([c.claim for c in extract_claims(html)],
+                         ['Message 1 "ghr call": The agent asks ghr.', 'Message 4 "200 + headers": GitHub answers.'])
+
+    def test_a_message_must_name_a_participant(self):
+        result, _ = self.compile(SEQUENCE.replace('("ghr", "gh", [GET', '("ghr", "github", [GET')
+                                 + "#sequence-figure(s)")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("message 3 names \"github\", which is not a participant (agent, ghr, gh)", result.stderr)
+
+    def test_a_participant_kind_must_be_one_of_the_kits(self):
+        result, _ = self.compile(SEQUENCE.replace('kind: "external"', 'kind: "cloud"') + "#sequence-figure(s)")
+        self.assertIn('participant gh has kind "cloud"', result.stderr)
+
+    def test_a_timeline_is_text_in_order_and_each_event_reads_as_a_claim(self):
+        result, html = self.compile(TIMELINE)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("<svg", html)                      # text, not a drawing
+        self.assertEqual(re.findall(r'class="tl-timeline-at">([^<]+)<', html), ["v1.0", "v1.4", "2026-11-20"])
+        self.assertIn('class="tl-timeline-dot tl-k-store"', html)
+        # no space between an event's parts: in the event's grid a space would take a cell
+        self.assertIn('<li class="tl-timeline-event"><span class="tl-timeline-at">v1.0</span>'
+                      '<span class="tl-timeline-mark"><span class="tl-timeline-dot" aria-hidden="true"></span></span>'
+                      '<strong>No cache</strong><div class="tl-timeline-body">', html)
+        self.assertIn("Figure\u00a01: Its history.", html)
+        self.assertEqual([c.claim for c in extract_claims(html)],
+                         ['At v1.0, "No cache": Every call asks GitHub.', 'At v1.4, "Disk cache": Answers are kept.'])
+
+    def test_a_timeline_needs_two_events_with_known_kinds(self):
+        one, _ = self.compile('#timeline(events: ((at: [1], title: [Only]),))')
+        self.assertIn("timeline() needs two or more events", one.stderr)
+        bad, _ = self.compile(TIMELINE.replace('kind: "store"', 'kind: "cache"'))
+        self.assertIn('timeline event kind "cache"', bad.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

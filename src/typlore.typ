@@ -7,6 +7,8 @@
 
 #import "typlore-diagram.typ" as _kit: flow, kinds, theme-css
 #import "typlore-print.typ" as _print
+#import "typlore-sequence.typ" as _seq: sequence
+#import "typlore-timeline.typ" as _tl
 
 #let layers = (
   L0: (name: "What", reader: "Anyone"),
@@ -389,6 +391,9 @@
 #let diagram-figure = _diagrams.diagram-figure.with(cite: _node-cite)
 #let walkthrough = _diagrams.walkthrough.with(cite: _node-cite)
 #let compare = _diagrams.compare.with(cite: _node-cite)
+// Messages between parts, in order (typlore-sequence.typ); events in order (typlore-timeline.typ).
+#let sequence-figure = if _print.paged { _print.sequence-figure.with(seq: _seq) } else { _seq.sequence-figure }
+#let timeline = if _print.paged { _print.timeline.with(tl: _tl) } else { _tl.timeline }
 
 // Cite an external page. The checker counts these but cannot verify them.
 #let src-url(url, title) = {
