@@ -1,0 +1,138 @@
+"""A wiki laid out as skill/references/publishing.md says must survive GitHub Pages.
+
+The wiki sits inside the repository it documents, with typlore at wiki/typlore, and is
+built with the same command the workflow runs. Then the test applies the rules of the
+Pages upload (no dot-files, no dot-folders) and follows every link in what is left.
+"""
+
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from helpers import GIT_ENV, ROOT, commit_files, make_repo
+
+TEMPLATE = ROOT / "skill" / "templates" / "github-pages.yml"
+LINK = re.compile(r'(?:href|src|data-tl-preview)="([^"]+)"')
+
+PAGE = '''#import "../typlore/src/typlore.typ": *
+#wiki-page(slug: "{slug}", title: "{title}", layer: "{layer}", commit: "{sha}",
+  summary: "About {slug}.", up: {up})[
+  #answer[The package says hello.#src("README.md", lines: 1)]
+  #panel[How is it tested?][A workflow runs the tests.#src(".github/workflows/ci.yml", lines: (1, 2))]
+  #panel[What does using it look like?][#example[`hello`][Hello.]]
+]
+'''
+
+
+def pages_artifact(dist: Path) -> set[str]:
+    """Paths that the Pages upload keeps: nothing under a name that starts with a dot."""
+    kept = set()
+    for path in dist.rglob("*"):
+        rel = path.relative_to(dist)
+        if path.is_file() and not any(part.startswith(".") for part in rel.parts):
+            kept.add(rel.as_posix())
+    return kept
+
+
+def broken_links(dist: Path, kept: set[str]) -> list[str]:
+    broken = []
+    for name in sorted(kept):
+        if not name.endswith(".html"):
+            continue
+        base = Path(name).parent
+        for target in LINK.findall((dist / name).read_text(encoding="utf-8")):
+            if re.match(r"[a-z]+:|#", target):
+                continue                      # another site, or a place on this page
+            if target.startswith("/"):
+                broken.append(f"{name}: {target} starts at the host's root")
+                continue
+            path = target.split("#")[0].split("?")[0]
+            resolved = (base / path).as_posix().removeprefix("./")
+            if resolved not in kept:
+                broken.append(f"{name}: {target}")
+    return broken
+
+
+@unittest.skipUnless(shutil.which("typst"), "needs typst")
+class WikiBesideItsPackage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        repo = Path(cls.tmp.name) / "my-package"
+        sha = make_repo(repo, {
+            "README.md": "# my-package\nSays hello.\n",
+            ".github/workflows/ci.yml": "name: CI\non: push\njobs: {}\n",
+        })
+        wiki = repo / "wiki"
+        (wiki / "pages").mkdir(parents=True)
+        for folder in ("src", "scripts"):       # typlore itself, where a submodule would put it
+            shutil.copytree(ROOT / folder, wiki / "typlore" / folder,
+                            ignore=shutil.ignore_patterns("__pycache__"))
+        (wiki / "typlore.toml").write_text('name = "my-package"\nrepo = ".."\ntypst_root = "."\n')
+        (wiki / "wiki.typ").write_text(
+            '#import "typlore/src/typlore.typ": *\n#let cfg = toml("typlore.toml")\n'
+            '#show: wiki.with(name: cfg.name)\n#index-page(title: "my-package wiki")\n'
+            '#include "pages/what.typ"\n#include "pages/how.typ"\n')
+        (wiki / "pages" / "what.typ").write_text(
+            PAGE.format(slug="what", title="What is it?", layer="L0", sha=sha, up="none"))
+        (wiki / "pages" / "how.typ").write_text(
+            PAGE.format(slug="how", title="How does it work?", layer="L2", sha=sha, up="<what>"))
+        (repo / ".gitignore").write_text("wiki/dist/\n")
+        commit_files(repo, {}, "add the wiki")
+        cls.repo, cls.dist, cls.sha = repo, wiki / "dist", sha
+        # The workflow's build line, run from the repository root.
+        cls.build = subprocess.run(["wiki/typlore/scripts/build.sh", "wiki", "-y"],
+                                   cwd=repo, env=GIT_ENV, capture_output=True, text=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_the_workflow_build_line_builds_the_wiki_with_no_warnings(self):
+        self.assertEqual(self.build.returncode, 0, self.build.stdout + self.build.stderr)
+        self.assertIn("0 failures, 0 warnings", self.build.stdout)
+        self.assertTrue((self.dist / "index.html").is_file())
+
+    def test_every_link_resolves_after_the_pages_upload_drops_dot_files(self):
+        kept = pages_artifact(self.dist)
+        self.assertIn("search-index.js", kept)
+        self.assertEqual(broken_links(self.dist, kept), [])
+
+    def test_a_cited_dot_file_is_published_under_a_name_that_survives(self):
+        kept = pages_artifact(self.dist)
+        page = f"source/{self.sha}/_.github/workflows/ci.yml.html"
+        self.assertIn(page, kept)
+        self.assertIn(f'href="{page}#L1-L2"', (self.dist / "how.html").read_text())
+        self.assertFalse(any(".github" in Path(k).parts for k in kept))
+
+    def test_the_build_leaves_the_repository_clean(self):
+        status = subprocess.run(["git", "-C", str(self.repo), "status", "--porcelain"],
+                                env=GIT_ENV, capture_output=True, text=True).stdout
+        self.assertEqual(status, "")
+
+
+class WorkflowTemplate(unittest.TestCase):
+    def test_it_runs_the_build_the_guide_describes_and_deploys_its_output(self):
+        text = TEMPLATE.read_text()
+        self.assertIn("run: wiki/typlore/scripts/build.sh wiki -y", text)
+        self.assertIn("path: wiki/dist", text)
+        self.assertIn("fetch-depth: 0", text)
+        self.assertIn("typst-version: 0.15.1", text)
+        self.assertNotIn("\t", text)
+
+    def test_it_is_valid_yaml_with_a_build_and_a_deploy_job(self):
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("needs PyYAML")
+        doc = yaml.safe_load(TEMPLATE.read_text())
+        self.assertEqual(set(doc["jobs"]), {"build", "deploy"})
+        self.assertEqual(doc["jobs"]["deploy"]["permissions"], {"pages": "write", "id-token": "write"})
+        self.assertEqual(doc["jobs"]["deploy"]["needs"], "build")
+
+
+if __name__ == "__main__":
+    unittest.main()
