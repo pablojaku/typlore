@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The review gate: the agent drafts pages into WIKI_DIR/candidates/, the owner reads them.
+"""The review gate: the agent drafts pages into WIKI_DIR/candidates/, the owner promotes them.
 
 A draft is candidates/<slug>.typ, a whole page file: a new page, or the next version of
 pages/<slug>.typ. candidates/ sits beside pages/, so a draft's relative imports work in
@@ -11,14 +11,19 @@ Usage:
   typlore_candidates.py WIKI_DIR diff SLUG       a draft against the page it replaces
   typlore_candidates.py WIKI_DIR check [--strict] the wiki with every draft in it: the full
                                                  check, then a preview site in candidates/preview
+  typlore_candidates.py WIKI_DIR promote [SLUG ...]   move drafts into pages/ (all if none named)
+  typlore_candidates.py WIKI_DIR drop SLUG [SLUG ...] delete drafts the owner rejected
 
-Every command ends with one PASS or FAIL line.
+promote and drop ask the owner at a terminal; an agent's shell has none, so an agent
+can't promote its own drafts. Every command ends with one PASS or FAIL line.
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import difflib
 import re
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -128,6 +133,26 @@ def preview_entry(entry: str, found: list[Draft], layers: dict[str, str]) -> str
     return entry
 
 
+def _ask_owner(question: str) -> bool:
+    """Ask at the terminal, never on stdin: an agent's shell has no terminal, so only a
+    person can say yes. The default is no."""
+    try:
+        with open("/dev/tty", "w") as out, open("/dev/tty") as answer:  # a tty can't be opened "r+"
+            out.write(f"{question} [y/N] ")
+            out.flush()
+            return answer.readline().strip().lower() in ("y", "yes")
+    except OSError as err:
+        raise CheckError("this asks the wiki's owner at a terminal, and there is none (an agent's shell?). "
+                         "Ask the owner to run it") from err
+
+
+def _log(wiki: Path, operation: str, lines: list[str]) -> None:
+    path = wiki / "log.md"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    entry = f"## [{datetime.date.today().isoformat()}] {operation}\n" + "".join(f"- {line}\n" for line in lines)
+    path.write_text(text.rstrip("\n") + ("\n\n" if text.strip() else "") + entry, encoding="utf-8")
+
+
 def cmd_list(wiki: Path) -> int:
     found = drafts(wiki)
     for d in found:
@@ -164,6 +189,49 @@ def cmd_check(wiki: Path, strict: bool, typst: str) -> int:
         entry.unlink(missing_ok=True)
 
 
+def cmd_promote(wiki: Path, slugs: list[str]) -> int:
+    chosen = _pick(drafts(wiki), slugs)
+    if not chosen:
+        print(f"PASS (no drafts in {DRAFTS}/)")
+        return 0
+    for d in chosen:
+        print(f"  {d.describe()}")
+    if not _ask_owner(f"Promote these {len(chosen)} drafts into pages/?"):
+        print("FAIL: not promoted; nothing changed")
+        return 1
+    cfg = load_config(wiki)
+    entry, layers = cfg.entry.read_text(encoding="utf-8"), _layers(wiki, chosen)
+    was_new = {d.slug: d.new for d in chosen}
+    for d in chosen:
+        if was_new[d.slug]:
+            entry = add_include(entry, "pages", d.slug, layers)
+        d.page.parent.mkdir(exist_ok=True)
+        shutil.copyfile(d.path, d.page)
+    cfg.entry.write_text(entry, encoding="utf-8")
+    for d in chosen:
+        d.path.unlink()
+    _log(wiki, f"promote | {len(chosen)} drafts",
+         [f"{d.slug} ({'new' if was_new[d.slug] else 'changed'})" for d in chosen])
+    print(f"  promoted into pages/: {', '.join(d.slug for d in chosen)}")
+    print(f"  next: scripts/check.sh {wiki}, then review the new claims (scripts/review.sh {wiki} pending)")
+    print("PASS")
+    return 0
+
+
+def cmd_drop(wiki: Path, slugs: list[str]) -> int:
+    chosen = _pick(drafts(wiki), slugs)
+    for d in chosen:
+        print(f"  {d.describe()}")
+    if not _ask_owner(f"Delete these {len(chosen)} drafts?"):
+        print("FAIL: not dropped; nothing changed")
+        return 1
+    for d in chosen:
+        d.path.unlink()
+    _log(wiki, f"drop | {len(chosen)} drafts", [d.slug for d in chosen])
+    print("PASS")
+    return 0
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):  # a usage mistake ends on FAIL too, exit 1 (argparse would exit 2)
         self.print_usage(sys.stdout)
@@ -179,6 +247,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list", help="the drafts")
     sub.add_parser("diff", help="a draft against its page").add_argument("slug")
     sub.add_parser("check", help="check the wiki with the drafts in it").add_argument("--strict", action="store_true")
+    sub.add_parser("promote", help="move drafts into pages/").add_argument("slugs", nargs="*")
+    sub.add_parser("drop", help="delete drafts").add_argument("slugs", nargs="+")
     args = ap.parse_args(argv)
     wiki = Path(args.wiki).resolve()
     try:
@@ -188,6 +258,10 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_diff(wiki, args.slug)
         if args.cmd == "check":
             return cmd_check(wiki, args.strict, args.typst)
+        if args.cmd == "promote":
+            return cmd_promote(wiki, args.slugs)
+        if args.cmd == "drop":
+            return cmd_drop(wiki, args.slugs)
         return cmd_list(wiki)
     except CheckError as err:
         print(f"  {err}")
