@@ -1,4 +1,4 @@
-"""The check's rules and its read-only tools: git, typst and the wiki's config.
+"""The check's rules and its read-only tools: git, typst, the wiki's config, installing a site.
 
 The rules take a wiki's metadata and return findings (FAIL or WARN). They read the
 documented repository only through Git, which never writes to it (ADR 0004).
@@ -8,8 +8,10 @@ typlore_run.py runs them in order on any host; typlore_hosts.py builds the wiki.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 
 try:
     import tomllib
@@ -177,3 +179,39 @@ def load_config(wiki: Path, repo_override: str | None = None) -> Config:
         entry=(wiki / data.get("entry", "wiki.typ")).resolve(),
         root=(wiki / data.get("typst_root", ".")).resolve(),
     )
+
+
+MARKER = ".typlore-build"  # in every installed site: what lets the next build replace it
+
+
+def install_site(built: Path, out: Path) -> None:
+    """Replace `out` with the built site.
+
+    Only an empty directory, or one a typlore build installed (it holds MARKER), is
+    replaced. The new site is copied next to `out` first and swapped in by renaming,
+    so a failed copy leaves the previous build as it was.
+    """
+    if out.exists():
+        if not out.is_dir():
+            raise CheckError(f"{out} is not a directory; refusing to replace it")
+        if any(out.iterdir()) and not (out / MARKER).is_file():
+            raise CheckError(f"{out} is not empty and is not a typlore build (it has no {MARKER}); "
+                             "refusing to overwrite it. If it is a build from before typlore wrote "
+                             f"{MARKER}, delete it once; builds from now on carry it")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
+    try:
+        site = staging / "site"
+        shutil.copytree(built, site)
+        (site / MARKER).write_text("Written by a typlore build. The next build replaces this whole folder.\n")
+        old = staging / "old"
+        if out.exists():
+            out.rename(old)
+        try:
+            site.rename(out)
+        except OSError:
+            if old.exists():
+                old.rename(out)
+            raise
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Check a typlore wiki: the same run on every host.
+"""Check a typlore wiki, and with --out build it: the same run on every host.
 
 Read-only for the documented repository.
 
-Usage: typlore_run.py WIKI_DIR [--repo PATH] [--strict] [--typst BIN]
+Usage: typlore_run.py WIKI_DIR [--repo PATH] [--out DIR] [--strict] [--typst BIN]
 
 Exit code 0 means PASS, 1 means FAIL. The last line printed is PASS or FAIL.
 """
@@ -17,11 +17,12 @@ from pathlib import Path
 from typing import Callable
 
 from typlore_check import (  # first: it stops with FAIL on a Python older than 3.11
-    check_citations, check_pages, check_presents,
+    check_citations, check_pages, check_presents, install_site,
 )
 from typlore_findings import CheckError, Finding, report
 from typlore_git import Git
 from typlore_hosts import BundleHost, Built, Host, Progress
+from typlore_sources import write_sources
 
 # The steps every host shares, run after the host's own steps.
 SHARED_STEPS = (
@@ -104,11 +105,24 @@ def main(argv: list[str] | None = None) -> int:
     parser = _Parser(description=__doc__.splitlines()[0])
     parser.add_argument("wiki", help="wiki directory (holds typlore.toml)")
     parser.add_argument("--repo", help="documented repo; overrides typlore.toml")
+    parser.add_argument("--out", help="keep the built site here (replaces a previous build)")
     parser.add_argument("--strict", action="store_true", help="treat warnings as failures")
     parser.add_argument("--typst", default="typst", help="typst binary")
     args = parser.parse_args(argv)
     wiki = Path(args.wiki).resolve()
-    return run_check(BundleHost(wiki, args.repo, args.typst), strict=args.strict)
+    finish = write_site(Path(args.out).resolve()) if args.out else None
+    return run_check(BundleHost(wiki, args.repo, args.typst), strict=args.strict, finish=finish)
+
+
+def write_site(out: Path) -> Callable[[Built, Git], None]:
+    """Bundle mode's finish step: add the cited files and the search index, then install
+    the site in `out`."""
+    def finish(built: Built, git: Git) -> None:
+        n = write_sources(built.site, built.cites, git)  # what citation clicks and previews open
+        print(f"  ok: {n} cited files written to source/")
+        install_site(built.site, out)
+        print(f"  wrote the site to {out}")
+    return finish
 
 
 if __name__ == "__main__":
