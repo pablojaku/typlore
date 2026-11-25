@@ -4,9 +4,9 @@ import unittest
 from unittest.mock import Mock
 
 import helpers  # noqa: F401  (puts src/ on sys.path)
-from typlore_check import check_citations, check_pages, check_presents
-from typlore_cites import Citations, repo_relative
-from typlore_git import Git
+from typlore.check import check_citations, check_pages, check_presents
+from typlore.cites import Citations, repo_relative
+from typlore.git import Git
 
 SHA = "a" * 40
 OLD = "b" * 40

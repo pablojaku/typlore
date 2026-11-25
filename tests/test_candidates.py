@@ -1,4 +1,4 @@
-"""Tests for the review gate (src/typlore_candidates.py, scripts/candidates.sh)."""
+"""Tests for the review gate (src/typlore/candidates.py, scripts/candidates.sh)."""
 
 import os
 import pty
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from helpers import ROOT, make_repo, make_wiki, page
 from test_scripts import script
-from typlore_candidates import add_include
+from typlore.candidates import add_include
 
 README = "one\ntwo\nthree\n"
 

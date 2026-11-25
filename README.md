@@ -102,16 +102,18 @@ skill/      SKILL.md and its references: the workflow an agent follows;
 src/        typlore.typ (page template), typlore.css, typlore-base.css,
             typlore.js (citation toggle, previews, walkthroughs and Play, node code),
             typlore-diagram.typ (diagram kit),
-            typlore_run.py (the check run, on any host, and its command line),
-            typlore_hosts.py (the host seam and bundle mode's adapter),
-            typlore_findings.py (findings, worst first, and the PASS or FAIL rule),
-            typlore_cites.py (the wiki's citations: which can be checked, their numbers, the cited files),
-            typlore_check.py (the check's rules and typst), typlore_git.py (reads the repo, never writes),
-            typlore_sources.py (source pages),
-            typlore_layout.py (labels and boxes that collide in a diagram),
-            typlore_review.py (claim review: claims and its command line), typlore_claims.py,
-            typlore_verdicts.py (the recorded verdicts), typlore_present.py (a claim beside its lines),
-            typlore-search.js and typlore_search.py (search box and its index)
+            typlore-search.js (search box),
+            typlore/ (the Python package: checker, builder and review tools):
+              run.py (the check run, on any host, and its command line),
+              hosts.py (the host seam and bundle mode's adapter),
+              findings.py (findings, worst first, and the PASS or FAIL rule),
+              cites.py (the wiki's citations: which can be checked, their numbers, the cited files),
+              check.py (the check's rules and typst), git.py (reads the repo, never writes),
+              sources.py (source pages), search.py (the search index),
+              layout.py (labels and boxes that collide in a diagram),
+              review.py (claim review: claims and its command line), claims.py,
+              verdicts.py (the recorded verdicts), present.py (a claim beside its lines),
+              candidates.py (drafts in candidates/ and the owner's promote)
 scripts/    build.sh, check.sh, review.sh (bundle mode)
 tests/      unit tests (git mocked) and integration tests (real git and typst)
 ```

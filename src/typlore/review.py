@@ -8,11 +8,11 @@ sentence, its paragraph or a cited line and it expires, so the claim is reviewed
 Citations placed side by side after one sentence are one claim, judged together.
 
 Usage:
-  typlore_review.py WIKI_DIR                      summary; ends PASS or FAIL
-  typlore_review.py WIKI_DIR pending [--page SLUG] [--limit N] [--around K] [--json]
-  typlore_review.py WIKI_DIR show ID [ID ...]
-  typlore_review.py WIKI_DIR set ID VERDICT --by NAME [--note TEXT]
-  typlore_review.py WIKI_DIR apply FILE           FILE: {"by": NAME, "verdicts": [{"id", "verdict", "note"}]}
+  scripts/review.sh WIKI_DIR                      summary; ends PASS or FAIL
+  scripts/review.sh WIKI_DIR pending [--page SLUG] [--limit N] [--around K] [--json]
+  scripts/review.sh WIKI_DIR show ID [ID ...]
+  scripts/review.sh WIKI_DIR set ID VERDICT --by NAME [--note TEXT]
+  scripts/review.sh WIKI_DIR apply FILE           FILE: {"by": NAME, "verdicts": [{"id", "verdict", "note"}]}
 
 Verdicts: supported, partial (true, but these lines show only part of it), unsupported.
 Read-only for the documented repo. `set` and `apply` change only reviews.json.
@@ -27,13 +27,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from typlore_cites import Citations
-from typlore_claims import extract_claims
-from typlore_findings import CheckError, Finding, report
-from typlore_git import Git
-from typlore_hosts import BundleHost
-from typlore_present import render, rows
-from typlore_verdicts import VERDICTS, Ledger, ReviewError, reviewed
+from typlore.cites import Citations
+from typlore.claims import extract_claims
+from typlore.findings import CheckError, Finding, report
+from typlore.git import Git
+from typlore.hosts import BundleHost
+from typlore.present import render, rows
+from typlore.verdicts import VERDICTS, Ledger, ReviewError, reviewed
 
 
 @dataclass(frozen=True)

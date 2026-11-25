@@ -1,8 +1,8 @@
-"""Tests for how a run ends (src/typlore_findings.py): findings worst first, then PASS or FAIL."""
+"""Tests for how a run ends (src/typlore/findings.py): findings worst first, then PASS or FAIL."""
 
 import unittest
 
-from typlore_findings import Finding, report
+from typlore.findings import Finding, report
 
 
 def run(findings, strict=False):

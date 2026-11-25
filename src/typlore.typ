@@ -17,7 +17,7 @@
   L3: (name: "Code", reader: "A maintainer"),
 )
 
-// source-base: where the build writes the cited files (see src/typlore_sources.py);
+// source-base: where the build writes the cited files (see src/typlore/sources.py);
 // none means no source pages, so citations fall back to the page's source list.
 #let _config = state("typlore-config", (name: "Wiki", repo-url: none, source-base: none))
 #let _page = state("typlore-page", none)
@@ -178,7 +178,7 @@
 
 // A cited file's place under source/<commit>/. A path part that starts with a dot gets a
 // `_` in front (`.github` becomes `_.github`): static hosts such as GitHub Pages drop
-// dot-files and dot-folders. src/typlore_sources.py writes the files with the same rule.
+// dot-files and dot-folders. src/typlore/sources.py writes the files with the same rule.
 #let _source-path(path) = path.split("/").map(s => if s.starts-with(".") { "_" + s } else { s }).join("/")
 
 // Where a citation leads (call inside context). `href`: the source on the repo's

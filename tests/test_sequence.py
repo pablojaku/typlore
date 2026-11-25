@@ -8,8 +8,8 @@ from pathlib import Path
 from helpers import make_repo, make_wiki, page
 from test_diagram import text_versions
 from test_template import build
-from typlore_claims import extract_claims
-from typlore_layout import page_collisions
+from typlore.claims import extract_claims
+from typlore.layout import page_collisions
 
 SEQUENCE = '''#let s = sequence(
   participants: (

@@ -1,14 +1,14 @@
-"""Tests for the check run (src/typlore_run.py) through a fake Host: no typst needed."""
+"""Tests for the check run (src/typlore/run.py) through a fake Host: no typst needed."""
 
 import tempfile
 import unittest
 from pathlib import Path
 
 from helpers import make_repo
-from typlore_cites import Citations
-from typlore_findings import CheckError
-from typlore_hosts import Built, Progress
-from typlore_run import SHARED_STEPS, run_check
+from typlore.cites import Citations
+from typlore.findings import CheckError
+from typlore.hosts import Built, Progress
+from typlore.run import SHARED_STEPS, run_check
 
 
 class FakeHost:

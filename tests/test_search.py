@@ -10,8 +10,8 @@ from pathlib import Path
 from helpers import ROOT, make_repo, make_wiki, page
 from test_claims import mark
 from test_template import SHA, build
-from typlore_run import main as check
-from typlore_search import INDEX, build_index, page_sections
+from typlore.run import main as check
+from typlore.search import INDEX, build_index, page_sections
 
 PAGE = f"""<html><body><header class="tl-site"><a href="index.html">demo wiki</a></header>
 <div class="tl-layout"><nav class="tl-sidebar"><a href="other.html">Other page</a></nav>

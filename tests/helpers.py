@@ -52,8 +52,8 @@ def make_wiki(project: Path, repo: Path, pages: dict[str, str]) -> Path:
     `pages` maps a slug to the page's Typst body (everything after the import).
     Returns the wiki directory.
     """
-    shutil.copytree(ROOT / "src", project / "src",
-                    ignore=shutil.ignore_patterns("*.py", "__pycache__"))
+    shutil.copytree(ROOT / "src", project / "src",   # the Typst library, without the Python package
+                    ignore=shutil.ignore_patterns("typlore", "__pycache__"))
     wiki = project / "wiki"
     (wiki / "pages").mkdir(parents=True)
     (wiki / "typlore.toml").write_text(

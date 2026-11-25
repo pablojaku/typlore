@@ -10,12 +10,12 @@ from pathlib import Path
 
 from helpers import ROOT, commit_files, make_repo, make_wiki, page
 from test_claims import mark
-from typlore_cites import Citations
-from typlore_findings import CheckError
-from typlore_run import main as check
-from typlore_present import enclosing, render
-from typlore_review import Loaded, ReviewError, Sources, build_items, check_review, main
-from typlore_verdicts import Ledger, reviewed
+from typlore.cites import Citations
+from typlore.findings import CheckError
+from typlore.run import main as check
+from typlore.present import enclosing, render
+from typlore.review import Loaded, ReviewError, Sources, build_items, check_review, main
+from typlore.verdicts import Ledger, reviewed
 
 SHA = "a" * 40
 FILE = [f"line {n}" for n in range(1, 11)]
@@ -31,7 +31,7 @@ class FakeGit:
         self.reads += 1
         return "\n".join(self.content) if path == "a.py" else None
 
-    def lines(self, commit, path):  # typlore_git.Git's interface: the file's lines, or None
+    def lines(self, commit, path):  # typlore.git.Git's interface: the file's lines, or None
         text = self.file_text(commit, path)
         return None if text is None else text.split("\n")
 

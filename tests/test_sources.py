@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 
 from helpers import commit_files, make_repo
-from typlore_cites import Citations
-from typlore_git import Git
-from typlore_sources import name_clashes, site_path, write_sources
+from typlore.cites import Citations
+from typlore.git import Git
+from typlore.sources import name_clashes, site_path, write_sources
 
 
 def read_preview(path: Path) -> dict:

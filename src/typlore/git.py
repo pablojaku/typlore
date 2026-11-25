@@ -9,7 +9,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from typlore_findings import CheckError
+from typlore.findings import CheckError
 
 
 def split_lines(text: str) -> list[str]:

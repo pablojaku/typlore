@@ -1,13 +1,13 @@
 """The class and attribute names that Typst writes and Python, JS and CSS read (the contract
 between src/typlore.typ, src/typlore-diagram.typ, src/typlore.js, src/typlore.css and
-src/typlore_claims.py). A rename that misses one file fails here, not silently in a page:
+src/typlore/claims.py). A rename that misses one file fails here, not silently in a page:
 a node's code link would stop opening, or a diagram's text version would leak into claims."""
 
 import re
 import unittest
 
 from helpers import ROOT
-import typlore_claims as claims
+from typlore import claims
 
 SRC = ROOT / "src"
 

@@ -8,9 +8,9 @@ from pathlib import Path
 
 from helpers import make_repo, make_wiki, page
 from test_template import SHA, build
-from typlore_run import main as check
-from typlore_claims import all_text, extract_claims, parse, walk
-from typlore_search import page_sections
+from typlore.run import main as check
+from typlore.claims import all_text, extract_claims, parse, walk
+from typlore.search import page_sections
 
 FLOW = '''#let d = flow(
   nodes: (

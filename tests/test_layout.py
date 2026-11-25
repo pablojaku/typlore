@@ -1,4 +1,4 @@
-"""Tests for the diagram layout check (src/typlore_layout.py): labels and boxes that collide."""
+"""Tests for the diagram layout check (src/typlore/layout.py): labels and boxes that collide."""
 
 import contextlib
 import io
@@ -8,8 +8,8 @@ from pathlib import Path
 
 from helpers import make_repo, make_wiki, page
 from test_template import build
-from typlore_run import main as check
-from typlore_layout import Box, bounds, collisions, page_collisions, parse_transform, path_points
+from typlore.run import main as check
+from typlore.layout import Box, bounds, collisions, page_collisions, parse_transform, path_points
 
 GLYPH = '<symbol id="g" overflow="visible"><path d="M 0 0m 0 0h 5v 7h -5Z"/></symbol>'
 

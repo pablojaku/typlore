@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typlore_review import Item, Sources
+    from typlore.review import Item, Sources
 
 
 def _indent(line: str) -> int:
@@ -30,7 +30,7 @@ def enclosing(lines: list[str], first: int, last: int, path: str = "") -> str | 
 
 def render(item: Item, sources: Sources, around: int, verdict: dict | None = None) -> str:
     """One claim beside its cited lines. Cited lines start with `>`; lines around them don't.
-    `verdict`: the recorded one, if any (typlore_verdicts.Ledger.verdict)."""
+    `verdict`: the recorded one, if any (typlore.verdicts.Ledger.verdict)."""
     out = [f"## {item.id} · {item.page} {item.label}"]
     if item.heading:
         out.append(f"Panel: {item.heading}")

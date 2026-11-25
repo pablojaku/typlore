@@ -149,11 +149,11 @@ def name_clashes(files: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
 def write_sources(site: Path, cites, git) -> int:
     """Write a source page and a preview file per cited file into SITE/source/. Returns the file count.
 
-    `git` is a typlore_git.Git (or anything with its `lines(commit, path)`).
+    `git` is a typlore.git.Git (or anything with its `lines(commit, path)`).
     """
     root = (Path(site) / BASE).resolve()
     written = 0
-    for commit, path in cites.files():  # typlore_cites.Citations: checkable repo citations
+    for commit, path in cites.files():  # typlore.cites.Citations: checkable repo citations
         target = (root / commit / site_path(path)).resolve()
         if ".." in path.split("/") or root not in target.parents:
             raise ValueError(f"citation path escapes the site: {path!r}")

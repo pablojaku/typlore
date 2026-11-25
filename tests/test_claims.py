@@ -3,7 +3,7 @@
 import unittest
 
 import helpers  # noqa: F401  (puts src/ on the path)
-from typlore_claims import extract_claims
+from typlore.claims import extract_claims
 
 
 def mark(n: int) -> str:

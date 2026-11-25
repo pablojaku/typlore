@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from typlore_claims import SOURCES, all_text, parse, walk
+from typlore.claims import SOURCES, all_text, parse, walk
 
 INDEX = "search-index.js"
 _HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}

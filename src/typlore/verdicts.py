@@ -1,6 +1,6 @@
 """The claim review's verdicts for a wiki's current claims, kept in WIKI/reviews.json.
 
-A verdict belongs to one claim id (typlore_review.claim_id): the claim, its block and
+A verdict belongs to one claim id (typlore.review.claim_id): the claim, its block and
 its cited lines. When any of them changes, the id changes, so the old verdict no longer
 matches a current claim; it is dropped the next time verdicts are recorded.
 """
@@ -11,10 +11,10 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from typlore_findings import Finding
+from typlore.findings import Finding
 
 if TYPE_CHECKING:
-    from typlore_review import Item
+    from typlore.review import Item
 
 REVIEWS = "reviews.json"
 VERDICTS = ("supported", "partial", "unsupported")

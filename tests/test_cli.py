@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from helpers import ROOT, commit_files, make_repo, make_wiki, page
-from typlore_run import main
+from typlore.run import main
 
 README = "".join(f"line {n}\n" for n in range(1, 11))
 
@@ -158,7 +158,7 @@ class CheckCommand(unittest.TestCase):
         self.assertTrue(out.rstrip().splitlines()[-1].startswith("FAIL"))
 
     def test_an_unexpected_error_still_ends_with_fail(self):
-        with mock.patch("typlore_run.write_sources", side_effect=OSError("disk full")):
+        with mock.patch("typlore.run.write_sources", side_effect=OSError("disk full")):
             code, out = run(self.wiki(intro=self.grounded()), "--out", str(self.project / "site"))
         self.assertEqual(code, 1)
         self.assertIn("unexpected error: OSError: disk full", out)
@@ -167,8 +167,8 @@ class CheckCommand(unittest.TestCase):
 
     @unittest.skipUnless(OLD_PYTHON, "needs a Python older than 3.11 at /usr/bin/python3")
     def test_an_old_python_ends_with_fail(self):
-        result = subprocess.run([OLD_PYTHON, str(ROOT / "src" / "typlore_run.py"), str(self.project)],
-                                capture_output=True, text=True)
+        result = subprocess.run([OLD_PYTHON, "-B", "-m", "typlore.run", str(self.project)],
+                                capture_output=True, text=True, env={"PYTHONPATH": str(ROOT / "src")})
         self.assertEqual(result.returncode, 1)
         self.assertIn("needs Python 3.11", result.stdout.rstrip().splitlines()[-1])
 

@@ -58,7 +58,7 @@ fi
 
 echo "[1/2] Check the wiki"
 set +e
-python3 -B "$root/src/typlore_run.py" "$wiki" --out "$out" ${strict[@]+"${strict[@]}"} |
+PYTHONPATH="$root/src" python3 -B -m typlore.run "$wiki" --out "$out" ${strict[@]+"${strict[@]}"} |
   sed 's/^/    /'
 status="${PIPESTATUS[0]}"
 set -e

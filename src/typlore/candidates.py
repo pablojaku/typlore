@@ -7,12 +7,12 @@ both places and it moves into pages/ unchanged. Until it is promoted, nothing th
 builds or publishes contains it.
 
 Usage:
-  typlore_candidates.py WIKI_DIR [list]          the drafts: new or changed, and their titles
-  typlore_candidates.py WIKI_DIR diff SLUG       a draft against the page it replaces
-  typlore_candidates.py WIKI_DIR check [--strict] the wiki with every draft in it: the full
+  scripts/candidates.sh WIKI_DIR [list]          the drafts: new or changed, and their titles
+  scripts/candidates.sh WIKI_DIR diff SLUG       a draft against the page it replaces
+  scripts/candidates.sh WIKI_DIR check [--strict] the wiki with every draft in it: the full
                                                  check, then a preview site in candidates/preview
-  typlore_candidates.py WIKI_DIR promote [SLUG ...]   move drafts into pages/ (all if none named)
-  typlore_candidates.py WIKI_DIR drop SLUG [SLUG ...] delete drafts the owner rejected
+  scripts/candidates.sh WIKI_DIR promote [SLUG ...]   move drafts into pages/ (all if none named)
+  scripts/candidates.sh WIKI_DIR drop SLUG [SLUG ...] delete drafts the owner rejected
 
 promote and drop ask the owner at a terminal; an agent's shell has none, so an agent
 can't promote its own drafts. Every command ends with one PASS or FAIL line.
@@ -28,10 +28,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from typlore_check import load_config  # first: it stops with FAIL on a Python older than 3.11
-from typlore_findings import CheckError
-from typlore_hosts import BundleHost
-from typlore_run import run_check, write_site
+from typlore.check import load_config
+from typlore.findings import CheckError
+from typlore.hosts import BundleHost
+from typlore.run import run_check, write_site
 
 DRAFTS = "candidates"
 PREVIEW = "preview"                 # candidates/preview: the check's site, for the owner to read

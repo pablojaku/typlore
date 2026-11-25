@@ -3,7 +3,7 @@
 
 Read-only for the documented repository.
 
-Usage: typlore_run.py WIKI_DIR [--repo PATH] [--out DIR] [--strict] [--typst BIN]
+Usage: scripts/check.sh WIKI_DIR [--repo PATH] [--out DIR] [--strict] [--typst BIN]
 
 Exit code 0 means PASS, 1 means FAIL. The last line printed is PASS or FAIL.
 """
@@ -16,15 +16,15 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from typlore_check import (  # first: it stops with FAIL on a Python older than 3.11
+from typlore.check import (
     check_citations, check_layout, check_pages, check_presents, install_site,
 )
-from typlore_findings import CheckError, Finding, report
-from typlore_git import Git
-from typlore_hosts import BundleHost, Built, Host, Progress
-from typlore_review import check_review
-from typlore_search import write_search
-from typlore_sources import write_sources
+from typlore.findings import CheckError, Finding, report
+from typlore.git import Git
+from typlore.hosts import BundleHost, Built, Host, Progress
+from typlore.review import check_review
+from typlore.search import write_search
+from typlore.sources import write_sources
 
 # The steps every host shares, run after the host's own steps.
 SHARED_STEPS = (

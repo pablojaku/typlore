@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 from helpers import GIT_ENV, commit_files, git, make_repo
-from typlore_git import Git, split_lines
-from typlore_findings import CheckError
+from typlore.git import Git, split_lines
+from typlore.findings import CheckError
 
 
 class GitAdapter(unittest.TestCase):

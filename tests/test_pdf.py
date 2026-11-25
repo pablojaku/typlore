@@ -9,7 +9,7 @@ from pathlib import Path
 
 from helpers import make_repo, make_wiki, page
 from test_scripts import script
-from typlore_check import Config, Typst, load_config
+from typlore.check import Config, Typst, load_config
 
 # A page that uses every part of the template, so none of them can lose its print version.
 EVERY_PART = '''#answer(scope: [The demo repo.])[The demo explains itself.#src("README.md", lines: 1)]

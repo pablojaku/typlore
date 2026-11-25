@@ -1,4 +1,4 @@
-"""Tests for a wiki's citations (src/typlore_cites.py), and the numbers the page gives them."""
+"""Tests for a wiki's citations (src/typlore/cites.py), and the numbers the page gives them."""
 
 import re
 import tempfile
@@ -7,8 +7,8 @@ from pathlib import Path
 
 from helpers import make_repo, make_wiki, page
 from test_template import build
-from typlore_check import Typst, load_config
-from typlore_cites import Citations
+from typlore.check import Typst, load_config
+from typlore.cites import Citations
 
 SHA, OTHER = "a" * 40, "b" * 40
 

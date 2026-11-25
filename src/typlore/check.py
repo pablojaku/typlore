@@ -2,7 +2,7 @@
 
 The rules take a wiki's metadata and return findings (FAIL or WARN). They read the
 documented repository only through Git, which never writes to it (ADR 0004).
-typlore_run.py runs them in order on any host; typlore_hosts.py builds the wiki.
+typlore/run.py runs them in order on any host; typlore/hosts.py builds the wiki.
 """
 
 from __future__ import annotations
@@ -11,22 +11,16 @@ import json
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python < 3.11, such as macOS's /usr/bin/python3 (3.9)
-    print(f"FAIL: typlore needs Python 3.11 or newer; {sys.executable} is {sys.version.split()[0]}")
-    sys.exit(1)
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from typlore_cites import Citations, pinned, repo_relative
-from typlore_findings import CheckError, Finding
-from typlore_git import Git
-from typlore_layout import page_collisions
-from typlore_sources import name_clashes
+from typlore.cites import Citations, pinned, repo_relative
+from typlore.findings import CheckError, Finding
+from typlore.git import Git
+from typlore.layout import page_collisions
+from typlore.sources import name_clashes
 
 def _short(sha: str) -> str:
     return sha[:7]
@@ -123,7 +117,7 @@ def check_presents(pages: list[dict], examples: list[dict]) -> list[Finding]:
 
 
 def check_layout(html: dict[str, str]) -> list[Finding]:
-    """Diagram labels and boxes that collide (typlore_layout.py), by page slug."""
+    """Diagram labels and boxes that collide (typlore/layout.py), by page slug."""
     return [Finding("WARN", slug, f"diagram {line}; widen the diagram's `spacing:` or shorten the label")
             for slug, page in html.items() for line in page_collisions(page)]
 

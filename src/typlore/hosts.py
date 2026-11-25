@@ -6,7 +6,7 @@ metadata, its citations and examples, and each page's HTML. The host here:
   BundleHost (here)             Typst's bundle export compiles the whole wiki at once
 
 Everything after the build (verifying citations, flagging stale pages, the layout check,
-the claim review, PASS or FAIL) is the same on every host: typlore_run.run_check.
+the claim review, PASS or FAIL) is the same on every host: typlore.run.run_check.
 """
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Protocol
 
-from typlore_check import Typst, load_config
-from typlore_cites import Citations
+from typlore.check import Typst, load_config
+from typlore.cites import Citations
 
 
 @dataclass
@@ -77,7 +77,7 @@ class BundleHost:
 
     def __init__(self, wiki: Path, repo: str | None = None, typst: str = "typst", entry: Path | None = None):
         """`entry`: compile this file instead of typlore.toml's entry (the candidates
-        preview, typlore_candidates.py)."""
+        preview, typlore/candidates.py)."""
         self.wiki, self._repo, self._binary, self._entry = wiki, repo, typst, entry
         self._typst: Typst | None = None
 

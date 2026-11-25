@@ -17,4 +17,4 @@ if [ "$#" -lt 1 ]; then
   exit 1
 fi
 
-exec python3 -B "$root/src/typlore_candidates.py" "$@"
+PYTHONPATH="$root/src" exec python3 -B -m typlore.candidates "$@"
