@@ -23,6 +23,7 @@ from typlore_findings import CheckError, Finding, report
 from typlore_git import Git
 from typlore_hosts import BundleHost, Built, Host, Progress
 from typlore_review import check_review
+from typlore_search import write_search
 from typlore_sources import write_sources
 
 # The steps every host shares, run after the host's own steps.
@@ -125,6 +126,7 @@ def write_site(out: Path) -> Callable[[Built, Git], None]:
     def finish(built: Built, git: Git) -> None:
         n = write_sources(built.site, built.cites, git)  # what citation clicks and previews open
         print(f"  ok: {n} cited files written to source/")
+        print(f"  ok: search index written ({write_search(built.site, built.pages)} sections)")
         install_site(built.site, out)
         print(f"  wrote the site to {out}")
     return finish

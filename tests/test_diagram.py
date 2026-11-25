@@ -10,6 +10,7 @@ from helpers import make_repo, make_wiki, page
 from test_template import SHA, build
 from typlore_run import main as check
 from typlore_claims import all_text, extract_claims, parse, walk
+from typlore_search import page_sections
 
 FLOW = '''#let d = flow(
   nodes: (
@@ -196,6 +197,17 @@ class DiagramKit(unittest.TestCase):
         html = (dist / "intro.html").read_text()
         self.assertEqual(html.count("<svg"), 2)
         self.assertEqual(text_versions(html)[1:], ["Highlighted: Alpha.", "Highlighted: Alpha to Beta; Beta to Alpha."])
+
+    def test_the_text_version_is_neither_a_claim_nor_search_text(self):
+        steps = STEPS.replace("[First.]", '[First.#src("README.md", lines: 1)]')
+        result, dist = self.compile(f'#walkthrough(d, {steps})\n\n#diagram-figure(d)\n#src("README.md", lines: 2)')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (dist / "intro.html").read_text()
+        step, after = extract_claims(html)
+        self.assertEqual(step.claim, 'Step "A": First.')
+        self.assertNotIn("Highlighted", step.context)    # the block's text is part of the claim's id
+        self.assertNotIn("as text", after.claim)       # a marker after a diagram claims the figure, not its text version
+        self.assertNotIn("Highlighted", " ".join(s["text"] for s in page_sections(html)))
 
     def test_dark_theme_recolours_the_palette_instead_of_inverting(self):
         result, dist = self.compile("#diagram-figure(d, caption: [Flow])")

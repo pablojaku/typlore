@@ -61,6 +61,7 @@
   }
   asset("typlore.css", read("typlore-base.css") + "\n" + read("typlore.css") + "\n" + theme-css())
   asset("typlore.js", read("typlore.js"))
+  asset("typlore-search.js", read("typlore-search.js"))
   body
 }
 
@@ -68,11 +69,22 @@
   html.elem("meta", attrs: (name: "viewport", content: "width=device-width, initial-scale=1"))
   html.elem("link", attrs: (rel: "stylesheet", href: "typlore.css"))
   html.elem("script", attrs: (src: "typlore.js"))
+  html.elem("script", attrs: (src: "typlore-search.js"))
 }
 
 // Every page of the wiki in reading order: layer by layer, then as included in wiki.typ.
 // Call inside context.
 #let _reading-order() = query(<typlore-page>).map(m => m.value).sorted(key: p => p.layer)
+
+// The search box; typlore-search.js fills the results from the index that
+// scripts/build.sh writes (search-index.js). Hidden without JavaScript.
+#let _search-box() = html.elem("form", attrs: (class: "tl-search", role: "search", action: "index.html"))[
+  #html.elem("input", attrs: (
+    type: "search", class: "tl-search-input", placeholder: "Search", autocomplete: "off",
+    "aria-label": "Search this wiki",
+  ))
+  #html.elem("div", attrs: (class: "tl-search-results"))
+]
 
 // The sidebar: every page, grouped by layer, with the open page marked. Plain links, so it
 // works without JavaScript. On a narrow screen the Pages button in the header opens it.
@@ -135,7 +147,7 @@
   _el("header", "tl-site")[
     #html.elem("input", attrs: (type: "checkbox", id: "tl-nav-toggle", class: "tl-nav-toggle", "aria-label": "Show the page list"))
     #html.elem("label", attrs: ("for": "tl-nav-toggle", class: "tl-nav-button"))[Pages]
-    #link("index.html")[#cfg.name wiki] #extra
+    #link("index.html")[#cfg.name wiki] #_search-box() #extra
   ]
 }
 
