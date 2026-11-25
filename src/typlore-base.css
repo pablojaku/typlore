@@ -17,3 +17,52 @@ pre {
   overflow-x: auto; padding: 12px; background: var(--tl-card);
   border: 1px solid var(--tl-line); border-radius: 8px;
 }
+
+/* Page frame: a sticky header, the page list on the left, the page on the right. */
+body { max-width: 1320px; padding-top: 0; }
+.tl-site { position: sticky; top: 0; z-index: 20; background: var(--tl-bg); padding-top: 12px; }
+.tl-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 36px; align-items: start; }
+.tl-main { min-width: 0; }
+.tl-sidebar {
+  position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto;
+  padding: 4px 8px 24px 0; font-size: 0.9em; line-height: 1.4;
+}
+.tl-sidebar p { margin: 0; }
+.tl-sidebar ul { list-style: none; margin: 0 0 14px; padding: 0; }
+.tl-sidebar a {
+  display: block; padding: 5px 10px; border-radius: 6px; border-left: 3px solid transparent;
+  color: var(--tl-fg); text-decoration: none;
+}
+.tl-sidebar a:hover { background: var(--tl-answer); }
+.tl-sidebar a.tl-nav-current { background: var(--tl-answer); border-left-color: var(--tl-accent); font-weight: 600; }
+.tl-nav-home { margin-bottom: 14px; }
+.tl-nav-layer {
+  padding: 0 10px 4px; font-size: 0.82em; font-weight: 700; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--tl-muted);
+}
+/* The Pages button and its checkbox open the page list on a narrow screen, without a script. */
+.tl-nav-toggle { position: absolute; opacity: 0; pointer-events: none; }
+.tl-nav-button { display: none; }
+
+/* Previous and next page, in reading order. */
+.tl-pager { display: flex; gap: 12px; margin: 28px 0; }
+.tl-pager a {
+  flex: 1 1 0; padding: 12px 14px; border: 1px solid var(--tl-line); border-radius: 8px;
+  background: var(--tl-card); text-decoration: none; font-weight: 600;
+}
+.tl-pager a:hover { border-color: var(--tl-accent); }
+.tl-pager-next { text-align: right; margin-left: auto; }
+.tl-pager-word { display: block; font-size: 0.8em; font-weight: 400; color: var(--tl-muted); }
+
+@media (max-width: 899px) {
+  .tl-layout { display: block; }
+  .tl-nav-button {
+    display: inline-block; padding: 3px 12px; cursor: pointer; font-size: 0.9em; font-weight: 600;
+    border: 1px solid var(--tl-line); border-radius: 999px;
+  }
+  .tl-nav-toggle:focus-visible + .tl-nav-button { outline: 2px solid var(--tl-accent); outline-offset: 2px; }
+  .tl-nav-toggle:checked + .tl-nav-button { background: var(--tl-answer); }
+  .tl-sidebar { display: none; position: static; max-height: none; margin-bottom: 16px; padding: 12px; border: 1px solid var(--tl-line); border-radius: 10px; }
+  .tl-site:has(.tl-nav-toggle:checked) ~ .tl-layout .tl-sidebar { display: block; }
+  .tl-pager { flex-direction: column; }
+}

@@ -66,9 +66,55 @@
 // Call inside context.
 #let _reading-order() = query(<typlore-page>).map(m => m.value).sorted(key: p => p.layer)
 
+// The sidebar: every page, grouped by layer, with the open page marked. Plain links, so it
+// works without JavaScript. On a narrow screen the Pages button in the header opens it.
+#let _sidebar(current) = context {
+  let pages = _reading-order()
+  let item(href, here, body) = html.elem("a", attrs: (href: href) + if here {
+    (class: "tl-nav-current", "aria-current": "page")
+  } else { (:) }, body)
+  html.elem("nav", attrs: (class: "tl-sidebar", "aria-label": "Wiki pages"))[
+    #_el("p", "tl-nav-home", item("index.html", current == none)[Overview])
+    #for (key, info) in layers {
+      let here = pages.filter(p => p.layer == key)
+      if here.len() > 0 {
+        _el("p", "tl-nav-layer")[#key · #info.name]
+        html.elem("ul", here.map(p => html.elem("li", item(p.slug + ".html", p.slug == current, p.title))).join())
+      }
+    }
+  ]
+}
+
+// Links to the page before and the page after this one, in reading order.
+#let _pager(slug) = context {
+  let pages = _reading-order()
+  let i = pages.position(p => p.slug == slug)
+  if i == none { return }
+  let step(p, class, rel, word) = html.elem("a", attrs: (href: p.slug + ".html", class: class, rel: rel))[
+    #_el("span", "tl-pager-word")[#word] #p.title
+  ]
+  if pages.len() > 1 {
+    html.elem("nav", attrs: (class: "tl-pager", "aria-label": "Previous and next page"))[
+      #if i > 0 { step(pages.at(i - 1), "tl-pager-prev", "prev", "Previous") }
+      #if i + 1 < pages.len() { step(pages.at(i + 1), "tl-pager-next", "next", "Next") }
+    ]
+  }
+}
+
+// The page frame of a bundle build: header, sidebar, then the page itself.
+#let _frame(current, header, body) = {
+  header
+  _el("div", "tl-layout")[
+    #_sidebar(current)
+    #html.elem("main", attrs: (class: "tl-main"), body)
+  ]
+}
+
 #let _site-header(extra) = context {
   let cfg = _config.get()
   _el("header", "tl-site")[
+    #html.elem("input", attrs: (type: "checkbox", id: "tl-nav-toggle", class: "tl-nav-toggle", "aria-label": "Show the page list"))
+    #html.elem("label", attrs: ("for": "tl-nav-toggle", class: "tl-nav-button"))[Pages]
     #link("index.html")[#cfg.name wiki] #extra
   ]
 }
@@ -108,10 +154,12 @@
     #_panels.update(0)
     #counter(figure.where(kind: "typlore-diagram")).update(0)
     #metadata(meta) <typlore-page>
-    #_site-header[#_layer-badge(layer) #_el("span", "tl-commit")[from #raw(_short(commit))]]
-    #heading(level: 1, title) #label(slug)
-    #body
-    #_layer-nav(up, down)
+    #_frame(slug, _site-header[#_layer-badge(layer) #_el("span", "tl-commit")[from #raw(_short(commit))]])[
+      #heading(level: 1, title) #label(slug)
+      #body
+      #_layer-nav(up, down)
+      #_pager(slug)
+    ]
     #_page.update(none)
   ]
 }
@@ -174,19 +222,20 @@
 // The wiki's front page: every page, grouped by layer, with its summary.
 #let index-page(title: "Wiki", intro: none) = document("index.html", title: title)[
   #_head()
-  #_site-header[]
-  #heading(level: 1, title)
-  #if intro != none { _el("p", "tl-intro", intro) }
-  #context {
-    let pages = _reading-order()
-    for (key, info) in layers {
-      let here = pages.filter(p => p.layer == key)
-      if here.len() > 0 {
-        _el("section", "tl-index-layer")[
-          #heading(level: 2)[#_layer-badge(key) #info.reader]
-          #list(..here.map(p => [#link(label(p.slug), p.title) — #p.summary]))
-        ]
+  #_frame(none, _site-header[])[
+    #heading(level: 1, title)
+    #if intro != none { _el("p", "tl-intro", intro) }
+    #context {
+      let pages = _reading-order()
+      for (key, info) in layers {
+        let here = pages.filter(p => p.layer == key)
+        if here.len() > 0 {
+          _el("section", "tl-index-layer")[
+            #heading(level: 2)[#_layer-badge(key) #info.reader]
+            #list(..here.map(p => [#link(label(p.slug), p.title) — #p.summary]))
+          ]
+        }
       }
     }
-  }
+  ]
 ]
