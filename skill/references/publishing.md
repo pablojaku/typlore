@@ -38,7 +38,9 @@ repo_url = "https://github.com/<owner>/<repository>"   # citation clicks open Gi
 1. Put typlore at `wiki/typlore`. As a submodule, pinned to one commit:
    `git submodule add <typlore repository URL> wiki/typlore`. Without a
    typlore repository on GitHub, copy typlore's `src/` and `scripts/` folders
-   into `wiki/typlore/` and commit them.
+   and its `pyproject.toml`, `uv.lock` and `.python-version` into
+   `wiki/typlore/` and commit them. The scripts run typlore through
+   [uv](https://docs.astral.sh/uv/), which must be installed.
 2. Create the wiki in `wiki/` (SKILL.md, sections Init and Build) with the
    `typlore.toml` above. Build it locally: `wiki/typlore/scripts/build.sh wiki`.
 3. Copy `skill/templates/github-pages.yml` to `.github/workflows/wiki.yml`.
@@ -57,6 +59,7 @@ Ask the user before steps 4 and 5: they publish the wiki to the internet.
 | Checkout with `fetch-depth: 0` | Pages cite pinned commits. The checker reads those commits, so it needs the history |
 | Checkout with `submodules: true` | Fetches typlore when `wiki/typlore` is a submodule |
 | Install Typst 0.15.1 | Pinned, because bundle export is experimental |
+| Install uv 0.13.9 | typlore's scripts run its Python code through `uv run`, which sets up the pinned Python and the locked dependencies |
 | `wiki/typlore/scripts/build.sh wiki -y` | Check, then build. A broken link, a missing citation or an unsupported claim fails the run, and nothing is deployed |
 | Upload `wiki/dist`, deploy | GitHub serves the folder as the project site |
 

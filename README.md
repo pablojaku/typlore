@@ -114,7 +114,9 @@ src/        typlore.typ (page template), typlore.css, typlore-base.css,
               review.py (claim review: claims and its command line), claims.py,
               verdicts.py (the recorded verdicts), present.py (a claim beside its lines),
               candidates.py (drafts in candidates/ and the owner's promote)
-scripts/    build.sh, check.sh, review.sh (bundle mode)
+scripts/    build.sh, check.sh, review.sh, candidates.sh (bundle mode);
+            _uv.sh, which they source to run typlore through uv
+pyproject.toml, uv.lock, .python-version   the uv project: typlore's Python package and its pins
 tests/      unit tests (git mocked) and integration tests (real git and typst)
 ```
 
@@ -125,13 +127,17 @@ tests/      unit tests (git mocked) and integration tests (real git and typst)
 - **Pages carry queryable metadata.** `typst query` reads each page's layer,
   sources and commit, which is how the checker finds citations and stale pages.
 
-Requires Typst 0.15.1 and Python 3.11+. Bundle export is experimental in Typst
-0.15, so pin the version.
+Requires Typst 0.15.1 and [uv](https://docs.astral.sh/uv/). Bundle export is
+experimental in Typst 0.15, so pin the version. The scripts run typlore's Python
+code with `uv run`, which installs the Python in `.python-version` (3.11+ works)
+and the dependencies `uv.lock` pins, into `.venv` beside `scripts/`.
+`uv tool install --editable .` puts the same commands on your PATH:
+`typlore-check`, `typlore-review` and `typlore-candidates`.
 
 ## Tests
 
 ```sh
-cd tests && python3 -m unittest
+cd tests && uv run python -m unittest
 shellcheck scripts/*.sh
 ```
 

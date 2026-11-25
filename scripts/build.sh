@@ -6,6 +6,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/_uv.sh
+. "$root/scripts/_uv.sh"
 
 usage() {
   echo "usage: scripts/build.sh WIKI_DIR [-y] [--strict]"
@@ -58,7 +60,7 @@ fi
 
 echo "[1/2] Check the wiki"
 set +e
-PYTHONPATH="$root/src" python3 -B -m typlore.run "$wiki" --out "$out" ${strict[@]+"${strict[@]}"} |
+run_typlore typlore-check "$wiki" --out "$out" ${strict[@]+"${strict[@]}"} |
   sed 's/^/    /'
 status="${PIPESTATUS[0]}"
 set -e

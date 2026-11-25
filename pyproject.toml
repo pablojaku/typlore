@@ -1,0 +1,21 @@
+[project]
+name = "typlore"
+version = "0.1.0"
+description = "Check and build layered project wikis written in Typst, with every citation verified at a pinned commit."
+authors = [{ name = "Pablo Jakubowicz" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+typlore-check = "typlore.run:main"
+typlore-review = "typlore.review:main"
+typlore-candidates = "typlore.candidates:main"
+
+[dependency-groups]
+dev = [
+    "pyyaml>=6.0.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"

@@ -32,6 +32,9 @@ jobs:
         with:
           typst-version: 0.15.1   # pinned: bundle export is experimental in Typst 0.15
           cache-dependency-path: wiki/typlore/src/typlore-diagram.typ
+      - uses: astral-sh/setup-uv@v10.4.0   # typlore's scripts run through uv
+        with:
+          version: "0.13.9"
       - name: Check and build the wiki
         # Fails on a broken link, a citation that doesn't exist, or a claim judged unsupported.
         # Add --strict to also fail on stale pages and unreviewed claims.

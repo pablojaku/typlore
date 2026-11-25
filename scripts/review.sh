@@ -18,4 +18,6 @@ if [ "$#" -lt 1 ]; then
   exit 1
 fi
 
-PYTHONPATH="$root/src" exec python3 -B -m typlore.review "$@"
+# shellcheck source=scripts/_uv.sh
+. "$root/scripts/_uv.sh"
+run_typlore typlore-review "$@"
