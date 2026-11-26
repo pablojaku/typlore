@@ -1,13 +1,9 @@
 """Tests for sequence diagrams (src/typlore-sequence.typ) and timelines (src/typlore-timeline.typ)."""
 
 import re
-import tempfile
 import unittest
-from pathlib import Path
 
-from helpers import make_repo, make_wiki, page
-from test_diagram import text_versions
-from test_template import build
+from helpers import build, make_repo, make_wiki, page, temp_dir, text_versions
 from typlore.claims import extract_claims
 from typlore.layout import page_collisions
 
@@ -35,12 +31,9 @@ TIMELINE = '''#timeline(caption: [Its history.], events: (
 
 class Diagrams(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.project = Path(self.tmp.name)
+        self.project = temp_dir(self)
         self.builds = 0
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def compile(self, body: str):
         self.builds += 1  # a fresh project per call

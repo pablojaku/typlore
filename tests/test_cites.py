@@ -5,8 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import make_repo, make_wiki, page
-from test_template import build
+from helpers import build, make_repo, make_wiki, page
 from typlore.check import Typst, load_config
 from typlore.cites import Citations
 

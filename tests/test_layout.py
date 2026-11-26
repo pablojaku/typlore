@@ -1,13 +1,9 @@
 """Tests for the diagram layout check (src/typlore/layout.py): labels and boxes that collide."""
 
-import contextlib
-import io
-import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import make_repo, make_wiki, page
-from test_template import build
+from helpers import build, captured, make_repo, make_wiki, page, temp_dir
 from typlore.run import main as check
 from typlore.layout import Box, bounds, collisions, page_collisions, parse_transform, path_points
 
@@ -113,11 +109,8 @@ class RealDiagrams(unittest.TestCase):
     """The kit's own drawings, compiled by Typst."""
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.project = Path(self.tmp.name)
+        self.project = temp_dir(self)
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def wiki(self, spacing: str) -> Path:
         project = self.project / f"wiki{len(list(self.project.iterdir()))}"
@@ -136,12 +129,10 @@ class RealDiagrams(unittest.TestCase):
         self.assertEqual(page_collisions((roomy / "dist" / "intro.html").read_text()), [])
 
     def test_the_check_warns_about_a_collision_and_says_how_to_fix_it(self):
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            code = check([str(self.wiki("(6mm, 9mm)"))])
-        self.assertEqual(code, 0, out.getvalue())                  # a warning, not a failure
-        self.assertIn('WARN intro: diagram "Figure 1: Tight": a label overlaps a box', out.getvalue())
-        self.assertIn("widen the diagram's `spacing:` or shorten the label", out.getvalue())
+        code, out = captured(check, [str(self.wiki("(6mm, 9mm)"))])
+        self.assertEqual(code, 0, out)                  # a warning, not a failure
+        self.assertIn('WARN intro: diagram "Figure 1: Tight": a label overlaps a box', out)
+        self.assertIn("widen the diagram's `spacing:` or shorten the label", out)
 
 
 if __name__ == "__main__":

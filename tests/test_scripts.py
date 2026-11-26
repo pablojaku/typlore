@@ -1,33 +1,20 @@
 """Tests for scripts/build.sh and scripts/check.sh."""
 
-import os
-import pty
-import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 
-from helpers import ROOT, make_repo, make_wiki, page
+from helpers import at_terminal, make_repo, make_wiki, page, script, temp_dir
 
 README = "".join(f"line {n}\n" for n in range(1, 6))
 
 
-def script(name: str, *args: str) -> subprocess.CompletedProcess:
-    # A new session has no controlling terminal, like an agent's shell.
-    return subprocess.run(["bash", str(ROOT / "scripts" / name), *args],
-                          capture_output=True, text=True, stdin=subprocess.DEVNULL, start_new_session=True)
-
-
 class Scripts(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        project = Path(self.tmp.name)
+        self.tmp = temp_dir(self)
+        project = self.tmp
         sha = make_repo(project / "repo", {"README.md": README})
         good = page("intro", sha, body='Claim.#src("README.md", lines: (1, 2))')
         self.wiki = make_wiki(project, project / "repo", {"intro": good})
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def test_build_with_yes_writes_dist_and_ends_with_pass(self):
         result = script("build.sh", str(self.wiki), "-y")
@@ -53,32 +40,8 @@ class Scripts(unittest.TestCase):
                 self.assertTrue(result.stdout.rstrip().splitlines()[-1].startswith("FAIL"), result.stdout)
 
     def test_answering_no_cancels_with_fail_and_changes_nothing(self):
-        pid, fd = pty.fork()  # the child gets its own session, with the pty as its terminal
-        if pid == 0:
-            try:
-                os.execvp("bash", ["bash", str(ROOT / "scripts" / "build.sh"), str(self.wiki)])
-            finally:
-                os._exit(127)
-        out = b""
-
-        def read_until(marker: bytes) -> None:
-            nonlocal out
-            while marker not in out:
-                try:
-                    chunk = os.read(fd, 1024)
-                except OSError:  # the child closed the terminal
-                    return
-                if not chunk:
-                    return
-                out += chunk
-
-        read_until(b"Proceed?")
-        os.write(fd, b"n\n")
-        read_until(b"\0")  # everything, until the child exits
-        _, status = os.waitpid(pid, 0)
-        os.close(fd)
-        text = out.decode().replace("\r", "")
-        self.assertEqual(os.waitstatus_to_exitcode(status), 1, text)
+        code, text = at_terminal("build.sh", str(self.wiki), answer="n")
+        self.assertEqual(code, 1, text)
         self.assertEqual(text.rstrip().splitlines()[-1], "FAIL: cancelled; nothing changed")
         self.assertFalse((self.wiki / "dist").exists())
 

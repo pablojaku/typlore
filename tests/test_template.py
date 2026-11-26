@@ -2,30 +2,15 @@
 
 import re
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import make_wiki, page
-
-SHA = "811ed51d84af266f07452ffbf53db4a7540c4afe"
-
-
-def build(wiki: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["typst", "compile", "wiki.typ", "dist", "-f", "bundle",
-         "--features", "bundle,html", "--root", ".."],
-        cwd=wiki, capture_output=True, text=True,
-    )
-
+from helpers import SHA, build, make_wiki, page, temp_dir
 
 class Template(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.project = Path(self.tmp.name)
+        self.project = temp_dir(self)
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def compile_pages(self, **pages: str) -> tuple[subprocess.CompletedProcess, Path]:
         self.builds = getattr(self, "builds", 0) + 1  # a fresh project per call

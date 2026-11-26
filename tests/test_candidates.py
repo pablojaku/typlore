@@ -1,48 +1,17 @@
 """Tests for the review gate (src/typlore/candidates.py, scripts/candidates.sh)."""
 
-import os
-import pty
-import tempfile
 import unittest
-from pathlib import Path
 
-from helpers import ROOT, make_repo, make_wiki, page
-from test_scripts import script
+from helpers import at_terminal, make_repo, make_wiki, page, script, temp_dir
 from typlore.candidates import add_include
 
 README = "one\ntwo\nthree\n"
 
 
-def at_terminal(*args: str, answer: str) -> tuple[int, str]:
-    """Run scripts/candidates.sh with a terminal, as the owner would, and answer its question."""
-    pid, fd = pty.fork()
-    if pid == 0:
-        try:
-            os.execvp("bash", ["bash", str(ROOT / "scripts" / "candidates.sh"), *args])
-        finally:
-            os._exit(127)
-    out = b""
-    asked = False
-    while True:
-        try:
-            chunk = os.read(fd, 1024)
-        except OSError:  # the child closed the terminal
-            break
-        if not chunk:
-            break
-        out += chunk
-        if not asked and b"[y/N]" in out:
-            os.write(fd, answer.encode() + b"\n")
-            asked = True
-    _, status = os.waitpid(pid, 0)
-    os.close(fd)
-    return os.waitstatus_to_exitcode(status), out.decode().replace("\r", "")
-
-
 class Gate(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        project = Path(self.tmp.name)
+        self.tmp = temp_dir(self)
+        project = self.tmp
         self.sha = make_repo(project / "repo", {"README.md": README})
         intro = page("intro", self.sha, body='The first claim.#src("README.md", lines: 1)')
         self.wiki = make_wiki(project, project / "repo", {"intro": intro})
@@ -55,8 +24,6 @@ class Gate(unittest.TestCase):
             "deep", self.sha, layer="L1", up="<intro>", body='A deeper claim.#src("README.md", lines: 2)'))
         self.entry = (self.wiki / "wiki.typ").read_text()
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def test_list_says_which_drafts_are_new_and_which_change_a_page(self):
         result = script("candidates.sh", str(self.wiki))
@@ -97,7 +64,7 @@ class Gate(unittest.TestCase):
         self.assertFalse((self.wiki / "pages" / "deep.typ").exists())
 
     def test_the_owner_promotes_drafts_into_pages_and_the_wiki_checks(self):
-        code, out = at_terminal(str(self.wiki), "promote", answer="y")
+        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", answer="y")
         self.assertEqual(code, 0, out)
         self.assertIn("The first claim, rewritten.", (self.wiki / "pages" / "intro.typ").read_text())
         self.assertTrue((self.wiki / "pages" / "deep.typ").is_file())
@@ -107,14 +74,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(script("check.sh", str(self.wiki)).returncode, 0)
 
     def test_the_owner_can_say_no_and_nothing_changes(self):
-        code, out = at_terminal(str(self.wiki), "promote", "deep", answer="n")
+        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", "deep", answer="n")
         self.assertEqual(code, 1)
         self.assertIn("FAIL: not promoted; nothing changed", out)
         self.assertEqual((self.wiki / "wiki.typ").read_text(), self.entry)
         self.assertFalse((self.wiki / "pages" / "deep.typ").exists())
 
     def test_the_owner_drops_a_rejected_draft(self):
-        code, out = at_terminal(str(self.wiki), "drop", "deep", answer="y")
+        code, out = at_terminal("candidates.sh", str(self.wiki), "drop", "deep", answer="y")
         self.assertEqual(code, 0, out)
         self.assertFalse((self.wiki / "candidates" / "deep.typ").exists())
         self.assertIn("drop | 1 drafts\n- deep", (self.wiki / "log.md").read_text())

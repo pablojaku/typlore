@@ -1,15 +1,11 @@
 """Tests for the claim review: unit tests with a fake repo, then the real commands."""
 
-import contextlib
-import io
 import json
 import subprocess
 import tempfile
 import unittest
-from pathlib import Path
 
-from helpers import ROOT, commit_files, make_repo, make_wiki, page
-from test_claims import mark
+from helpers import ROOT, captured, commit_files, make_repo, make_wiki, mark, page, temp_dir
 from typlore.cites import Citations
 from typlore.findings import CheckError
 from typlore.run import main as check
@@ -96,13 +92,11 @@ class Items(unittest.TestCase):
 
 class Verdicts(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.wiki = Path(self.tmp.name)
+        self.tmp = temp_dir(self)
+        self.wiki = self.tmp
         html = f"<p>One. {mark(1)} Two. {mark(2)} Three. {mark(3)}</p>"
         self.items = items_for(html, [cite(), cite(lines=(5, 6)), cite(lines=(8, 8))])
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def test_an_unreviewed_wiki_is_reported_not_warned_and_every_claim_is_pending(self):
         self.assertFalse(reviewed(self.wiki))
@@ -166,26 +160,21 @@ class Verdicts(unittest.TestCase):
 
 
 def run(command, *args: str) -> tuple[int, str]:
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        code = command(list(args))
-    return code, out.getvalue()
+    return captured(command, list(args))
 
 
 class ReviewCommand(unittest.TestCase):
     """The commands against a real repo and a real typst build."""
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.project = Path(self.tmp.name)
+        self.tmp = temp_dir(self)
+        self.project = self.tmp
         self.repo = self.project / "repo"
         self.sha = make_repo(self.repo, {"a.py": "\n".join(FILE) + "\n"})
         body = ('It waits for its turn.#src("a.py", lines: (2, 3))\n\n'
                 'Then it calls `gh`.#src("a.py", lines: 5)\n\n#example[`a.py`][A turn.]')
         self.wiki = make_wiki(self.project, self.repo, {"intro": page("intro", self.sha, body=body)})
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def pending_ids(self) -> list[str]:
         code, out = run(main, str(self.wiki), "pending", "--json")
@@ -249,15 +238,12 @@ class ReviewCommand(unittest.TestCase):
 
     def test_a_usage_mistake_ends_with_fail_and_exit_1(self):
         for args in ((), (str(self.wiki), "--nope"), (str(self.wiki), "set", "x", "fine", "--by", "t")):
-            with self.subTest(args=args), self.assertRaises(SystemExit) as stop:
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    main(list(args))
-            self.assertEqual(stop.exception.code, 1)
-            self.assertTrue(out.getvalue().rstrip().splitlines()[-1].startswith("FAIL: "), out.getvalue())
+            with self.subTest(args=args):
+                code, out = run(main, *args)
+                self.assertEqual(code, 1)
+                self.assertTrue(out.rstrip().splitlines()[-1].startswith("FAIL: "), out)
         result = subprocess.run(["bash", str(ROOT / "scripts" / "review.sh")], capture_output=True, text=True)
         self.assertEqual((result.returncode, result.stdout.splitlines()[-1]), (1, "FAIL: no wiki directory given"))
-
 
 
 class MissingBlob(unittest.TestCase):

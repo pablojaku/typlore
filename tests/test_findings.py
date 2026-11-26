@@ -2,6 +2,7 @@
 
 import unittest
 
+import helpers  # noqa: F401  (puts src/ on sys.path)
 from typlore.findings import Finding, report
 
 

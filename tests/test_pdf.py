@@ -7,8 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import make_repo, make_wiki, page
-from test_scripts import script
+from helpers import make_repo, make_wiki, page, script
 from typlore.check import Config, Typst, load_config
 
 # A page that uses every part of the template, so none of them can lose its print version.
@@ -75,8 +74,8 @@ class PdfBuild(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory()
-        project = Path(cls.tmp.name)
+        cls.tmp = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        project = cls.tmp
         cls.sha = make_repo(project / "repo", {"README.md": "one\ntwo\n"})
         intro = page("intro", cls.sha, body=EVERY_PART).replace("sources: ()", "sources: (), down: (<deep>,)")
         deep = page("deep", cls.sha, layer="L1", up="<intro>", body='Deeper.#src("README.md", lines: 2)')
@@ -84,9 +83,6 @@ class PdfBuild(unittest.TestCase):
         cls.result = script("build.sh", str(cls.wiki), "-y")
         cls.pdf = cls.wiki / "dist" / "demo-wiki.pdf"
 
-    @classmethod
-    def tearDownClass(cls):
-        cls.tmp.cleanup()
 
     def test_the_build_puts_the_pdf_in_the_site_and_every_page_links_to_it(self):
         self.assertEqual(self.result.returncode, 0, self.result.stdout)

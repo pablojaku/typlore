@@ -1,26 +1,18 @@
 """Tests for what every command shares (src/typlore/command.py): one PASS or FAIL line, exit 0 or 1."""
 
-import contextlib
-import io
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-import helpers  # noqa: F401  (puts src/ on sys.path)
+from helpers import captured
 from typlore import candidates
 from typlore.command import Parser, guarded
 from typlore.findings import CheckError
 
 
 def parse(parser: Parser, *args: str) -> tuple[object, str]:
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-        try:
-            parser.parse_args(list(args))
-        except SystemExit as stop:
-            return stop.code, out.getvalue()
-    return 0, out.getvalue()
+    return captured(parser.parse_args, list(args))
 
 
 class ParserTests(unittest.TestCase):
@@ -80,12 +72,10 @@ class CandidatesEndsOnFail(unittest.TestCase):
     def test_an_unexpected_error_in_a_candidates_command_ends_with_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "typlore.toml").write_text('name = "demo"\nrepo = "."\n')
-            out = io.StringIO()
-            with mock.patch.object(candidates, "cmd_list", side_effect=OSError("disk full")), \
-                    contextlib.redirect_stdout(out):
-                code = candidates.main([tmp])
+            with mock.patch.object(candidates, "cmd_list", side_effect=OSError("disk full")):
+                code, out = captured(candidates.main, [tmp])
         self.assertEqual(code, 1)
-        self.assertEqual(out.getvalue().splitlines()[-2:], ["  unexpected error: OSError: disk full", "FAIL"])
+        self.assertEqual(out.splitlines()[-2:], ["  unexpected error: OSError: disk full", "FAIL"])
 
 
 if __name__ == "__main__":

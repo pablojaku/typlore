@@ -1,11 +1,10 @@
 """Tests for the source pages that citation clicks and hover previews open."""
 
 import json
-import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import commit_files, make_repo
+from helpers import commit_files, make_repo, temp_dir
 from typlore.cites import Citations
 from typlore.git import Git
 from typlore.sources import name_clashes, site_path, write_sources
@@ -20,16 +19,14 @@ def read_preview(path: Path) -> dict:
 
 class SourcePages(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        root = Path(self.tmp.name)
+        self.tmp = temp_dir(self)
+        root = self.tmp
         self.repo = root / "repo"
         self.sha = make_repo(self.repo, {"docs/a.md": "one\n<two>\nthree\n"})
         self.site = root / "site"
         self.site.mkdir()
         self.git = Git(self.repo)
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def cite(self, path: str, lines=(2, 2)) -> dict:
         return {"kind": "repo", "page": "p", "path": path, "lines": list(lines), "commit": self.sha}

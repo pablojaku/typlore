@@ -2,12 +2,8 @@
 
 import unittest
 
-import helpers  # noqa: F401  (puts src/ on the path)
+from helpers import mark
 from typlore.claims import extract_claims
-
-
-def mark(n: int) -> str:
-    return f'<sup class="tl-cite"><a href="#s{n}" aria-label="Source {n}">[{n}]</a></sup>'
 
 
 def claims(html: str) -> dict[int, object]:

@@ -1,10 +1,9 @@
 """Tests for the check run (src/typlore/run.py) through a fake Host: no typst needed."""
 
-import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import make_repo
+from helpers import make_repo, temp_dir
 from typlore.cites import Citations
 from typlore.findings import CheckError
 from typlore.hosts import Built, Progress
@@ -39,15 +38,13 @@ class FakeHost:
 
 class RunCheck(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        root = Path(self.tmp.name)
+        self.tmp = temp_dir(self)
+        root = self.tmp
         self.repo = root / "repo"
         self.sha = make_repo(self.repo, {"README.md": "Hello.\n"})
         self.wiki = root / "wiki"
         self.wiki.mkdir()
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def run_host(self, host, **kw) -> tuple[int, list[str]]:
         lines: list[str] = []
@@ -103,7 +100,7 @@ class RunCheck(unittest.TestCase):
         self.assertEqual((code, lines[-2:]), (1, ["  the host ran 0 of its 1 steps", "FAIL"]))
 
     def test_a_repo_without_commits_fails_before_building(self):
-        empty = Path(self.tmp.name) / "empty"
+        empty = self.tmp / "empty"
         empty.mkdir()
         code, lines = self.run_host(FakeHost(self.wiki, empty, self.sha))
         self.assertEqual(code, 1)

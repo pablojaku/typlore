@@ -1,14 +1,11 @@
 """End-to-end tests: a temp repo, a temp wiki, and the real typst binary."""
 
-import contextlib
-import io
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import ROOT, commit_files, make_repo, make_wiki, page
+from helpers import ROOT, captured, commit_files, make_repo, make_wiki, page, temp_dir
 from typlore.run import main
 
 README = "".join(f"line {n}\n" for n in range(1, 11))
@@ -28,21 +25,15 @@ OLD_PYTHON = _old_python()
 
 
 def run(*args: str) -> tuple[int, str]:
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        code = main(list(args))
-    return code, out.getvalue()
+    return captured(main, list(args))
 
 
 class CheckCommand(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.project = Path(self.tmp.name)
+        self.project = temp_dir(self)
         self.repo = self.project / "repo"
         self.sha = make_repo(self.repo, {"README.md": README})
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def wiki(self, **pages: str) -> str:
         return str(make_wiki(self.project, self.repo, pages))
@@ -187,13 +178,11 @@ class CheckCommand(unittest.TestCase):
 
     def test_a_usage_mistake_ends_with_fail_and_exit_1(self):
         for args in ((), (self.wiki(intro=self.grounded()), "--nope")):
-            with self.subTest(args=args), self.assertRaises(SystemExit) as stop:
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    main(list(args))
-            self.assertEqual(stop.exception.code, 1)
-            self.assertIn("usage:", out.getvalue())
-            self.assertTrue(out.getvalue().rstrip().splitlines()[-1].startswith("FAIL: "), out.getvalue())
+            with self.subTest(args=args):
+                code, out = run(*args)
+                self.assertEqual(code, 1)
+                self.assertIn("usage:", out)
+                self.assertTrue(out.rstrip().splitlines()[-1].startswith("FAIL: "), out)
 
 
 if __name__ == "__main__":

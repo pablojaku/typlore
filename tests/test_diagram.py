@@ -1,15 +1,10 @@
 """Tests for the diagram kit (src/typlore-diagram.typ): checks, walkthroughs, theming."""
 
-import contextlib
-import io
-import tempfile
 import unittest
-from pathlib import Path
 
-from helpers import make_repo, make_wiki, page
-from test_template import SHA, build
+from helpers import SHA, build, captured, make_repo, make_wiki, page, temp_dir, text_versions
 from typlore.run import main as check
-from typlore.claims import all_text, extract_claims, parse, walk
+from typlore.claims import extract_claims
 from typlore.search import page_sections
 
 FLOW = '''#let d = flow(
@@ -26,18 +21,10 @@ STEPS = ('steps: ((node: "a", title: [A], body: [First.]), '
          '(route: ("a", "b"), title: [Go], body: [Second.]))')
 
 
-def text_versions(html: str) -> list[str]:
-    """What a screen reader gets in place of each drawing, highlight and all, in page order."""
-    return [all_text(n) for n in walk(parse(html)) if "tl-sr" in n.classes]
-
-
 class DiagramKit(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.project = Path(self.tmp.name)
+        self.project = temp_dir(self)
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def compile(self, body: str):
         self.builds = getattr(self, "builds", 0) + 1  # a fresh project per call
@@ -145,9 +132,8 @@ class DiagramKit(unittest.TestCase):
                 project = self.project / f"p{code}"
                 flow = FLOW.replace('kind: "actor"', f'kind: "actor", src: ("README.md", {lines})')
                 wiki = make_wiki(project, repo, {"intro": flow + page("intro", sha, body="#diagram-figure(d)")})
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    self.assertEqual(check([str(wiki)]), code, out.getvalue())
+                got, out = captured(check, [str(wiki)])
+                self.assertEqual(got, code, out)
 
     def test_step_naming_an_unknown_node_is_a_compile_error(self):
         result, _ = self.compile('#walkthrough(d, steps: ((node: "zzz", body: [x]),))')

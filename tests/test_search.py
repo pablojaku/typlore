@@ -1,15 +1,11 @@
 """Tests for navigation and search in a bundle build: the sidebar, the pager, the index."""
 
-import contextlib
-import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import ROOT, make_repo, make_wiki, page
-from test_claims import mark
-from test_template import SHA, build
+from helpers import ROOT, SHA, build, captured, make_repo, make_wiki, mark, page, temp_dir
 from typlore.run import main as check
 from typlore.search import INDEX, build_index, page_sections
 
@@ -51,8 +47,7 @@ class BundleNavigation(unittest.TestCase):
     """A real typst build: what the reader gets without any script."""
 
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.project = Path(self.tmp.name)
+        self.project = temp_dir(self)
         body = "Text.\n#panel[Why wait?][Because.]\n#panel[And then?][It calls.]"
         self.wiki = make_wiki(self.project, self.project / "repo", {
             "deep": page("deep", SHA, layer="L2", up="<intro>", body=body),   # included first, read last
@@ -62,8 +57,6 @@ class BundleNavigation(unittest.TestCase):
         result = build(self.wiki)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def html(self, name: str) -> str:
         return (self.wiki / "dist" / f"{name}.html").read_text()
@@ -111,11 +104,9 @@ class SearchIndexInTheBuild(unittest.TestCase):
             sha = make_repo(project / "repo", {"a.md": "one\ntwo\n"})
             body = 'It waits.#src("a.md", lines: 1)\n#panel[Why wait?][The queue is shared </script>.]'
             wiki = make_wiki(project, project / "repo", {"intro": page("intro", sha, body=body)})
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                code = check([str(wiki), "--out", str(wiki / "dist")])
-            self.assertEqual(code, 0, out.getvalue())
-            self.assertIn("search index written (2 sections)", out.getvalue())
+            code, out = captured(check, [str(wiki), "--out", str(wiki / "dist")])
+            self.assertEqual(code, 0, out)
+            self.assertIn("search index written (2 sections)", out)
             text = (wiki / "dist" / INDEX).read_text()
             self.assertTrue(text.startswith("window.typloreSearchIndex = "))
             self.assertNotIn("</script>", text)      # the index is loaded as a script

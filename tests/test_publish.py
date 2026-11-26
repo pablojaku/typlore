@@ -60,8 +60,8 @@ def broken_links(dist: Path, kept: set[str]) -> list[str]:
 class WikiBesideItsPackage(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory()
-        repo = Path(cls.tmp.name) / "my-package"
+        cls.tmp = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        repo = cls.tmp / "my-package"
         sha = make_repo(repo, {
             "README.md": "# my-package\nSays hello.\n",
             ".github/workflows/ci.yml": "name: CI\non: push\njobs: {}\n",
@@ -89,9 +89,6 @@ class WikiBesideItsPackage(unittest.TestCase):
         cls.build = subprocess.run(["wiki/typlore/scripts/build.sh", "wiki", "-y"],
                                    cwd=repo, env=GIT_ENV, capture_output=True, text=True)
 
-    @classmethod
-    def tearDownClass(cls):
-        cls.tmp.cleanup()
 
     def test_the_workflow_build_line_builds_the_wiki_with_no_warnings(self):
         self.assertEqual(self.build.returncode, 0, self.build.stdout + self.build.stderr)

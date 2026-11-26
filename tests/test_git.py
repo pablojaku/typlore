@@ -2,24 +2,20 @@
 
 import os
 import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 
-from helpers import GIT_ENV, commit_files, git, make_repo
+from helpers import GIT_ENV, commit_files, git, make_repo, temp_dir
 from typlore.git import Git, split_lines
 from typlore.findings import CheckError
 
 
 class GitAdapter(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.repo = Path(self.tmp.name) / "repo"
+        self.tmp = temp_dir(self)
+        self.repo = self.tmp / "repo"
         self.first = make_repo(self.repo, {"a.md": "one\ntwo\nthree\n", "b.md": "b\n"})
         self.git = Git(self.repo)
 
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def test_head_and_commit_exists(self):
         self.assertEqual(self.git.head(), self.first)
@@ -81,7 +77,7 @@ class GitAdapter(unittest.TestCase):
     def test_a_partial_clone_is_read_without_downloading(self):
         commit_files(self.repo, {"a.md": "changed\n"})
         git(self.repo, "config", "uploadpack.allowFilter", "true")
-        clone = Path(self.tmp.name) / "clone"
+        clone = self.tmp / "clone"
         subprocess.run(["git", "clone", "-q", "--filter=blob:none", self.repo.as_uri(), str(clone)],
                        check=True, capture_output=True, env=GIT_ENV)
         objects = lambda: sorted(p for p in (clone / ".git" / "objects").rglob("*") if p.is_file())

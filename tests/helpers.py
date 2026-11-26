@@ -1,13 +1,22 @@
-"""Shared test helpers: isolated git repos and throwaway wiki projects."""
+"""Shared test helpers: isolated git repos, throwaway wiki projects, and the drivers every
+test module uses to run typlore (its scripts, at a terminal or not, and its commands)."""
 
+import contextlib
+import io
 import os
+import pty
 import shutil
 import subprocess
 import sys
+import tempfile
+import unittest
 from pathlib import Path
+from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+
+SHA = "811ed51d84af266f07452ffbf53db4a7540c4afe"   # a well-formed commit, for pages that are only compiled
 
 # Ignore the user's git config (signing, hooks, default branch) in tests.
 GIT_ENV = {
@@ -80,3 +89,75 @@ def page(slug: str, sha: str, layer: str = "L0", up: str = "none",
         f'commit: "{sha}", summary: "About {slug}.", up: {up}, sources: {sources})'
         f"[\n  {body}\n]\n"
     )
+
+
+def temp_dir(test: unittest.TestCase) -> Path:
+    """A fresh folder for this test, deleted when the test ends."""
+    return Path(test.enterContext(tempfile.TemporaryDirectory()))
+
+
+def captured(command: Callable[..., Any], *args: Any) -> tuple[Any, str]:
+    """Call `command` and return its result and everything it printed. A SystemExit
+    (argparse ending a run) counts as returning its exit code."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        try:
+            result = command(*args)
+        except SystemExit as stop:
+            result = stop.code
+    return result, out.getvalue()
+
+
+def build(wiki: Path) -> subprocess.CompletedProcess:
+    """Compile a test wiki with typst alone, as typlore's check does (bundle export)."""
+    return subprocess.run(
+        ["typst", "compile", "wiki.typ", "dist", "-f", "bundle",
+         "--features", "bundle,html", "--root", ".."],
+        cwd=wiki, capture_output=True, text=True,
+    )
+
+
+def mark(n: int) -> str:
+    """The HTML of citation marker [n], as the page template writes it."""
+    return f'<sup class="tl-cite"><a href="#s{n}" aria-label="Source {n}">[{n}]</a></sup>'
+
+
+def script(name: str, *args: str) -> subprocess.CompletedProcess:
+    """Run scripts/<name>. A new session has no controlling terminal, like an agent's shell."""
+    return subprocess.run(["bash", str(ROOT / "scripts" / name), *args],
+                          capture_output=True, text=True, stdin=subprocess.DEVNULL, start_new_session=True)
+
+
+def at_terminal(name: str, *args: str, answer: str, prompt: bytes = b"? [") -> tuple[int, str]:
+    """Run scripts/<name> with a terminal, as a person would, and answer its question.
+
+    The child gets its own session with a pty as its terminal. `answer` is typed once
+    `prompt` appears ("Proceed? [Y/n]", "... into pages/? [y/N]"). Returns the exit code
+    and everything the terminal showed."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        try:
+            os.execvp("bash", ["bash", str(ROOT / "scripts" / name), *args])
+        finally:
+            os._exit(127)
+    out, asked = b"", False
+    while True:
+        try:
+            chunk = os.read(fd, 1024)
+        except OSError:  # the child closed the terminal
+            break
+        if not chunk:
+            break
+        out += chunk
+        if not asked and prompt in out:
+            os.write(fd, answer.encode() + b"\n")
+            asked = True
+    _, status = os.waitpid(pid, 0)
+    os.close(fd)
+    return os.waitstatus_to_exitcode(status), out.decode().replace("\r", "")
+
+
+def text_versions(html: str) -> list[str]:
+    """What a screen reader gets in place of each drawing, highlight and all, in page order."""
+    from typlore.claims import all_text, parse, walk
+    return [all_text(n) for n in walk(parse(html)) if "tl-sr" in n.classes]
