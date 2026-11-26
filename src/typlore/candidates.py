@@ -28,11 +28,11 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from typlore.check import load_config
+from typlore.config import load_config
 from typlore.command import Parser, guarded
 from typlore.findings import CheckError
-from typlore.hosts import BundleHost
-from typlore.run import run_check, write_site
+from typlore.hosts import BundleHost, write_site
+from typlore.run import run_check
 
 DRAFTS = "candidates"
 PREVIEW = "preview"                 # candidates/preview: the check's site, for the owner to read

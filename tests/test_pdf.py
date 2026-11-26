@@ -8,7 +8,8 @@ import unittest
 from pathlib import Path
 
 from helpers import make_repo, make_wiki, page, script
-from typlore.check import Config, Typst, load_config
+from typlore.config import Config, load_config
+from typlore.typst import Typst
 
 # A page that uses every part of the template, so none of them can lose its print version.
 EVERY_PART = '''#answer(scope: [The demo repo.])[The demo explains itself.#src("README.md", lines: 1)]

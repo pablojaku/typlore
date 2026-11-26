@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 
 from helpers import build, make_repo, make_wiki, page
-from typlore.check import Typst, load_config
+from typlore.config import load_config
+from typlore.typst import Typst
 from typlore.cites import Citations
 
 SHA, OTHER = "a" * 40, "b" * 40

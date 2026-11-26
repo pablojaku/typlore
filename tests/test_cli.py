@@ -157,7 +157,7 @@ class CheckCommand(unittest.TestCase):
         self.assertTrue(out.rstrip().splitlines()[-1].startswith("FAIL"))
 
     def test_an_unexpected_error_still_ends_with_fail(self):
-        with mock.patch("typlore.run.write_sources", side_effect=OSError("disk full")):
+        with mock.patch("typlore.hosts.write_sources", side_effect=OSError("disk full")):
             code, out = run(self.wiki(intro=self.grounded()), "--out", str(self.project / "site"))
         self.assertEqual(code, 1)
         self.assertIn("unexpected error: OSError: disk full", out)

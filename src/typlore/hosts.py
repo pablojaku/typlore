@@ -6,7 +6,9 @@ metadata, its citations and examples, and each page's HTML. The host here:
   BundleHost (here)             Typst's bundle export compiles the whole wiki at once
 
 Everything after the build (verifying citations, flagging stale pages, the layout check,
-the claim review, PASS or FAIL) is the same on every host: typlore.run.run_check.
+the claim review, PASS or FAIL) is the same on every host: typlore.run.run_check. After a
+pass, each host finishes its own site and installs it with install_site (ADR 0011);
+bundle mode's finish step is write_site.
 """
 from __future__ import annotations
 
@@ -18,8 +20,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Protocol
 
-from typlore.check import Typst, load_config
 from typlore.cites import Citations
+from typlore.config import load_config
+from typlore.findings import CheckError
+from typlore.git import Git
+from typlore.search import write_search
+from typlore.sources import write_sources
+from typlore.typst import Typst
 
 
 @dataclass
@@ -50,7 +57,7 @@ class Progress:
 
 
 class Host(Protocol):
-    """A way to build a wiki. Raise CheckError (typlore_findings) for a failure the reader can fix."""
+    """A way to build a wiki. Raise CheckError (typlore/findings.py) for a failure the reader can fix."""
 
     wiki: Path                   # the wiki folder (reviews.json lives here)
     steps: tuple[str, ...]       # titles of the host's own steps, in the order build() runs them
@@ -132,3 +139,51 @@ class BundleHost:
             html={p["slug"]: (site / f"{p['slug']}.html").read_text(encoding="utf-8") for p in pages},
             site=site,
         )
+
+
+def write_site(out: Path) -> Callable[[Built, Git], None]:
+    """Bundle mode's finish step: add the cited files and the search index, then install
+    the site in `out`."""
+    def finish(built: Built, git: Git) -> None:
+        n = write_sources(built.site, built.cites, git)  # what citation clicks and previews open
+        print(f"  ok: {n} cited files written to source/")
+        print(f"  ok: search index written ({write_search(built.site, built.pages)} sections)")
+        install_site(built.site, out)
+        print(f"  wrote the site to {out}")
+    return finish
+
+
+MARKER = ".typlore-build"  # in every installed site: what lets the next build replace it
+
+
+def install_site(built: Path, out: Path) -> None:
+    """Replace `out` with the built site.
+
+    Only an empty directory, or one a typlore build installed (it holds MARKER), is
+    replaced. The new site is copied next to `out` first and swapped in by renaming,
+    so a failed copy leaves the previous build as it was.
+    """
+    if out.exists():
+        if not out.is_dir():
+            raise CheckError(f"{out} is not a directory; refusing to replace it")
+        if any(out.iterdir()) and not (out / MARKER).is_file():
+            raise CheckError(f"{out} is not empty and is not a typlore build (it has no {MARKER}); "
+                             "refusing to overwrite it. If it is a build from before typlore wrote "
+                             f"{MARKER}, delete it once; builds from now on carry it")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
+    try:
+        site = staging / "site"
+        shutil.copytree(built, site)
+        (site / MARKER).write_text("Written by a typlore build. The next build replaces this whole folder.\n")
+        old = staging / "old"
+        if out.exists():
+            out.rename(old)
+        try:
+            site.rename(out)
+        except OSError:
+            if old.exists():
+                old.rename(out)
+            raise
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)

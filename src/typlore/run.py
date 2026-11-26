@@ -15,16 +15,12 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from typlore.check import (
-    check_citations, check_layout, check_pages, check_presents, install_site,
-)
+from typlore.check import check_citations, check_layout, check_pages, check_presents
 from typlore.command import Parser, guarded
 from typlore.findings import CheckError, Finding, report
 from typlore.git import Git
-from typlore.hosts import BundleHost, Built, Host, Progress
+from typlore.hosts import BundleHost, Built, Host, Progress, write_site
 from typlore.review import check_review
-from typlore.search import write_search
-from typlore.sources import write_sources
 
 # The steps every host shares, run after the host's own steps.
 SHARED_STEPS = (
@@ -114,18 +110,6 @@ def main(argv: list[str] | None = None) -> int:
               f"see scripts/candidates.sh {args.wiki} list")
     finish = write_site(Path(args.out).resolve()) if args.out else None
     return run_check(BundleHost(wiki, args.repo, args.typst), strict=args.strict, finish=finish)
-
-
-def write_site(out: Path) -> Callable[[Built, Git], None]:
-    """Bundle mode's finish step: add the cited files and the search index, then install
-    the site in `out`."""
-    def finish(built: Built, git: Git) -> None:
-        n = write_sources(built.site, built.cites, git)  # what citation clicks and previews open
-        print(f"  ok: {n} cited files written to source/")
-        print(f"  ok: search index written ({write_search(built.site, built.pages)} sections)")
-        install_site(built.site, out)
-        print(f"  wrote the site to {out}")
-    return finish
 
 
 if __name__ == "__main__":
