@@ -57,7 +57,6 @@ class BundleNavigation(unittest.TestCase):
         result = build(self.wiki)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-
     def html(self, name: str) -> str:
         return (self.wiki / "dist" / f"{name}.html").read_text()
 

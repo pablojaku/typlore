@@ -16,7 +16,6 @@ class GitAdapter(unittest.TestCase):
         self.first = make_repo(self.repo, {"a.md": "one\ntwo\nthree\n", "b.md": "b\n"})
         self.git = Git(self.repo)
 
-
     def test_head_and_commit_exists(self):
         self.assertEqual(self.git.head(), self.first)
         self.assertTrue(self.git.commit_exists(self.first))

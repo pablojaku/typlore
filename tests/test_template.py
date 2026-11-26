@@ -11,7 +11,6 @@ class Template(unittest.TestCase):
     def setUp(self):
         self.project = temp_dir(self)
 
-
     def compile_pages(self, **pages: str) -> tuple[subprocess.CompletedProcess, Path]:
         self.builds = getattr(self, "builds", 0) + 1  # a fresh project per call
         project = self.project / f"build{self.builds}"

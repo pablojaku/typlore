@@ -45,7 +45,6 @@ class RunCheck(unittest.TestCase):
         self.wiki = root / "wiki"
         self.wiki.mkdir()
 
-
     def run_host(self, host, **kw) -> tuple[int, list[str]]:
         lines: list[str] = []
         return run_check(host, say=lines.append, **kw), lines

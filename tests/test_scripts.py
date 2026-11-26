@@ -15,7 +15,6 @@ class Scripts(unittest.TestCase):
         good = page("intro", sha, body='Claim.#src("README.md", lines: (1, 2))')
         self.wiki = make_wiki(project, project / "repo", {"intro": good})
 
-
     def test_build_with_yes_writes_dist_and_ends_with_pass(self):
         result = script("build.sh", str(self.wiki), "-y")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

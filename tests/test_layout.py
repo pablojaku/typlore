@@ -111,7 +111,6 @@ class RealDiagrams(unittest.TestCase):
     def setUp(self):
         self.project = temp_dir(self)
 
-
     def wiki(self, spacing: str) -> Path:
         project = self.project / f"wiki{len(list(self.project.iterdir()))}"
         sha = make_repo(project / "repo", {"README.md": "Agent and GitHub.\n"})

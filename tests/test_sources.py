@@ -27,7 +27,6 @@ class SourcePages(unittest.TestCase):
         self.site.mkdir()
         self.git = Git(self.repo)
 
-
     def cite(self, path: str, lines=(2, 2)) -> dict:
         return {"kind": "repo", "page": "p", "path": path, "lines": list(lines), "commit": self.sha}
 

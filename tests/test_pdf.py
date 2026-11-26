@@ -84,7 +84,6 @@ class PdfBuild(unittest.TestCase):
         cls.result = script("build.sh", str(cls.wiki), "-y")
         cls.pdf = cls.wiki / "dist" / "demo-wiki.pdf"
 
-
     def test_the_build_puts_the_pdf_in_the_site_and_every_page_links_to_it(self):
         self.assertEqual(self.result.returncode, 0, self.result.stdout)
         self.assertEqual(self.pdf.read_bytes()[:5], b"%PDF-")

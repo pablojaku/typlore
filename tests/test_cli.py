@@ -34,7 +34,6 @@ class CheckCommand(unittest.TestCase):
         self.repo = self.project / "repo"
         self.sha = make_repo(self.repo, {"README.md": README})
 
-
     def wiki(self, **pages: str) -> str:
         return str(make_wiki(self.project, self.repo, pages))
 

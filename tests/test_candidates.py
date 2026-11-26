@@ -24,7 +24,6 @@ class Gate(unittest.TestCase):
             "deep", self.sha, layer="L1", up="<intro>", body='A deeper claim.#src("README.md", lines: 2)'))
         self.entry = (self.wiki / "wiki.typ").read_text()
 
-
     def test_list_says_which_drafts_are_new_and_which_change_a_page(self):
         result = script("candidates.sh", str(self.wiki))
         self.assertEqual(result.returncode, 0, result.stdout)

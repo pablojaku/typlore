@@ -25,7 +25,6 @@ class DiagramKit(unittest.TestCase):
     def setUp(self):
         self.project = temp_dir(self)
 
-
     def compile(self, body: str):
         self.builds = getattr(self, "builds", 0) + 1  # a fresh project per call
         project = self.project / f"build{self.builds}"

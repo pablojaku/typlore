@@ -34,7 +34,6 @@ class Diagrams(unittest.TestCase):
         self.project = temp_dir(self)
         self.builds = 0
 
-
     def compile(self, body: str):
         self.builds += 1  # a fresh project per call
         project = self.project / f"build{self.builds}"

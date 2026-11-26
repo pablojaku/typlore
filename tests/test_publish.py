@@ -89,7 +89,6 @@ class WikiBesideItsPackage(unittest.TestCase):
         cls.build = subprocess.run(["wiki/typlore/scripts/build.sh", "wiki", "-y"],
                                    cwd=repo, env=GIT_ENV, capture_output=True, text=True)
 
-
     def test_the_workflow_build_line_builds_the_wiki_with_no_warnings(self):
         self.assertEqual(self.build.returncode, 0, self.build.stdout + self.build.stderr)
         self.assertIn("0 failures, 0 warnings", self.build.stdout)

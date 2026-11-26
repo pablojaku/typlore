@@ -93,11 +93,9 @@ class Items(unittest.TestCase):
 
 class Verdicts(unittest.TestCase):
     def setUp(self):
-        self.tmp = temp_dir(self)
-        self.wiki = self.tmp
+        self.wiki = temp_dir(self)
         html = f"<p>One. {mark(1)} Two. {mark(2)} Three. {mark(3)}</p>"
         self.items = items_for(html, [cite(), cite(lines=(5, 6)), cite(lines=(8, 8))])
-
 
     def test_an_unreviewed_wiki_is_reported_not_warned_and_every_claim_is_pending(self):
         self.assertFalse(reviewed(self.wiki))
@@ -173,14 +171,12 @@ class ReviewCommand(unittest.TestCase):
     """The commands against a real repo and a real typst build."""
 
     def setUp(self):
-        self.tmp = temp_dir(self)
-        self.project = self.tmp
+        self.project = temp_dir(self)
         self.repo = self.project / "repo"
         self.sha = make_repo(self.repo, {"a.py": "\n".join(FILE) + "\n"})
         body = ('It waits for its turn.#src("a.py", lines: (2, 3))\n\n'
                 'Then it calls `gh`.#src("a.py", lines: 5)\n\n#example[`a.py`][A turn.]')
         self.wiki = make_wiki(self.project, self.repo, {"intro": page("intro", self.sha, body=body)})
-
 
     def pending_ids(self) -> list[str]:
         code, out = run(main, str(self.wiki), "pending", "--json")
