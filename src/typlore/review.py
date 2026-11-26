@@ -20,137 +20,25 @@ Read-only for the documented repo. `set` and `apply` change only reviews.json.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from typlore.cites import Citations
-from typlore.claims import extract_claims
 from typlore.command import Parser, guarded
-from typlore.findings import CheckError, Finding, report
+from typlore.findings import ReviewError, report
 from typlore.git import Git
 from typlore.hosts import BundleHost
 from typlore.present import render, rows
-from typlore.verdicts import VERDICTS, Ledger, ReviewError, reviewed
-
-
-@dataclass(frozen=True)
-class Cited:
-    """One cited range: citation number, file, lines and commit."""
-    n: int
-    path: str
-    lines: tuple[int, int] | None
-    commit: str
-
-    @property
-    def ref(self) -> str:
-        span = "" if self.lines is None else f":{self.lines[0]}-{self.lines[1]}"
-        return f"{self.path}{span}@{self.commit[:7]}"
-
-
-@dataclass(frozen=True)
-class Item:
-    """One claim ready for review, with every range it cites. Markers that stand side
-    by side after one sentence are one claim, judged against all their ranges together."""
-    id: str
-    page: str
-    kind: str
-    claim: str
-    context: str
-    heading: str
-    cites: tuple[Cited, ...]
-
-    @property
-    def n(self) -> int:
-        return self.cites[0].n
-
-    @property
-    def label(self) -> str:
-        return "".join(f"[{c.n}]" for c in self.cites)
-
-    @property
-    def source(self) -> str:
-        return ", ".join(c.ref for c in self.cites)
-
-
-@dataclass(frozen=True)
-class Loaded:
-    """What a host hands the review: its pages as built, their citations, the repo."""
-    html: dict[str, str]    # slug -> the page's HTML, in reading order
-    cites: Citations        # every citation, with the number its marker shows
-    git: Git                # reads the cited files (typlore_git)
-
-
-class Sources:
-    """Cited files at their pinned commits (Git reads each one once)."""
-
-    def __init__(self, git: Git) -> None:
-        self.git = git
-
-    def lines(self, commit: str, path: str) -> list[str] | None:
-        return self.git.lines(commit, path)
-
-    def cited(self, cite: Cited) -> list[str]:
-        lines = self.lines(cite.commit, cite.path) or []
-        return lines if cite.lines is None else lines[cite.lines[0] - 1:cite.lines[1]]
-
-
-def claim_id(claim: str, context: str, cited: list[tuple[str, list[str]]]) -> str:
-    """Names one claim about its cited code. It changes when the claim, the block around
-    it or any cited line changes, and stays the same when a page only moves to a new
-    commit or the lines only move. `cited`: (path, lines) of each range."""
-    parts = [" ".join(claim.split()), " ".join(context.split())]
-    for path, lines in cited:
-        parts += [path, "\n".join(lines)]
-    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:10]
-
-
-def build_items(loaded: Loaded, sources: Sources) -> list[Item]:
-    """Every cited claim, in reading order. Citations the checker fails (missing file)
-    and external links are left out: there is nothing to read."""
-    items = []
-    for slug, html in loaded.html.items():
-        claims = {c.n: c for c in extract_claims(html)}
-        groups: dict[int, list[Cited]] = {}
-        for cite in loaded.cites.repo(slug):  # n: the number the page itself gave the marker
-            if sources.lines(cite.commit, cite.path) is None:
-                continue
-            if cite.n not in claims:
-                raise ReviewError(f"{slug}: citation [{cite.n}] ({cite.path}) has no marker in the built page")
-            groups.setdefault(claims[cite.n].group, []).append(Cited(cite.n, cite.path, cite.lines, cite.commit))
-        for cites in groups.values():
-            claim = claims[cites[0].n]
-            ident = claim_id(claim.claim, claim.context, [(c.path, sources.cited(c)) for c in cites])
-            items.append(Item(ident, slug, claim.kind, claim.claim, claim.context, claim.heading, tuple(cites)))
-    return items
-
-
-def check_review(wiki: Path, html: dict[str, str], cites: Citations, git: Git) -> tuple[list[Finding], str]:
-    """The check's view of the claim review: findings, and a one-line summary of it.
-
-    `html` maps each page's slug to its HTML. A wiki without reviews.json has not been
-    reviewed: that is reported, not failed.
-    """
-    if not reviewed(wiki):
-        return [], "not reviewed yet (no reviews.json; see the skill's Review step)"
-    try:
-        ledger = Ledger(wiki, build_items(Loaded(html, cites, git), Sources(git)))
-    except ReviewError as err:
-        raise CheckError(str(err)) from err
-    return ledger.findings(), ledger.summary()
+from typlore.review_items import Item, Loaded, build_items
+from typlore.verdicts import VERDICTS, Ledger
 
 
 def _bundle_loader(wiki: Path, args: argparse.Namespace) -> Loaded:
     """Read a bundle-mode wiki (BundleHost builds it into a temp folder)."""
-    try:
-        host = BundleHost(wiki, args.repo, args.typst)
-        built = host.read()
-        return Loaded(built.html, built.cites, Git(host.repo))
-    except CheckError as err:
-        raise ReviewError(str(err)) from err
+    host = BundleHost(wiki, args.repo, args.typst)
+    built = host.read()
+    return Loaded(built.html, built.cites, Git(host.repo))
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -179,14 +67,14 @@ def _parser() -> argparse.ArgumentParser:
     return ap
 
 
-def _pending(args, ledger: Ledger, sources: Sources) -> int:
+def _pending(args, ledger: Ledger, git: Git) -> int:
     todo = ledger.pending(args.page)
     shown = todo[:args.limit] if args.limit else todo
     if args.json:
-        print(json.dumps(rows(shown, sources), indent=2, ensure_ascii=False))
+        print(json.dumps(rows(shown, git), indent=2, ensure_ascii=False))
         return 0
     for item in shown:
-        print(render(item, sources, args.around) + "\n")
+        print(render(item, git, args.around) + "\n")
     print(f"{len(shown)} of {len(todo)} pending claims shown" + (f" (page {args.page})" if args.page else ""))
     return 0
 
@@ -212,14 +100,13 @@ def _verdict_file(file: str) -> tuple[list[tuple[str, str, str]], str | None]:
 def main(argv: list[str] | None = None, load: Callable[[Path, argparse.Namespace], Loaded] = _bundle_loader) -> int:
     args = _parser().parse_args(argv)
     wiki = Path(args.wiki).resolve()
-    # ReviewError and CheckError (a cited file git can't read) say what to fix.
-    return guarded(lambda: _run(args, wiki, load), expected=(ReviewError, CheckError))
+    # A CheckError (a ReviewError, or a cited file git can't read) says what to fix.
+    return guarded(lambda: _run(args, wiki, load))
 
 
 def _run(args: argparse.Namespace, wiki: Path, load: Callable[[Path, argparse.Namespace], Loaded]) -> int:
     loaded = load(wiki, args)
-    sources = Sources(loaded.git)
-    items = build_items(loaded, sources)
+    items = build_items(loaded)
     ledger = Ledger(wiki, items)
     by_id = {i.id: i for i in items}
     asked = args.ids if args.cmd == "show" else [args.id] if args.cmd == "set" else []
@@ -227,9 +114,9 @@ def _run(args: argparse.Namespace, wiki: Path, load: Callable[[Path, argparse.Na
     if unknown:
         raise ReviewError(f"no current claim has id {', '.join(unknown)}")
     if args.cmd == "pending":
-        return _pending(args, ledger, sources)
+        return _pending(args, ledger, loaded.git)
     if args.cmd == "show":
-        print("\n\n".join(render(by_id[i], sources, args.around, ledger.verdict(by_id[i])) for i in args.ids))
+        print("\n\n".join(render(by_id[i], loaded.git, args.around, ledger.verdict(by_id[i])) for i in args.ids))
         return 0
     if args.cmd == "set":
         return _record(ledger, [(by_id[args.id], args.verdict, args.note)], args.by)

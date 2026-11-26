@@ -9,20 +9,15 @@ from __future__ import annotations
 import datetime
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-from typlore.findings import Finding
-
-if TYPE_CHECKING:
-    from typlore.review import Item
+from typlore.cites import Citations
+from typlore.findings import Finding, ReviewError
+from typlore.git import Git
+from typlore.review_items import Item, Loaded, build_items
 
 REVIEWS = "reviews.json"
 VERDICTS = ("supported", "partial", "unsupported")
 PENDING = "pending"
-
-
-class ReviewError(Exception):
-    """The review cannot continue."""
 
 
 def reviewed(wiki: Path) -> bool:
@@ -113,3 +108,15 @@ class Ledger:
         text = json.dumps({"version": 1, "reviews": kept}, indent=2, ensure_ascii=False) + "\n"
         self.path.write_text(text, encoding="utf-8")
         return dropped
+
+
+def check_review(wiki: Path, html: dict[str, str], cites: Citations, git: Git) -> tuple[list[Finding], str]:
+    """The check's view of the claim review: findings, and a one-line summary of it.
+
+    `html` maps each page's slug to its HTML. A wiki without reviews.json has not been
+    reviewed: that is reported, not failed.
+    """
+    if not reviewed(wiki):
+        return [], "not reviewed yet (no reviews.json; see the skill's Review step)"
+    ledger = Ledger(wiki, build_items(Loaded(html, cites, git)))   # a ReviewError is a CheckError
+    return ledger.findings(), ledger.summary()

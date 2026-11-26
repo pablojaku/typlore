@@ -19,6 +19,10 @@ class CheckError(Exception):
     """A step failed in a way that stops the run. Its message says what to fix."""
 
 
+class ReviewError(CheckError):
+    """The claim review cannot continue. Its message says what to fix."""
+
+
 _ORDER = {"FAIL": 0, "WARN": 1}
 
 

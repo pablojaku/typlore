@@ -39,6 +39,12 @@ class Citation:
     commit: str | None = None
 
     @property
+    def ref(self) -> str:
+        """How the review names a repo citation: path:first-last@commit."""
+        span = "" if self.lines is None else f":{self.lines[0]}-{self.lines[1]}"
+        return f"{self.path}{span}@{self.commit[:7]}"
+
+    @property
     def problem(self) -> str | None:
         """Why this repo citation can't be checked at all, or None."""
         if self.kind != "repo":

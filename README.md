@@ -113,8 +113,9 @@ src/        typlore.typ (page template), typlore.css, typlore-base.css,
               typst.py (compiles and queries the wiki), config.py (typlore.toml),
               sources.py (source pages), search.py (the search index),
               layout.py (labels and boxes that collide in a diagram),
-              review.py (claim review: claims and its command line), claims.py,
-              verdicts.py (the recorded verdicts), present.py (a claim beside its lines),
+              review.py (the claim review's command line), review_items.py (the claims it judges,
+              and their ids), claims.py (the claim text on a built page),
+              verdicts.py (the recorded verdicts, and what the check reports), present.py (a claim beside its lines),
               candidates.py (drafts in candidates/ and the owner's promote)
 scripts/    build.sh, check.sh, review.sh, candidates.sh (bundle mode);
             _uv.sh, which they source to run typlore through uv

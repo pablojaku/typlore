@@ -20,7 +20,7 @@ from typlore.command import Parser, guarded
 from typlore.findings import CheckError, Finding, report
 from typlore.git import Git
 from typlore.hosts import BundleHost, Built, Host, Progress, write_site
-from typlore.review import check_review
+from typlore.verdicts import check_review
 
 # The steps every host shares, run after the host's own steps.
 SHARED_STEPS = (

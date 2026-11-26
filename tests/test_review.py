@@ -7,11 +7,12 @@ import unittest
 
 from helpers import ROOT, captured, commit_files, make_repo, make_wiki, mark, page, temp_dir
 from typlore.cites import Citations
-from typlore.findings import CheckError
+from typlore.findings import CheckError, ReviewError
 from typlore.run import main as check
 from typlore.present import enclosing, render
-from typlore.review import Loaded, ReviewError, Sources, build_items, check_review, main
-from typlore.verdicts import Ledger, reviewed
+from typlore.review import main
+from typlore.review_items import Loaded, build_items
+from typlore.verdicts import Ledger, check_review, reviewed
 
 SHA = "a" * 40
 FILE = [f"line {n}" for n in range(1, 11)]
@@ -38,7 +39,7 @@ def cite(path="a.py", lines=(2, 3), commit=SHA, page_="intro"):
 
 def items_for(html, cites, git=None):
     git = git or FakeGit()
-    return build_items(Loaded({"intro": html}, Citations(cites), git), Sources(git))
+    return build_items(Loaded({"intro": html}, Citations(cites), git))
 
 
 class Items(unittest.TestCase):
@@ -138,13 +139,18 @@ class Verdicts(unittest.TestCase):
         with self.assertRaisesRegex(ReviewError, "valid verdict"):
             Ledger(self.wiki, self.items)
 
+    def test_a_broken_review_stops_the_check_as_a_check_error_with_its_message(self):
+        (self.wiki / "reviews.json").write_text('{"version": 1, "reviews": []}')
+        with self.assertRaisesRegex(CheckError, "must map claim ids to verdicts"):
+            check_review(self.wiki, {"intro": f"<p>One. {mark(1)}</p>"}, Citations([cite()]), FakeGit())
+
     def test_a_review_file_whose_reviews_are_not_an_object_is_an_error(self):
         (self.wiki / "reviews.json").write_text('{"version": 1, "reviews": []}')
         with self.assertRaisesRegex(ReviewError, "must map claim ids to verdicts"):
             Ledger(self.wiki, self.items)
 
     def test_render_marks_the_cited_lines_and_shows_lines_around_them(self):
-        text = render(self.items[0], Sources(FakeGit()), around=1)
+        text = render(self.items[0], FakeGit(), around=1)
         self.assertIn("Claim: One.", text)
         self.assertIn("Context (the claim is in [[ ]]): [[One.]] Two. Three.", text)
         self.assertIn("Source [1]: a.py:2-3@aaaaaaa", text)
