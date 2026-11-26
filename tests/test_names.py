@@ -1,7 +1,8 @@
 """The class and attribute names that Typst writes and Python, JS and CSS read (the contract
 between src/typlore.typ, src/typlore-diagram.typ, src/typlore.js, src/typlore.css and
-src/typlore/claims.py). A rename that misses one file fails here, not silently in a page:
-a node's code link would stop opening, or a diagram's text version would leak into claims."""
+src/typlore/claims.py, which search.py also reads). A rename that misses one file fails here,
+not silently in a page: a node's code link would stop opening, a diagram's text version
+would leak into claims, or search would lose its sections."""
 
 import re
 import unittest
@@ -23,6 +24,11 @@ CONTRACT = {
     claims.MESSAGE: ("typlore-sequence.typ", "typlore.css"),
     claims.TIMELINE_EVENT: ("typlore-timeline.typ", "typlore.css"),
     claims.TIMELINE_AT: ("typlore-timeline.typ", "typlore.css"),
+    claims.STEP: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
+    claims.PANEL: ("typlore.typ", "typlore.css"),
+    claims.CALLOUT: ("typlore.typ", "typlore.css"),
+    claims.CALLOUT_TITLE: ("typlore.typ", "typlore.css"),
+    claims.SITE: ("typlore.typ", "typlore.css", "typlore-base.css"),
 }
 
 

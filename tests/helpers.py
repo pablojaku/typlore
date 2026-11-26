@@ -159,5 +159,5 @@ def at_terminal(name: str, *args: str, answer: str, prompt: bytes = b"? [") -> t
 
 def text_versions(html: str) -> list[str]:
     """What a screen reader gets in place of each drawing, highlight and all, in page order."""
-    from typlore.claims import all_text, parse, walk
-    return [all_text(n) for n in walk(parse(html)) if "tl-sr" in n.classes]
+    from typlore.claims import TEXT_VERSION, all_text, parse, walk
+    return [all_text(n) for n in walk(parse(html)) if TEXT_VERSION in n.classes]

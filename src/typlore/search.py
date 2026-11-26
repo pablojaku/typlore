@@ -10,21 +10,20 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from typlore.claims import SOURCES, all_text, parse, walk
+from typlore.claims import CALLOUT, CALLOUT_TITLE, HEADINGS, PANEL, SITE, SOURCES, Node, all_text, parse, walk
 
 INDEX = "search-index.js"
-_HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
-_OWN_SECTION = {"tl-panel", "tl-callout"}
+_OWN_SECTION = {PANEL, CALLOUT}
 
 
-def _is_section(node) -> bool:
+def _is_section(node: Node) -> bool:
     return bool(node.classes & _OWN_SECTION)
 
 
-def _heading(node) -> str:
+def _heading(node: Node) -> str:
     """A panel's question, or a callout's title."""
     for child in walk(node):
-        if child.tag in _HEADINGS or "tl-callout-title" in child.classes:
+        if child.tag in HEADINGS or CALLOUT_TITLE in child.classes:
             return all_text(child)
     return ""
 
@@ -39,7 +38,7 @@ def page_sections(html_text: str) -> list[dict]:
     outer = [n for n in walk(main) if _is_section(n)]
     top = [n for n in outer if not any(_is_section(a) for a in _ancestors(n, main))]
     lead = all_text(main, skip=lambda n: _is_section(n) or n.tag in ("nav", "h2")
-                    or bool(n.classes & {SOURCES, "tl-site"}))
+                    or bool(n.classes & {SOURCES, SITE}))
     sections = [{"id": "", "heading": "", "text": lead}]
     for node in top:
         heading = _heading(node)
@@ -50,7 +49,7 @@ def page_sections(html_text: str) -> list[dict]:
     return [s for s in sections if s["text"] or s["heading"] or not s["id"]]
 
 
-def _ancestors(node, stop):
+def _ancestors(node: Node, stop: Node):
     cur = node.parent
     while cur is not None and cur is not stop:
         yield cur
