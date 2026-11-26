@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from typlore.config import load_config
-from typlore.command import Parser, guarded
+from typlore.command import Parser, ask, guarded
 from typlore.findings import CheckError
 from typlore.hosts import BundleHost, write_site
 from typlore.run import run_check
@@ -135,16 +135,13 @@ def preview_entry(entry: str, found: list[Draft], layers: dict[str, str]) -> str
 
 
 def _ask_owner(question: str) -> bool:
-    """Ask at the terminal, never on stdin: an agent's shell has no terminal, so only a
-    person can say yes. The default is no."""
-    try:
-        with open("/dev/tty", "w") as out, open("/dev/tty") as answer:  # a tty can't be opened "r+"
-            out.write(f"{question} [y/N] ")
-            out.flush()
-            return answer.readline().strip().lower() in ("y", "yes")
-    except OSError as err:
+    """Ask the owner at the terminal; an agent's shell has none, so only a person can say
+    yes (ADR 0014). The default is no."""
+    answer = ask(question, default=False)
+    if answer is None:
         raise CheckError("this asks the wiki's owner at a terminal, and there is none (an agent's shell?). "
-                         "Ask the owner to run it") from err
+                         "Ask the owner to run it")
+    return answer
 
 
 def _log(wiki: Path, operation: str, lines: list[str]) -> None:

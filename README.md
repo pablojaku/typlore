@@ -105,7 +105,9 @@ src/        typlore.typ (page template), typlore.css, typlore-base.css,
             typlore-search.js (search box),
             typlore/ (the Python package: checker, builder and review tools):
               run.py (the check run, on any host, and its command line),
-              command.py (what every command shares: it ends with PASS or FAIL, whatever happens),
+              build.py (the build: its plan, the question at the terminal, the check, the site),
+              command.py (what every command shares: it ends with PASS or FAIL, whatever happens,
+              and asks only at the terminal),
               hosts.py (the host seam, bundle mode's adapter and finish step, install_site),
               findings.py (findings, worst first, and the PASS or FAIL rule),
               cites.py (the wiki's citations: which can be checked, their numbers, the cited files),
@@ -135,7 +137,7 @@ experimental in Typst 0.15, so pin the version. The scripts run typlore's Python
 code with `uv run`, which installs the Python in `.python-version` (3.11+ works)
 and the dependencies `uv.lock` pins, into `.venv` beside `scripts/`.
 `uv tool install --editable .` puts the same commands on your PATH:
-`typlore-check`, `typlore-review` and `typlore-candidates`.
+`typlore-check`, `typlore-build`, `typlore-review` and `typlore-candidates`.
 
 ## Tests
 

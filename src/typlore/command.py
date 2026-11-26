@@ -1,8 +1,10 @@
 """What every typlore command shares: however it stops, it ends with one PASS or FAIL line
-and exits 0 or 1 (a usage mistake and an unexpected error included).
+and exits 0 or 1 (a usage mistake and an unexpected error included), and it asks a person
+only at the terminal.
 
-The check (run.py), the claim review (review.py) and the review gate (candidates.py) build
-their command lines with Parser and run their work through guarded().
+The check (run.py), the build (build.py), the claim review (review.py) and the review gate
+(candidates.py) build their command lines with Parser, run their work through guarded(),
+and ask with ask().
 """
 from __future__ import annotations
 
@@ -47,3 +49,24 @@ def guarded(work: Callable[[], int], expected: tuple[type[Exception], ...] = (Ch
         say(f"  unexpected error: {type(err).__name__}: {err}")
     say(f"FAIL{after_fail}")
     return 1
+
+
+def ask(question: str, default: bool) -> bool | None:
+    """Ask a person at the terminal (/dev/tty), never on stdin: an agent's shell has no
+    terminal, so only a person can answer (rule 10, ADR 0014).
+
+    Prints "<question> [Y/n] " (or "[y/N] " when the default is no). Enter alone takes the
+    default, y or yes says yes, anything else and the end of input (Ctrl-D) say no.
+    Returns None when there is no terminal to ask on.
+    """
+    try:
+        with open("/dev/tty", "w") as out, open("/dev/tty") as answers:  # a tty can't be opened "r+"
+            out.write(f"{question} [{'Y/n' if default else 'y/N'}] ")
+            out.flush()
+            line = answers.readline()
+    except OSError:
+        return None
+    if not line:            # the end of input, with no answer
+        return False
+    reply = line.strip().lower()
+    return default if not reply else reply in ("y", "yes")

@@ -8,6 +8,7 @@ dependencies = []
 
 [project.scripts]
 typlore-check = "typlore.run:main"
+typlore-build = "typlore.build:main"
 typlore-review = "typlore.review:main"
 typlore-candidates = "typlore.candidates:main"
 

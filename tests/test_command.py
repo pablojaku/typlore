@@ -1,5 +1,6 @@
 """Tests for what every command shares (src/typlore/command.py): one PASS or FAIL line, exit 0 or 1."""
 
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,7 +8,7 @@ from unittest import mock
 
 from helpers import captured
 from typlore import candidates
-from typlore.command import Parser, guarded
+from typlore.command import Parser, ask, guarded
 from typlore.findings import CheckError
 
 
@@ -66,6 +67,38 @@ class GuardedTests(unittest.TestCase):
         code, said = self.run_guarded(mock.Mock(side_effect=KeyError("id")), expected=(KeyError,),
                                       after_fail="; nothing written")
         self.assertEqual((code, said), (1, ["  'id'", "FAIL; nothing written"]))
+
+
+class AskTests(unittest.TestCase):
+    """ask() talks to /dev/tty only; open() is mocked to stand in for the terminal."""
+
+    def ask_with(self, typed: str | None, default: bool) -> tuple[object, str]:
+        shown = io.StringIO()
+        shown.close = lambda: None              # keep what was shown readable after the with block
+
+        def fake_open(path, mode="r"):
+            self.assertEqual(path, "/dev/tty")  # never stdin
+            if typed is None:
+                raise OSError("no terminal")
+            return shown if mode == "w" else io.StringIO(typed)
+
+        with mock.patch("builtins.open", fake_open):
+            return ask("Proceed?", default=default), shown.getvalue()
+
+    def test_enter_alone_takes_the_default_and_the_question_shows_it(self):
+        self.assertEqual(self.ask_with("\n", default=True), (True, "Proceed? [Y/n] "))
+        self.assertEqual(self.ask_with("\n", default=False), (False, "Proceed? [y/N] "))
+
+    def test_y_or_yes_says_yes_and_anything_else_says_no(self):
+        for typed, expected in (("y\n", True), ("YES\n", True), ("n\n", False), ("sure\n", False)):
+            with self.subTest(typed=typed):
+                self.assertEqual(self.ask_with(typed, default=False)[0], expected)
+
+    def test_the_end_of_input_says_no_even_when_the_default_is_yes(self):
+        self.assertEqual(self.ask_with("", default=True)[0], False)
+
+    def test_no_terminal_gives_none(self):
+        self.assertIsNone(self.ask_with(None, default=True)[0])
 
 
 class CandidatesEndsOnFail(unittest.TestCase):

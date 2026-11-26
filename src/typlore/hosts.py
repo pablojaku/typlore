@@ -141,15 +141,15 @@ class BundleHost:
         )
 
 
-def write_site(out: Path) -> Callable[[Built, Git], None]:
+def write_site(out: Path, say: Callable[[str], None] = print) -> Callable[[Built, Git], None]:
     """Bundle mode's finish step: add the cited files and the search index, then install
     the site in `out`."""
     def finish(built: Built, git: Git) -> None:
         n = write_sources(built.site, built.cites, git)  # what citation clicks and previews open
-        print(f"  ok: {n} cited files written to source/")
-        print(f"  ok: search index written ({write_search(built.site, built.pages)} sections)")
+        say(f"  ok: {n} cited files written to source/")
+        say(f"  ok: search index written ({write_search(built.site, built.pages)} sections)")
         install_site(built.site, out)
-        print(f"  wrote the site to {out}")
+        say(f"  wrote the site to {out}")
     return finish
 
 

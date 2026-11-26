@@ -94,8 +94,20 @@ def _shared_steps(progress: Progress, wiki: Path, built: Built, git: Git) -> lis
     return cites + pages + layout + review
 
 
+def check_wiki(wiki: Path, *, repo: str | None = None, out: Path | None = None, strict: bool = False,
+               typst: str = "typst", say: Callable[[str], None] = print) -> int:
+    """Bundle mode: check the wiki in `wiki`, and with `out`, write its site there on a pass.
+    Returns the exit code. The build (typlore/build.py) runs it with an indenting `say`."""
+    drafts = sorted((wiki / "candidates").glob("*.typ"))
+    if drafts:
+        say(f"note: {len(drafts)} draft pages in candidates/ are not part of this run; "
+            f"see scripts/candidates.sh {wiki} list")
+    finish = write_site(out, say) if out else None
+    return run_check(BundleHost(wiki, repo, typst), strict=strict, finish=finish, say=say)
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Bundle mode's command line (scripts/check.sh and scripts/build.sh run it)."""
+    """Bundle mode's command line (scripts/check.sh runs it)."""
     parser = Parser(description=__doc__.splitlines()[0])
     parser.add_argument("wiki", help="wiki directory (holds typlore.toml)")
     parser.add_argument("--repo", help="documented repo; overrides typlore.toml")
@@ -103,13 +115,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--strict", action="store_true", help="treat warnings as failures")
     parser.add_argument("--typst", default="typst", help="typst binary")
     args = parser.parse_args(argv)
-    wiki = Path(args.wiki).resolve()
-    drafts = sorted((wiki / "candidates").glob("*.typ"))
-    if drafts:
-        print(f"note: {len(drafts)} draft pages in candidates/ are not part of this run; "
-              f"see scripts/candidates.sh {args.wiki} list")
-    finish = write_site(Path(args.out).resolve()) if args.out else None
-    return run_check(BundleHost(wiki, args.repo, args.typst), strict=args.strict, finish=finish)
+    out = Path(args.out).resolve() if args.out else None
+    return check_wiki(Path(args.wiki).resolve(), repo=args.repo, out=out, strict=args.strict, typst=args.typst)
 
 
 if __name__ == "__main__":
