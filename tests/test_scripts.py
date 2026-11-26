@@ -1,6 +1,8 @@
 """Tests for scripts/build.sh and scripts/check.sh."""
 
+import os
 import unittest
+from unittest import mock
 
 from helpers import at_terminal, make_repo, make_wiki, page, script, temp_dir
 
@@ -43,6 +45,13 @@ class Scripts(unittest.TestCase):
         self.assertEqual(code, 1, text)
         self.assertEqual(text.rstrip().splitlines()[-1], "FAIL: cancelled; nothing changed")
         self.assertFalse((self.wiki / "dist").exists())
+
+    def test_scripts_run_in_typlore_s_own_environment_not_the_caller_s(self):
+        foreign = temp_dir(self) / "someone-elses-venv"
+        with mock.patch.dict(os.environ, {"UV_PROJECT_ENVIRONMENT": str(foreign)}):
+            result = script("check.sh", str(self.wiki))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(foreign.exists())
 
     def test_check_is_read_only_and_ends_with_pass(self):
         result = script("check.sh", str(self.wiki))
