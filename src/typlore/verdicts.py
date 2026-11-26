@@ -42,6 +42,9 @@ class Ledger:
             verdicts = json.loads(self.path.read_text(encoding="utf-8"))["reviews"]
         except (ValueError, KeyError, TypeError) as err:
             raise ReviewError(f"{self.path} is not a typlore review file: {err}") from err
+        if not isinstance(verdicts, dict):
+            raise ReviewError(f"{self.path} is not a typlore review file: `reviews` must map claim ids to "
+                              "verdicts; fix it or delete the file and review again")
         bad = [k for k, v in verdicts.items() if not isinstance(v, dict) or v.get("verdict") not in VERDICTS]
         if bad:
             raise ReviewError(f"{self.path}: entries without a valid verdict: {', '.join(bad[:5])}")

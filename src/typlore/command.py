@@ -15,12 +15,20 @@ from typlore.findings import CheckError
 
 class Parser(argparse.ArgumentParser):
     """argparse's parser, except that a usage mistake prints the usage and a FAIL line and
-    exits 1 (argparse exits 2). Subcommand parsers made from it are Parsers too."""
+    exits 1 (argparse exits 2), and --help ends with PASS. Subcommand parsers made from it
+    are Parsers too."""
 
     def error(self, message: str):
         self.print_usage(sys.stdout)
         print(f"FAIL: {message}")
         sys.exit(1)
+
+    def exit(self, status: int = 0, message: str | None = None):
+        """--help ends here once the help is printed: like every run, it ends with PASS."""
+        if message:
+            print(message, end="")
+        print("PASS" if status == 0 else "FAIL")
+        sys.exit(0 if status == 0 else 1)
 
 
 def guarded(work: Callable[[], int], expected: tuple[type[Exception], ...] = (CheckError,),

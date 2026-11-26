@@ -144,6 +144,11 @@ class Verdicts(unittest.TestCase):
         with self.assertRaisesRegex(ReviewError, "valid verdict"):
             Ledger(self.wiki, self.items)
 
+    def test_a_review_file_whose_reviews_are_not_an_object_is_an_error(self):
+        (self.wiki / "reviews.json").write_text('{"version": 1, "reviews": []}')
+        with self.assertRaisesRegex(ReviewError, "must map claim ids to verdicts"):
+            Ledger(self.wiki, self.items)
+
     def test_render_marks_the_cited_lines_and_shows_lines_around_them(self):
         text = render(self.items[0], Sources(FakeGit()), around=1)
         self.assertIn("Claim: One.", text)

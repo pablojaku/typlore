@@ -204,6 +204,9 @@ def load_config(wiki: Path, repo_override: str | None = None) -> Config:
     for key in ("name", "repo"):
         if key not in data:
             raise CheckError(f"typlore.toml needs `{key}`")
+    for key in ("name", "repo", "entry", "typst_root"):
+        if key in data and not isinstance(data[key], str):
+            raise CheckError(f'typlore.toml: `{key}` must be a quoted string, like {key} = "..."')
     repo = Path(repo_override) if repo_override else wiki / data["repo"]
     return Config(
         name=data["name"],

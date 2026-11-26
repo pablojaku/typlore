@@ -125,6 +125,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("candidates/other.typ is a page with slug 'deep'; name the file deep.typ", result.stdout)
 
+    def test_a_draft_that_is_not_utf8_ends_with_fail_not_a_traceback(self):
+        (self.wiki / "candidates" / "broken.typ").write_bytes(b"\xff\xfe not text")
+        result = script("candidates.sh", str(self.wiki))
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("UnicodeDecodeError", result.stdout)
+        self.assertEqual(result.stdout.splitlines()[-1], "FAIL")
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_the_wiki_check_notes_drafts_that_are_not_in_it(self):
         result = script("check.sh", str(self.wiki))
         self.assertEqual(result.returncode, 0, result.stdout)

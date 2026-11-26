@@ -42,6 +42,12 @@ class ParserTests(unittest.TestCase):
         self.assertIn("usage: demo wiki show", out)
         self.assertTrue(out.rstrip().splitlines()[-1].startswith("FAIL: "), out)
 
+    def test_help_prints_the_help_and_ends_with_pass_and_exit_0(self):
+        code, out = parse(self.parser, "--help")
+        self.assertEqual(code, 0)
+        self.assertIn("usage: demo", out)
+        self.assertEqual(out.rstrip().splitlines()[-1], "PASS")
+
     def test_good_arguments_parse(self):
         self.assertEqual(self.parser.parse_args(["w", "show", "a", "b"]).ids, ["a", "b"])
 

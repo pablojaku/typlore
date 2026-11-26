@@ -149,6 +149,14 @@ class CheckCommand(unittest.TestCase):
         self.assertIn("not valid TOML", out)
         self.assertEqual(out.rstrip().splitlines()[-1], "FAIL")
 
+    def test_a_config_value_of_the_wrong_type_names_the_key_and_ends_with_fail(self):
+        wiki = Path(self.wiki(intro=self.grounded()))
+        (wiki / "typlore.toml").write_text('name = "demo"\nrepo = 3\n')
+        code, out = run(str(wiki))
+        self.assertEqual(code, 1)
+        self.assertIn('`repo` must be a quoted string, like repo = "..."', out)
+        self.assertEqual(out.rstrip().splitlines()[-1], "FAIL")
+
     def test_out_naming_a_file_ends_with_fail(self):
         target = self.project / "a-file"
         target.write_text("x")
