@@ -142,7 +142,8 @@ and the dependencies `uv.lock` pins, into `.venv` beside `scripts/`.
 ## Tests
 
 ```sh
-cd tests && uv run python -m unittest
+uv run pytest                          # the whole suite, in parallel (about 4x faster)
+cd tests && uv run python -m unittest  # the same tests, one at a time
 shellcheck scripts/*.sh
 ```
 
