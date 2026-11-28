@@ -1,3 +1,4 @@
+// typlore. Copyright 2026 Pablo Jakubowicz. SPDX-License-Identifier: Apache-2.0
 // typlore search: finds pages and panels by the words typed into the header's search box.
 // The index is search-index.js, written by scripts/build.sh; it loads on first use, as a
 // script, so search also works when the site is opened from disk. No dependencies.

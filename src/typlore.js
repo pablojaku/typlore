@@ -1,3 +1,4 @@
+// typlore. Copyright 2026 Pablo Jakubowicz. SPDX-License-Identifier: Apache-2.0
 // typlore in the browser: the citation on/off toggle, hover previews of cited lines,
 // diagram nodes that show their code on a click, and diagram walkthroughs (each step
 // lights its part of the diagram; Play steps through on its own).

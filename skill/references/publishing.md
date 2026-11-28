@@ -38,8 +38,9 @@ repo_url = "https://github.com/<owner>/<repository>"   # citation clicks open Gi
 1. Put typlore at `wiki/typlore`. As a submodule, pinned to one commit:
    `git submodule add <typlore repository URL> wiki/typlore`. Without a
    typlore repository on GitHub, copy typlore's `src/` and `scripts/` folders
-   and its `pyproject.toml`, `uv.lock` and `.python-version` into
-   `wiki/typlore/` and commit them. The scripts run typlore through
+   and its `pyproject.toml`, `uv.lock`, `.python-version` and `LICENSE` into
+   `wiki/typlore/` and commit them. typlore is Apache-2.0, which asks that
+   every copy keeps the `LICENSE` file. The scripts run typlore through
    [uv](https://docs.astral.sh/uv/), which must be installed.
 2. Create the wiki in `wiki/` (SKILL.md, sections Init and Build) with the
    `typlore.toml` above. Build it locally: `wiki/typlore/scripts/build.sh wiki`.

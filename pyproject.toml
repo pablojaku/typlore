@@ -3,6 +3,7 @@ name = "typlore"
 version = "0.1.0"
 description = "Check and build layered project wikis written in Typst, with every citation verified at a pinned commit."
 authors = [{ name = "Pablo Jakubowicz" }]
+license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = []
 

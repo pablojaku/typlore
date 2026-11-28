@@ -71,7 +71,7 @@ class WikiBesideItsPackage(unittest.TestCase):
         for folder in ("src", "scripts"):       # typlore itself, where a submodule would put it
             shutil.copytree(ROOT / folder, wiki / "typlore" / folder,
                             ignore=shutil.ignore_patterns("__pycache__"))
-        for name in ("pyproject.toml", "uv.lock", ".python-version"):
+        for name in ("pyproject.toml", "uv.lock", ".python-version", "LICENSE"):
             shutil.copy(ROOT / name, wiki / "typlore" / name)
         (wiki / "typlore.toml").write_text('name = "my-package"\nrepo = ".."\ntypst_root = "."\n')
         (wiki / "wiki.typ").write_text(

@@ -147,6 +147,13 @@ cd tests && uv run python -m unittest  # the same tests, one at a time
 shellcheck scripts/*.sh
 ```
 
+## License
+
+[Apache-2.0](LICENSE). It covers typlore itself, including the `typlore.css`, `typlore.js`
+and `typlore-search.js` that every build copies into a site, each with its licence line on
+top. The pages you write, and the wiki built from them, are yours. A copy of typlore inside
+your repository (rather than a submodule) keeps the `LICENSE` file beside it.
+
 ## Credits
 
 - Explainer page style adapted from [archify](https://github.com/tt-a1i/archify) (Apache-2.0).

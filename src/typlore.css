@@ -1,3 +1,4 @@
+/* typlore. Copyright 2026 Pablo Jakubowicz. SPDX-License-Identifier: Apache-2.0 */
 /* typlore components: answer first, panels as cards, layer badges.
    Every rule is scoped to a tl- class, and colors are --tl-* tokens, so a host page
    (a Typst bundle, or shiroa) keeps its own styles. Sizes are in em, so they follow

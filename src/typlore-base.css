@@ -1,3 +1,4 @@
+/* typlore. Copyright 2026 Pablo Jakubowicz. SPDX-License-Identifier: Apache-2.0 */
 /* typlore page-wide rules, for wikis built as a Typst bundle (typlore owns the whole
    page). Hosts with their own page style, such as shiroa, skip this file. */
 * { box-sizing: border-box; }

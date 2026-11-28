@@ -1,6 +1,7 @@
 ---
 name: typlore
 description: Build and maintain a layered wiki that presents a project kept in a git repository, not only its code: what it is for, what goes in and what comes out, examples of it in use, and how its code works. Pages serve four audiences (L0 what, L1 concepts, L2 architecture, L3 code), are written as answer-first explainers, cite lines of files at a pinned commit, and build into a static site with Typst. Use when asked to create, update, check or query a project wiki, to explain a project to readers at different levels, or to document how its parts work together.
+license: Apache-2.0
 ---
 
 # typlore
