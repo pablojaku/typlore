@@ -138,7 +138,8 @@ def _text(node: Node) -> str:
 
 
 def walk(node: Node):
-    """Every element under `node`, in page order (not inside styles, scripts or drawings)."""
+    """Every element under `node`, in page order. A style, script or drawing is listed, but
+    nothing inside it is."""
     for child in node.children:
         if isinstance(child, Node):
             yield child

@@ -19,11 +19,14 @@ run_typlore() {
     exit 1
   fi
   # PYTHONDONTWRITEBYTECODE=1 is python -B: no __pycache__ lands in a wiki.
-  # UV_PROJECT_ENVIRONMENT is unset so typlore runs in its own .venv and never syncs itself
-  # into an environment the caller pointed uv at for another project.
+  # The caller's uv settings for other projects must not choose typlore's environment:
+  # UV_PROJECT_ENVIRONMENT would sync typlore into another project's virtualenv, UV_PYTHON
+  # would pick another interpreter, UV_WORKING_DIR would move a relative WIKI_DIR, and
+  # UV_NO_SYNC would run a .venv that no longer matches uv.lock. How uv downloads (its
+  # cache, index and offline settings) stays the caller's choice.
   # --locked: run exactly what uv.lock pins. --no-dev: a wiki needs no test tools.
   # --quiet: uv's own progress and warnings stay out of typlore's output.
-  unset UV_PROJECT_ENVIRONMENT
+  unset UV_PROJECT_ENVIRONMENT UV_PYTHON UV_WORKING_DIR UV_NO_SYNC
   PYTHONDONTWRITEBYTECODE=1 uv run --project "$root" --locked --no-dev --quiet "$@" || status=$?
   if [ "$status" -gt 1 ]; then
     echo "FAIL: $1 did not finish (uv exit $status); see the message above"

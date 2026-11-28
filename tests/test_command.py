@@ -44,6 +44,12 @@ class ParserTests(unittest.TestCase):
     def test_good_arguments_parse(self):
         self.assertEqual(self.parser.parse_args(["w", "show", "a", "b"]).ids, ["a", "b"])
 
+    def test_any_other_stop_ends_with_a_fail_line_that_says_why(self):
+        code, out = captured(self.parser.exit, 2, "demo: something broke\n")
+        self.assertEqual((code, out.splitlines()[-1]), (1, "FAIL: demo: something broke"))
+        code, out = captured(self.parser.exit, 3)
+        self.assertEqual((code, out.splitlines()[-1]), (1, "FAIL: the command line stopped (argparse status 3)"))
+
 
 class GuardedTests(unittest.TestCase):
     def run_guarded(self, work, **kw) -> tuple[int, list[str]]:
@@ -68,11 +74,23 @@ class GuardedTests(unittest.TestCase):
                                       after_fail="; nothing written")
         self.assertEqual((code, said), (1, ["  'id'", "FAIL; nothing written"]))
 
+    def test_ctrl_c_still_ends_with_fail(self):
+        code, said = self.run_guarded(mock.Mock(side_effect=KeyboardInterrupt), after_fail="; nothing written")
+        self.assertEqual((code, said), (1, ["  stopped by Ctrl-C", "FAIL; nothing written"]))
+
+
+class _CtrlC(io.StringIO):
+    def readline(self, *args):
+        raise KeyboardInterrupt
+
 
 class AskTests(unittest.TestCase):
     """ask() talks to /dev/tty only; open() is mocked to stand in for the terminal."""
 
+    CTRL_C = "\x03"    # a real terminal turns it into SIGINT, which Python raises as KeyboardInterrupt
+
     def ask_with(self, typed: str | None, default: bool) -> tuple[object, str]:
+        """`typed`: what the person types; None for no terminal, CTRL_C for Ctrl-C."""
         shown = io.StringIO()
         shown.close = lambda: None              # keep what was shown readable after the with block
 
@@ -80,7 +98,9 @@ class AskTests(unittest.TestCase):
             self.assertEqual(path, "/dev/tty")  # never stdin
             if typed is None:
                 raise OSError("no terminal")
-            return shown if mode == "w" else io.StringIO(typed)
+            if mode == "w":
+                return shown
+            return _CtrlC() if typed == self.CTRL_C else io.StringIO(typed)
 
         with mock.patch("builtins.open", fake_open):
             return ask("Proceed?", default=default), shown.getvalue()
@@ -99,6 +119,9 @@ class AskTests(unittest.TestCase):
 
     def test_no_terminal_gives_none(self):
         self.assertIsNone(self.ask_with(None, default=True)[0])
+
+    def test_ctrl_c_says_no_and_ends_the_question_s_line(self):
+        self.assertEqual(self.ask_with(self.CTRL_C, default=True), (False, "Proceed? [Y/n] \n"))
 
 
 class CandidatesEndsOnFail(unittest.TestCase):

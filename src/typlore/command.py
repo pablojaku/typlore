@@ -26,11 +26,14 @@ class Parser(argparse.ArgumentParser):
         sys.exit(1)
 
     def exit(self, status: int = 0, message: str | None = None):
-        """--help ends here once the help is printed: like every run, it ends with PASS."""
+        """--help ends here once the help is printed: like every run, it ends with PASS. Any
+        other stop ends like a usage mistake, with a FAIL line that says why."""
+        if status != 0:
+            self.error((message or "").strip() or f"the command line stopped (argparse status {status})")
         if message:
             print(message, end="")
-        print("PASS" if status == 0 else "FAIL")
-        sys.exit(0 if status == 0 else 1)
+        print("PASS")
+        sys.exit(0)
 
 
 def guarded(work: Callable[[], int], expected: tuple[type[Exception], ...] = (CheckError,),
@@ -38,8 +41,8 @@ def guarded(work: Callable[[], int], expected: tuple[type[Exception], ...] = (Ch
     """Run `work` and return its exit code. If it raises, print why, then FAIL, and return 1.
 
     An `expected` error's message says what to fix, so it is printed as is; any other
-    error is printed as "unexpected error: <type>: <message>". `after_fail` follows the
-    word FAIL ("; nothing written").
+    error is printed as "unexpected error: <type>: <message>", and Ctrl-C as "stopped by
+    Ctrl-C". `after_fail` follows the word FAIL ("; nothing written").
     """
     try:
         return work()
@@ -47,6 +50,8 @@ def guarded(work: Callable[[], int], expected: tuple[type[Exception], ...] = (Ch
         say(f"  {err}")
     except Exception as err:  # still end on FAIL, whatever went wrong
         say(f"  unexpected error: {type(err).__name__}: {err}")
+    except KeyboardInterrupt:
+        say("  stopped by Ctrl-C")
     say(f"FAIL{after_fail}")
     return 1
 
@@ -56,14 +61,18 @@ def ask(question: str, default: bool) -> bool | None:
     terminal, so only a person can answer (rule 10, ADR 0014).
 
     Prints "<question> [Y/n] " (or "[y/N] " when the default is no). Enter alone takes the
-    default, y or yes says yes, anything else and the end of input (Ctrl-D) say no.
+    default, y or yes says yes, anything else, the end of input (Ctrl-D) and Ctrl-C say no.
     Returns None when there is no terminal to ask on.
     """
     try:
         with open("/dev/tty", "w") as out, open("/dev/tty") as answers:  # a tty can't be opened "r+"
             out.write(f"{question} [{'Y/n' if default else 'y/N'}] ")
             out.flush()
-            line = answers.readline()
+            try:
+                line = answers.readline()
+            except KeyboardInterrupt:
+                out.write("\n")     # the terminal shows ^C after the question: what follows gets its own line
+                return False
     except OSError:
         return None
     if not line:            # the end of input, with no answer

@@ -5,10 +5,13 @@ import contextlib
 import io
 import os
 import pty
+import select
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from typing import Any, Callable
@@ -128,32 +131,50 @@ def script(name: str, *args: str) -> subprocess.CompletedProcess:
                           capture_output=True, text=True, stdin=subprocess.DEVNULL, start_new_session=True)
 
 
-def at_terminal(name: str, *args: str, answer: str, prompt: bytes = b"? [") -> tuple[int, str]:
+def at_terminal(name: str, *args: str, answer: str, prompt: bytes = b"? [",
+                timeout: float = 120) -> tuple[int, str]:
     """Run scripts/<name> with a terminal, as a person would, and answer its question.
 
-    The child gets its own session with a pty as its terminal. `answer` is typed once
-    `prompt` appears ("Proceed? [Y/n]", "... into pages/? [y/N]"). Returns the exit code
-    and everything the terminal showed."""
+    `answer` is typed exactly as given once `prompt` appears ("Proceed? [Y/n]", "... into
+    pages/? [y/N]"): "y\\n" is y then Enter, "\\x03" is Ctrl-C. Returns the exit code and
+    everything the terminal showed. See in_terminal for `timeout`."""
+    return in_terminal(["bash", str(ROOT / "scripts" / name), *args], answer=answer, prompt=prompt, timeout=timeout)
+
+
+def in_terminal(argv: list[str], *, answer: str, prompt: bytes, timeout: float) -> tuple[int, str]:
+    """Run `argv` in its own session with a pty as its terminal, and type `answer` once
+    `prompt` appears. If it has not finished after `timeout` seconds (it never asked, or
+    waits for more), its whole process group is killed and the test fails with what the
+    terminal showed, instead of hanging."""
     pid, fd = pty.fork()
     if pid == 0:
         try:
-            os.execvp("bash", ["bash", str(ROOT / "scripts" / name), *args])
+            os.execvp(argv[0], argv)
         finally:
             os._exit(127)
     out, asked = b"", False
-    while True:
-        try:
-            chunk = os.read(fd, 1024)
-        except OSError:  # the child closed the terminal
-            break
-        if not chunk:
-            break
-        out += chunk
-        if not asked and prompt in out:
-            os.write(fd, answer.encode() + b"\n")
-            asked = True
-    _, status = os.waitpid(pid, 0)
-    os.close(fd)
+    deadline = time.monotonic() + timeout
+    try:
+        while True:
+            ready, _, _ = select.select([fd], [], [], max(0.0, deadline - time.monotonic()))
+            if not ready:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(pid, signal.SIGKILL)  # the child leads its session: bash, uv and python go together
+                raise AssertionError(f"{' '.join(argv)} did not finish within {timeout:g}s; the terminal "
+                                     "showed:\n" + out.decode(errors="replace"))
+            try:
+                chunk = os.read(fd, 1024)
+            except OSError:  # the child closed the terminal
+                break
+            if not chunk:
+                break
+            out += chunk
+            if not asked and prompt in out:
+                os.write(fd, answer.encode())
+                asked = True
+    finally:
+        _, status = os.waitpid(pid, 0)
+        os.close(fd)
     return os.waitstatus_to_exitcode(status), out.decode().replace("\r", "")
 
 

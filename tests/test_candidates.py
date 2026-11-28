@@ -63,7 +63,7 @@ class Gate(unittest.TestCase):
         self.assertFalse((self.wiki / "pages" / "deep.typ").exists())
 
     def test_the_owner_promotes_drafts_into_pages_and_the_wiki_checks(self):
-        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", answer="y")
+        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", answer="y\n")
         self.assertEqual(code, 0, out)
         self.assertIn("The first claim, rewritten.", (self.wiki / "pages" / "intro.typ").read_text())
         self.assertTrue((self.wiki / "pages" / "deep.typ").is_file())
@@ -73,14 +73,14 @@ class Gate(unittest.TestCase):
         self.assertEqual(script("check.sh", str(self.wiki)).returncode, 0)
 
     def test_the_owner_can_say_no_and_nothing_changes(self):
-        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", "deep", answer="n")
+        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", "deep", answer="n\n")
         self.assertEqual(code, 1)
         self.assertIn("FAIL: not promoted; nothing changed", out)
         self.assertEqual((self.wiki / "wiki.typ").read_text(), self.entry)
         self.assertFalse((self.wiki / "pages" / "deep.typ").exists())
 
     def test_the_owner_drops_a_rejected_draft(self):
-        code, out = at_terminal("candidates.sh", str(self.wiki), "drop", "deep", answer="y")
+        code, out = at_terminal("candidates.sh", str(self.wiki), "drop", "deep", answer="y\n")
         self.assertEqual(code, 0, out)
         self.assertFalse((self.wiki / "candidates" / "deep.typ").exists())
         self.assertIn("drop | 1 drafts\n- deep", (self.wiki / "log.md").read_text())
