@@ -18,3 +18,18 @@
 - site-and-pdf (new)
 - python-package (new)
 - typst-library (new)
+
+## [2026-11-28] update | typlore at 89a9f96
+- Pages: check-run, claim-review, diagrams-as-data, owner-promotes, pinned-citations, site-and-pdf, using-typlore, what-is-typlore moved from 0952428 to 89a9f96, as drafts in candidates/. README.md changed only on line 34, so every other cited range is unchanged. In what-is-typlore, the "Not run yet" callout now links the published wiki.
+- Check: PASS (11 pages, 248 citations, 0 warnings), drafts check and strict check of a scratch copy with the drafts promoted
+- Review: 210 cited claims: 210 supported, 0 partial, 0 unsupported, 0 pending; the 2 changed claims by claude reviewer F (fresh subagent)
+
+## [2026-11-28] promote | 8 drafts
+- check-run (changed)
+- claim-review (changed)
+- diagrams-as-data (changed)
+- owner-promotes (changed)
+- pinned-citations (changed)
+- site-and-pdf (changed)
+- using-typlore (changed)
+- what-is-typlore (changed)

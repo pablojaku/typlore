@@ -4,7 +4,7 @@
   slug: "pinned-citations",
   title: "What does a pinned citation prove, and what does it not?",
   layer: "L1",
-  commit: "09524284edf652b9a6223dbae0570701751d901a",
+  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
   summary: "A citation names lines of a file at one full commit: the check proves they exist, the review judges them.",
   up: <what-is-typlore>,
   down: (<check-run>, <claim-review>),

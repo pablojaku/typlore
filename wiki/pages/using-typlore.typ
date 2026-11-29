@@ -4,7 +4,7 @@
   slug: "using-typlore",
   title: "How does a project get its own typlore wiki?",
   layer: "L0",
-  commit: "09524284edf652b9a6223dbae0570701751d901a",
+  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
   summary: "Add typlore to the repository, give the agent the skill, approve its drafts, then build.",
   down: (<owner-promotes>,),
 )[

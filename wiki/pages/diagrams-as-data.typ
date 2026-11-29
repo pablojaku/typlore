@@ -16,7 +16,7 @@
   slug: "diagrams-as-data",
   title: "What does it mean to write a diagram as data?",
   layer: "L1",
-  commit: "09524284edf652b9a6223dbae0570701751d901a",
+  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
   summary: "A page lists a diagram's boxes, kinds and connections; typlore's kit draws it, colours it and reads it aloud.",
   up: <what-is-typlore>,
   down: (<typst-library>,),

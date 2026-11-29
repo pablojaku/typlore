@@ -4,11 +4,11 @@
   slug: "what-is-typlore",
   title: "What is typlore, and what does it give a project?",
   layer: "L0",
-  commit: "09524284edf652b9a6223dbae0570701751d901a",
+  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
   summary: "An agent skill and page template that turn a project's repository into a layered wiki with checked sources.",
   down: (<four-layers>, <pinned-citations>, <owner-promotes>),
 )[
-  #answer(scope: [typlore at commit `0952428`, as its README and skill describe it])[
+  #answer(scope: [typlore at commit `89a9f96`, as its README and skill describe it])[
     typlore is an agent skill and a Typst template for project wikis.#src("README.md", lines: 3) An agent skill is a set of written instructions that an AI coding agent follows. Typst is a language for writing documents, like a programming language for pages.
 
     - A typlore wiki presents the whole project, not only its code: what it is for, what goes in and what comes out, examples, and how the code works.#src("README.md", lines: (3, 5))
@@ -73,8 +73,8 @@
 
     The sidebar, search, the PDF and a guide for publishing on GitHub Pages are done too.#src("README.md", lines: (32, 34))
 
-    #callout(kind: "planned", title: [Not run yet])[
-      The workflow that publishes a wiki on GitHub Pages has not run on GitHub yet.#src("README.md", lines: 34)
+    #callout(kind: "note", title: [This wiki is published that way])[
+      typlore's own wiki is published on GitHub Pages, at #link("https://pablojaku.github.io/typlore/")[`pablojaku.github.io/typlore`].#src("README.md", lines: 34)
     ]
   ]
 ]

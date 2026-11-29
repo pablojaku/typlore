@@ -181,23 +181,23 @@
       "claim": "The claim review is done. It records whether each cited passage supports its sentence.",
       "source": "README.md:31-31@0952428"
     },
-    "94bad6564a": {
+    "e2f80a28ed": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer A (fresh subagent)",
+      "by": "claude reviewer F (fresh subagent)",
       "date": "2026-11-28",
       "page": "what-is-typlore",
       "claim": "The sidebar, search, the PDF and a guide for publishing on GitHub Pages are done too.",
-      "source": "README.md:32-34@0952428"
+      "source": "README.md:32-34@89a9f96"
     },
-    "66899097c0": {
+    "62e425a726": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer A (fresh subagent)",
+      "by": "claude reviewer F (fresh subagent)",
       "date": "2026-11-28",
       "page": "what-is-typlore",
-      "claim": "The workflow that publishes a wiki on GitHub Pages has not run on GitHub yet.",
-      "source": "README.md:34-34@0952428"
+      "claim": "typlore’s own wiki is published on GitHub Pages, at `pablojaku.github.io/typlore`.",
+      "source": "README.md:34-34@89a9f96"
     },
     "9a06490b52": {
       "verdict": "supported",

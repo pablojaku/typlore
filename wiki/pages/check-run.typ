@@ -25,12 +25,12 @@
   slug: "check-run",
   title: "What happens when typlore checks a wiki?",
   layer: "L2",
-  commit: "09524284edf652b9a6223dbae0570701751d901a",
+  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
   summary: "One run builds the wiki, checks every citation and page, and ends with PASS or FAIL.",
   up: <pinned-citations>,
   down: (<python-package>,),
 )[
-  #answer(scope: [`scripts/check.sh`, `scripts/build.sh` and the drafts check, at commit `0952428`])[
+  #answer(scope: [`scripts/check.sh`, `scripts/build.sh` and the drafts check, at commit `89a9f96`])[
     One run builds the whole wiki, checks it, prints every finding, and ends with PASS or FAIL.#src("src/typlore/run.py", lines: (36, 41))
 
     - The host's own steps build the site and the PDF, then read each page's metadata.#src("src/typlore/hosts.py", lines: (79, 83))

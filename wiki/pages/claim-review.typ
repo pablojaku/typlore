@@ -4,12 +4,12 @@
   slug: "claim-review",
   title: "How does the claim review judge whether cited lines support a sentence?",
   layer: "L2",
-  commit: "09524284edf652b9a6223dbae0570701751d901a",
+  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
   summary: "Each sentence is paired with its cited lines, judged by a reviewer, and the verdict expires when either changes.",
   up: <pinned-citations>,
   down: (<python-package>,),
 )[
-  #answer(scope: [`scripts/review.sh` and the check's last step, at commit `0952428`])[
+  #answer(scope: [`scripts/review.sh` and the check's last step, at commit `89a9f96`])[
     The review pairs every cited sentence with the lines it cites, a reviewer judges each pair, and the verdicts are kept in `reviews.json`.#src("src/typlore/review.py", lines: (4, 7))
 
     - The check proves a citation exists. Whether the lines support the sentence is a judgment, so it is reviewed, not computed.#src("README.md", lines: (107, 108))
