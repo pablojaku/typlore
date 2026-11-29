@@ -165,7 +165,7 @@ and checks the ids.
 ## Page template
 
 ```typst
-#import "../../../src/typlore.typ": *
+#import "../typlore/src/typlore.typ": *   // from wiki/pages/, with typlore at wiki/typlore
 
 #wiki-page(
   slug: "packet-to-van",

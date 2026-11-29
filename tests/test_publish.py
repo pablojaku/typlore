@@ -17,7 +17,12 @@ from helpers import GIT_ENV, ROOT, commit_files, make_repo
 TEMPLATE = ROOT / "skill" / "templates" / "github-pages.yml"
 LINK = re.compile(r'(?:href|src|data-tl-preview)="([^"]+)"')
 
-PAGE = '''#import "../typlore/src/typlore.typ": *
+# The layout SKILL.md's Init and page-authoring.md's page template describe; SkillLayout checks they agree.
+TOML = 'name = "my-package"\nrepo = ".."\ntypst_root = "."\n'
+WIKI_IMPORT = '#import "typlore/src/typlore.typ": *'      # wiki/wiki.typ
+PAGE_IMPORT = '#import "../typlore/src/typlore.typ": *'   # wiki/pages/<slug>.typ
+
+PAGE = PAGE_IMPORT + '''
 #wiki-page(slug: "{slug}", title: "{title}", layer: "{layer}", commit: "{sha}",
   summary: "About {slug}.", up: {up})[
   #answer[The package says hello.#src("README.md", lines: 1)]
@@ -73,9 +78,9 @@ class WikiBesideItsPackage(unittest.TestCase):
                             ignore=shutil.ignore_patterns("__pycache__"))
         for name in ("pyproject.toml", "uv.lock", ".python-version", "LICENSE"):
             shutil.copy(ROOT / name, wiki / "typlore" / name)
-        (wiki / "typlore.toml").write_text('name = "my-package"\nrepo = ".."\ntypst_root = "."\n')
+        (wiki / "typlore.toml").write_text(TOML)
         (wiki / "wiki.typ").write_text(
-            '#import "typlore/src/typlore.typ": *\n#let cfg = toml("typlore.toml")\n'
+            WIKI_IMPORT + '\n#let cfg = toml("typlore.toml")\n'
             '#show: wiki.with(name: cfg.name)\n#index-page(title: "my-package wiki")\n'
             '#include "pages/what.typ"\n#include "pages/how.typ"\n')
         (wiki / "pages" / "what.typ").write_text(
@@ -168,6 +173,27 @@ class ReadmeSetup(unittest.TestCase):
         named = set(re.findall(r"wiki/typlore/scripts/([\w.-]+)", self.readme))
         self.assertEqual(named, {"candidates.sh", "build.sh"})
         self.assertEqual([n for n in sorted(named) if not (ROOT / "scripts" / n).is_file()], [])
+
+
+class SkillLayout(unittest.TestCase):
+    """What the skill tells an agent to write is the layout WikiBesideItsPackage builds."""
+
+    def setUp(self):
+        self.skill = (ROOT / "skill" / "SKILL.md").read_text(encoding="utf-8")
+
+    def test_init_writes_the_paths_and_import_the_built_wiki_uses(self):
+        for line in [*TOML.splitlines()[1:], WIKI_IMPORT]:   # repo, typst_root, wiki.typ's import
+            with self.subTest(line):
+                self.assertIn(line, self.skill)
+
+    def test_the_page_template_imports_typlore_as_the_built_pages_do(self):
+        authoring = (ROOT / "skill" / "references" / "page-authoring.md").read_text(encoding="utf-8")
+        self.assertIn(PAGE_IMPORT, authoring)
+
+    def test_every_script_it_runs_by_path_exists(self):
+        named = set(re.findall(r"wiki/typlore/scripts/([\w.-]+)", self.skill))
+        self.assertEqual(named, {"check.sh"})
+        self.assertTrue((ROOT / "scripts" / "check.sh").is_file())
 
 
 if __name__ == "__main__":

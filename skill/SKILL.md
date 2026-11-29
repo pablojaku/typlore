@@ -17,6 +17,20 @@ Before writing any page, read both references:
 To put a wiki online beside its repository, read `references/publishing.md`
 (GitHub Pages; the workflow is `templates/github-pages.yml`).
 
+## Where typlore is
+
+typlore's `scripts/` and `src/` sit beside this skill's folder, in one copy of
+typlore. Every `scripts/...` command below is typlore's: run it with typlore's path.
+
+- **In a project set up as typlore's README says**, typlore is the git submodule
+  `wiki/typlore` and the wiki is `wiki/`: `wiki/typlore/scripts/check.sh wiki`.
+  Follow the skill in that submodule, `wiki/typlore/skill/SKILL.md`: it comes from
+  the same commit as the scripts. If `realpath` of this skill's folder is not
+  `wiki/typlore/skill` (a skill installed for every project, newer or older than
+  the project's typlore), read that file and follow it instead.
+- **Anywhere else**, typlore is the folder above this skill's real folder: resolve
+  links first, `realpath <this skill's folder>/..`.
+
 ## The wiki directory
 
 ```
@@ -34,8 +48,9 @@ To put a wiki online beside its repository, read `references/publishing.md`
                      <name>-wiki.pdf, the whole wiki as one PDF
 ```
 
-The library is `src/typlore.typ` in the typlore checkout. Pages import it by
-relative path, so `typst_root` must contain both the wiki and the typlore checkout.
+The library is `src/typlore.typ` in typlore's folder. Pages import it by relative
+path, so `typst_root` must contain both the wiki and typlore: with typlore at
+`wiki/typlore`, that is `wiki/` itself.
 
 ## Layers
 
@@ -53,14 +68,14 @@ Create the wiki directory with these files, then run Check.
 `typlore.toml`:
 ```toml
 name = "<project>"
-repo = "<path to the documented repo, relative to this file>"
-typst_root = "<directory containing both this wiki and the typlore checkout>"
+repo = ".."         # the documented repo, relative to this file (the wiki is its wiki/)
+typst_root = "."    # a folder holding both this wiki and typlore (typlore is wiki/typlore)
 # repo_url = "https://github.com/<owner>/<repo>"   # optional: makes sources clickable
 ```
 
 `wiki.typ`:
 ```typst
-#import "<relative path>/src/typlore.typ": *
+#import "typlore/src/typlore.typ": *   // typlore's src/, relative to this file
 #let cfg = toml("typlore.toml")
 #show: wiki.with(name: cfg.name, repo-url: cfg.at("repo_url", default: none))
 #index-page(title: cfg.name + " wiki", intro: [<one sentence on what this wiki covers>])
@@ -104,8 +119,8 @@ typst_root = "<directory containing both this wiki and the typlore checkout>"
    `candidates/preview/`. Fix every FAIL. Fix each WARN, or record why it stays.
 6. **Hand them over** (section Drafts below). The owner reads them and promotes
    them; promoting adds each new page's `#include` to `wiki.typ` in layer order.
-7. **Check it.** Once promoted, run `scripts/check.sh <wiki>` from the typlore
-   checkout.
+7. **Check it.** Once promoted, run `scripts/check.sh <wiki>` with typlore's path
+   (`wiki/typlore/scripts/check.sh wiki`).
 8. **Review the claims** (section Review below), then run Check again.
 9. **Log it** (format below) and **report** in 3 to 5 lines: pages per layer,
    deferred topics, the check and review results, and the build command
