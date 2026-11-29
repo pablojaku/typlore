@@ -31,20 +31,44 @@ citation numbers and source lists as the site.
 > Also done: the claim review, which records whether each cited range supports its sentence.
 > P2 done: a sidebar, previous/next links and search in typlore's own build, a PDF of the
 > whole wiki beside the site, and a guide and workflow for publishing a wiki on GitHub Pages
-> beside its repository, at `/<repository>/`. The workflow
-> has not run on GitHub yet: typlore has no GitHub repository.
+> beside its repository, at `/<repository>/`. The Pages workflow has not run on GitHub yet.
 
-## Try it
+## Use it in your project
 
-Give an agent `skill/SKILL.md` in the project you want a wiki for. Its Init step sets up
-the wiki folder (`typlore.toml`, `wiki.typ`, `pages/`), and every page cites that
-project's own files at a pinned commit. Then:
+You need git, [uv](https://docs.astral.sh/uv/) and
+[Typst 0.15.1](https://github.com/typst/typst/releases/tag/v0.15.1), exactly that version
+(bundle export is experimental). The wiki lives in your repository, in `wiki/`, with
+typlore beside its pages as a git submodule.
 
-```sh
-scripts/check.sh path/to/wiki        # read-only: build, verify every citation, flag stale pages
-scripts/build.sh path/to/wiki -y     # the same check, then the site and its PDF in path/to/wiki/dist
-python3 -m http.server 25520 --bind 127.0.0.1 --directory path/to/wiki/dist
-```
+1. Add typlore, pinned to one commit:
+   ```sh
+   git submodule add https://github.com/pablojaku/typlore wiki/typlore
+   ```
+2. Give your agent the skill. Link it as a project skill, so the skill always matches
+   the scripts in `wiki/typlore`:
+   ```sh
+   mkdir -p .claude/skills .agents/skills
+   ln -s ../../wiki/typlore/skill .claude/skills/typlore   # Claude Code
+   ln -s ../../wiki/typlore/skill .agents/skills/typlore   # Codex, Gemini CLI
+   ```
+   For any other agent, point it at `wiki/typlore/skill/SKILL.md`.
+3. Ask the agent for a wiki of the project in `wiki/`. It shows you a plan of pages and
+   waits for your approval, then writes each page as a draft in `wiki/candidates/`.
+4. Read the drafts, then promote the ones you accept. Promoting asks at your terminal:
+   ```sh
+   wiki/typlore/scripts/candidates.sh wiki list      # new or changed drafts, with titles
+   wiki/typlore/scripts/candidates.sh wiki promote   # move them all into wiki/pages/
+   ```
+5. Build it and open it. The site works from disk, without a server:
+   ```sh
+   wiki/typlore/scripts/build.sh wiki -y   # check every citation, then write wiki/dist and its PDF
+   open wiki/dist/index.html               # xdg-open on Linux
+   ```
+
+Anyone who clones your repository runs `git submodule update --init` to get typlore.
+To publish the wiki at `https://<owner>.github.io/<repository>/`, follow
+[`skill/references/publishing.md`](skill/references/publishing.md): one workflow file
+and one setting on GitHub.
 
 ## Audience layers
 

@@ -133,5 +133,42 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertEqual(doc["jobs"]["deploy"]["needs"], "build")
 
 
+class ReadmeSetup(unittest.TestCase):
+    """The README's "Use it in your project" steps, checked against typlore as it is."""
+
+    def setUp(self):
+        self.readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+    def lines(self, start: str) -> list[str]:
+        """The README lines that start with `start`, without their indent."""
+        return [s.strip() for s in self.readme.splitlines() if s.strip().startswith(start)]
+
+    def line(self, start: str) -> str:
+        """The one README line that starts with `start`."""
+        found = self.lines(start)
+        self.assertEqual(len(found), 1, f"README lines starting with {start!r}: {found}")
+        return found[0]
+
+    def test_its_submodule_command_is_the_one_the_publishing_guide_gives(self):
+        guide = (ROOT / "skill" / "references" / "publishing.md").read_text(encoding="utf-8")
+        self.assertIn(f"`{self.line('git submodule add ')}`", guide)
+
+    def test_its_skill_links_reach_the_skill_in_the_submodule(self):
+        repo = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        shutil.copytree(ROOT / "skill", repo / "wiki" / "typlore" / "skill")
+        script = "\n".join(["set -e", self.line("mkdir -p "), *self.lines("ln -s ")])
+        subprocess.run(script, shell=True, cwd=repo, check=True)
+        skill = (ROOT / "skill" / "SKILL.md").read_text(encoding="utf-8")
+        for folder in (".claude", ".agents"):   # Claude Code; Codex and Gemini CLI
+            with self.subTest(folder):
+                self.assertEqual((repo / folder / "skills" / "typlore" / "SKILL.md").read_text(encoding="utf-8"),
+                                 skill)
+
+    def test_every_script_it_runs_exists(self):
+        named = set(re.findall(r"wiki/typlore/scripts/([\w.-]+)", self.readme))
+        self.assertEqual(named, {"candidates.sh", "build.sh"})
+        self.assertEqual([n for n in sorted(named) if not (ROOT / "scripts" / n).is_file()], [])
+
+
 if __name__ == "__main__":
     unittest.main()
