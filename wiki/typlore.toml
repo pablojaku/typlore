@@ -1,0 +1,4 @@
+name = "typlore"
+repo = ".."         # the documented repo: typlore itself, the folder above this wiki
+typst_root = ".."   # holds both this wiki and typlore's src/ (typlore is the repo, not a submodule)
+repo_url = "https://github.com/pablojaku/typlore"   # citation clicks open GitHub at the pinned commit

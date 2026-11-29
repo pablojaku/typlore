@@ -1,0 +1,1886 @@
+{
+  "version": 1,
+  "reviews": {
+    "69ec64a225": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "typlore is an agent skill and a Typst template for project wikis.",
+      "source": "README.md:3-3@0952428"
+    },
+    "a62a2f9a0e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "A typlore wiki presents the whole project, not only its code: what it is for, what goes in and what comes out, examples, and how the code works.",
+      "source": "README.md:3-5@0952428"
+    },
+    "e4fc32d5db": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "It explains the project at four depths, from “what is this?” to code reference.",
+      "source": "README.md:5-6@0952428"
+    },
+    "6a3aba4da0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "Each page gives the answer first, takes one question per panel, and pins its sources to a commit.",
+      "source": "README.md:6-8@0952428"
+    },
+    "0d87dee2da": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The wiki builds into a website, and every build also writes the whole wiki as one PDF.",
+      "source": "README.md:8-8@0952428, README.md:24-24@0952428"
+    },
+    "ead95453e7": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The agent writes and maintains the wiki. The person chooses the scope, reads, and asks questions.",
+      "source": "skill/SKILL.md:9-10@0952428"
+    },
+    "647aa5a521": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The agent never changes the project it documents: that repository is read-only.",
+      "source": "skill/SKILL.md:10-11@0952428"
+    },
+    "c51c899bd8": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "Nothing the agent writes reaches the wiki unread. It writes drafts, and only the owner, at a terminal, moves them into the wiki.",
+      "source": "README.md:20-22@0952428"
+    },
+    "de20cf3184": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The project’s git repository, read at one frozen commit.",
+      "source": "skill/SKILL.md:90-91@0952428"
+    },
+    "4122bfe22f": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "An AI coding agent that has been given the skill.",
+      "source": "README.md:47-48@0952428"
+    },
+    "fd2ba93edb": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The owner’s approval: first of the plan of pages, then of each draft.",
+      "source": "README.md:55-57@0952428"
+    },
+    "b0a26a3475": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "One source file per page, kept in the wiki’s `pages` folder.",
+      "source": "skill/SKILL.md:40-40@0952428"
+    },
+    "fc227e4ae1": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "A website that opens from disk, without a server.",
+      "source": "README.md:62-62@0952428"
+    },
+    "4a5b20cacd": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The whole wiki as one PDF, with the same citation numbers and source lists as the site.",
+      "source": "README.md:24-27@0952428"
+    },
+    "7f05da4ed0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "A check that ends with PASS or FAIL.",
+      "source": "README.md:84-84@0952428"
+    },
+    "19b2fa7f94": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "`wiki/typlore/scripts/build.sh wiki -y # check every citation, then write wiki/dist and its PDF`",
+      "source": "README.md:64-64@0952428"
+    },
+    "f0d6c1bf2f": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "`typlore build: {wiki} Plan: 1. Check the wiki: it builds, every citation exists at its pinned commit, no page is stale. Read-only for the documented repo. 2. Write the site to {out} (replaces the previous build there). What changes: only {out} If a step fails: nothing is written; the output names the failing check. [1/2] Check the wiki [2/2] Write the site ok: open {out}/index.html PASS`",
+      "source": "src/typlore/build.py:16-22@0952428, src/typlore/build.py:42-51@0952428"
+    },
+    "113b393e80": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The build writes the site only when every check passes. If a check fails, the old site stays as it was.",
+      "source": "src/typlore/build.py:42-45@0952428"
+    },
+    "89d2f9aab5": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The skill, the page template and the checker are done, and so are the interactive diagrams.",
+      "source": "README.md:29-30@0952428"
+    },
+    "1037530b31": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The claim review is done. It records whether each cited passage supports its sentence.",
+      "source": "README.md:31-31@0952428"
+    },
+    "94bad6564a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The sidebar, search, the PDF and a guide for publishing on GitHub Pages are done too.",
+      "source": "README.md:32-34@0952428"
+    },
+    "66899097c0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "The workflow that publishes a wiki on GitHub Pages has not run on GitHub yet.",
+      "source": "README.md:34-34@0952428"
+    },
+    "9a06490b52": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "The wiki lives in the project’s own repository, in a `wiki` folder, with a copy of typlore beside its pages.",
+      "source": "README.md:40-41@0952428"
+    },
+    "8276ccd234": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "An AI coding agent writes the pages, following typlore’s skill.",
+      "source": "README.md:47-48@0952428, README.md:55-56@0952428"
+    },
+    "6043945688": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "The owner approves the plan of pages, then reads each draft before it joins the wiki.",
+      "source": "README.md:55-57@0952428"
+    },
+    "1c4391c20a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "One build checks every source and writes the website and its PDF.",
+      "source": "README.md:64-64@0952428"
+    },
+    "c2b6faf5b2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "Add typlore to the project’s repository, pinned to one commit.",
+      "source": "README.md:43-43@0952428"
+    },
+    "1c615f8522": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "Give the agent the skill. Link it from typlore’s copy, so the skill always matches typlore’s scripts.",
+      "source": "README.md:47-48@0952428"
+    },
+    "a489da7f86": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "Ask the agent for a wiki. It shows a plan of pages and waits for approval, then writes each page as a draft.",
+      "source": "README.md:55-56@0952428"
+    },
+    "fae37a5e61": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "Read the drafts, then promote the ones you accept. Promoting asks at your terminal.",
+      "source": "README.md:57-57@0952428"
+    },
+    "a66b7a4c3f": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "Build the wiki and open it. The site works from disk, without a server.",
+      "source": "README.md:62-62@0952428"
+    },
+    "55d143ff53": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "`wiki/typlore/scripts/candidates.sh wiki list # new or changed drafts, with titles wiki/typlore/scripts/candidates.sh wiki promote # move them all into wiki/pages/`",
+      "source": "README.md:59-60@0952428"
+    },
+    "98dc5aeebc": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "`{slug} ({layer}): {title}. new page Promote these {n} drafts into pages/? [y/N] y promoted into pages/: {slugs} next: scripts/check.sh {wiki}, then review the new claims (scripts/review.sh {wiki} pending) PASS`",
+      "source": "src/typlore/candidates.py:65-67@0952428, src/typlore/candidates.py:197-197@0952428, src/typlore/command.py:69-69@0952428, src/typlore/candidates.py:213-215@0952428"
+    },
+    "1ee6d35549": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "The question’s default is no. Pressing Enter alone leaves every draft where it was.",
+      "source": "src/typlore/candidates.py:137-140@0952428, src/typlore/command.py:78-81@0952428, src/typlore/candidates.py:197-199@0952428"
+    },
+    "d29967f30d": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "git, uv and Typst 0.15.1. Typst must be exactly that version, because its website export is still experimental.",
+      "source": "README.md:38-40@0952428"
+    },
+    "cbe4786027": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "Anyone who clones the project’s repository fetches typlore with one git command.",
+      "source": "README.md:68-68@0952428"
+    },
+    "d94900ae10": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "It is published as the repository’s project site on GitHub Pages, at `https://<owner>.github.io/<repository>/`.",
+      "source": "skill/references/publishing.md:3-4@0952428"
+    },
+    "e5e0393d76": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "Every push to `main` rebuilds it. A pull request runs the same check and build, and publishes nothing.",
+      "source": "skill/references/publishing.md:4-6@0952428"
+    },
+    "a65650f17f": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "Setting it up takes one workflow file and one setting on GitHub.",
+      "source": "README.md:69-71@0952428"
+    },
+    "322a738818": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "using-typlore",
+      "claim": "A Pages site is public. With GitHub Free, the repository must be public too.",
+      "source": "skill/references/publishing.md:77-78@0952428"
+    },
+    "57c8e37432": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "Each layer serves one kind of reader, so each reader can stop at the depth they need.",
+      "source": "skill/references/page-authoring.md:5-13@0952428"
+    },
+    "4e648e0056": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "The page template accepts only the layers L0, L1, L2 and L3. Any other layer stops the build.",
+      "source": "src/typlore.typ:13-18@0952428, src/typlore.typ:42-43@0952428"
+    },
+    "d019ad7c98": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "The sidebar and the front page group the pages by layer.",
+      "source": "src/typlore.typ:106-111@0952428, src/typlore.typ:443-448@0952428"
+    },
+    "6f4b96d600": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "A page links back to a shallower page and on to deeper ones.",
+      "source": "skill/references/page-authoring.md:12-13@0952428"
+    },
+    "915d1c8831": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "Layer | Reader | Belongs\nL0 What | Anyone, including non-engineers | What it does, who it is for, what goes in and comes out, a real example\nL1 Concepts | An engineer new to the domain | One idea: what it is, the problem it solves, where it shows up\nL2 Architecture | A contributor | Components, data flow, decisions and their reasons, trade-offs\nL3 Code | A maintainer | Packages, entry points, types, settings, with line-level citations",
+      "source": "skill/references/page-authoring.md:5-10@0952428"
+    },
+    "5f3768eb60": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "An L0 page leaves out settings, unexplained acronyms and commands, except inside an example.",
+      "source": "skill/references/page-authoring.md:7-7@0952428"
+    },
+    "79b4bf22b3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "A page points deeper readers to the next layer with `down:`, and points back with `up:`.",
+      "source": "skill/references/page-authoring.md:12-13@0952428"
+    },
+    "affdbc36e8": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "The template turns them into “Step back” and “Go deeper” links at the end of the page.",
+      "source": "src/typlore.typ:249-256@0952428, src/typlore.typ:302-304@0952428"
+    },
+    "8e1ec76020": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "The check warns when a page below L0 has no `up:` link.",
+      "source": "src/typlore/check.py:91-92@0952428"
+    },
+    "8530d21d6a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "The title is the reader’s question, as they would ask it.",
+      "source": "skill/references/page-authoring.md:33-34@0952428"
+    },
+    "4ff8c63e6c": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "The answer comes first: the direct conclusion, up to four reasons, and the scope in which it holds.",
+      "source": "skill/references/page-authoring.md:35-37@0952428"
+    },
+    "cc044760fa": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "four-layers",
+      "claim": "Two to five panels follow, each answering one follow-up question.",
+      "source": "skill/references/page-authoring.md:38-39@0952428"
+    },
+    "7c44770339": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "A pinned citation names lines of a committed file at one full commit, and the check proves those lines exist there.",
+      "source": "skill/references/evidence.md:5-7@0952428, skill/references/evidence.md:14-16@0952428"
+    },
+    "7bf5927a9b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "A commit never changes, so a checked page stays checked until its sources change. Then the check marks it stale.",
+      "source": "skill/references/evidence.md:9-10@0952428"
+    },
+    "1d36191430": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "A branch or tag name can move, so the template accepts only a full 40-character commit SHA.",
+      "source": "skill/references/evidence.md:14-16@0952428, src/typlore.typ:355-356@0952428"
+    },
+    "c6fd47dc70": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "That the lines exist does not prove they support the sentence. A separate review judges that, one claim at a time.",
+      "source": "skill/references/evidence.md:7-8@0952428"
+    },
+    "9f653b2f01": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "The cited commit exists in the repository.",
+      "source": "src/typlore/check.py:25-26@0952428"
+    },
+    "fb4d098145": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "The cited file exists at that commit.",
+      "source": "src/typlore/check.py:28-31@0952428"
+    },
+    "3af81c08af": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "The cited lines do not run past the end of the file.",
+      "source": "src/typlore/check.py:32-35@0952428"
+    },
+    "a4507afd58": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer E (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "A missing commit, a missing file and lines past the end each fail the check.",
+      "source": "src/typlore/check.py:25-35@0952428"
+    },
+    "603ed04a51": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer E (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "A page whose files changed after its commit only warns: it is stale, and its claims need a new look.",
+      "source": "src/typlore/check.py:72-77@0952428"
+    },
+    "4b836d6a5e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "A page that cites a file with uncommitted changes warns too, because pages can only cite committed bytes.",
+      "source": "src/typlore/check.py:86-90@0952428"
+    },
+    "772f9ee59a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "Claim | Cite\nWhat the code or a script does | The lines that do it\nA number, version, limit or price | The line that states it, copied exactly\nA name: service, flag, file, setting | Where it is defined\nA decision and its reason | The decision record or comment\nBuilt or planned | The status line, roadmap or code that shows it",
+      "source": "skill/references/evidence.md:31-37@0952428"
+    },
+    "9b629f74f3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "When the code and a README disagree, the page writes what the code does, cites both, and flags the gap in a warning.",
+      "source": "skill/references/evidence.md:66-69@0952428"
+    },
+    "a35818d18d": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "Each citation is a numbered marker. Hovering it previews the cited lines, and a click opens the file at its pinned commit.",
+      "source": "src/typlore.typ:199-201@0952428, README.md:17-18@0952428"
+    },
+    "23f6c28fcb": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "A reader can switch all citations off.",
+      "source": "README.md:17-17@0952428"
+    },
+    "2667e27da2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "The claim review does, and records one of three verdicts for each claim.",
+      "source": "skill/SKILL.md:188-189@0952428, skill/SKILL.md:204-208@0952428"
+    },
+    "8b35b46f6a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "Verdict | When\nsupported | The cited lines show that the claim is true.\npartial | The claim is true, but the cited lines show only part of it.\nunsupported | The cited lines don’t show it, or the claim is wrong.",
+      "source": "skill/SKILL.md:204-208@0952428"
+    },
+    "5f1f5d5bd0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer A (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "pinned-citations",
+      "claim": "Editing the sentence or the cited code sends that claim back to review. The page How does the claim review judge whether cited lines support a sentence? shows how.",
+      "source": "skill/SKILL.md:189-191@0952428"
+    },
+    "74e469a9a7": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "A page describes a diagram as a list of boxes and connections, and typlore’s diagram kit draws it.",
+      "source": "skill/references/page-authoring.md:92-95@0952428"
+    },
+    "0bd3b98ed7": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "Every box has a kind, and its colour comes from the kind, so colour always means the same thing.",
+      "source": "skill/references/page-authoring.md:97-100@0952428"
+    },
+    "7e35477a4b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "The kit checks the data: a connection to a box that does not exist stops the build.",
+      "source": "src/typlore-diagram.typ:109-111@0952428"
+    },
+    "91593a9fa0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "The same data gives the drawing, a text version for screen readers, and the printed copy in the PDF.",
+      "source": "README.md:16-17@0952428, skill/references/page-authoring.md:78-80@0952428"
+    },
+    "839491c058": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "The kit adds a legend with one entry for each kind the diagram uses.",
+      "source": "src/typlore-diagram.typ:254-261@0952428"
+    },
+    "b571b38c20": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "Each box has an id, a place on a grid, a label and a kind. Each connection names two ids, with an optional label.",
+      "source": "src/typlore-diagram.typ:7-13@0952428, skill/references/page-authoring.md:104-104@0952428"
+    },
+    "97941093b3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "`#let d = flow( nodes: ( agent: (pos: (0, 0), label: [Agent], kind: \"actor\"), ghr: (pos: (1, 0), label: [ghr], kind: \"component\"),), edges: ((\"agent\", \"ghr\", [call]),),)`",
+      "source": "src/typlore-diagram.typ:7-13@0952428"
+    },
+    "ae55279286": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "Kind | Meaning in the legend\n`actor` | Agent or person\n`component` | Component\n`store` | Stored state\n`external` | External system\n`decision` | Decision\n`stop` | Stop or error\n`note` | Note",
+      "source": "src/typlore-diagram.typ:35-43@0952428"
+    },
+    "a5f7cd2387": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "A box’s kind must never be picked for its colour.",
+      "source": "skill/references/page-authoring.md:100-100@0952428"
+    },
+    "223c2c6489": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "A walkthrough lists numbered steps, and each step lights the box or route it explains. With two or more steps it gets a Play button.",
+      "source": "skill/references/page-authoring.md:107-112@0952428, skill/references/page-authoring.md:158-158@0952428"
+    },
+    "53cd4faf12": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "A comparison draws the same diagram once per case, each with its own path lit.",
+      "source": "skill/references/page-authoring.md:113-115@0952428"
+    },
+    "06a6bfbc91": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "A box can carry the code behind it, which opens when the reader selects the box.",
+      "source": "skill/references/page-authoring.md:122-124@0952428"
+    },
+    "819167e56e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "diagrams-as-data",
+      "claim": "A screen reader gets each box with its kind, and each connection, as text.",
+      "source": "skill/references/page-authoring.md:129-132@0952428"
+    },
+    "f876c4d9a1": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "So that nothing an agent writes reaches the wiki unread: the agent drafts pages, and only the owner, at a terminal, promotes them.",
+      "source": "README.md:20-22@0952428"
+    },
+    "26cf7241b8": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "A draft is a whole page file in `candidates/`, a new page or the next version of an existing one.",
+      "source": "src/typlore/candidates.py:4-5@0952428"
+    },
+    "a090e2f8ee": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "Until it is promoted, nothing the wiki builds or publishes contains it.",
+      "source": "src/typlore/candidates.py:6-7@0952428"
+    },
+    "9fb4a6f61e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "The question that promotes is asked at the terminal, which an agent’s shell does not have.",
+      "source": "src/typlore/candidates.py:17-18@0952428"
+    },
+    "c1feb7d6f4": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "Step \"Agent\": The agent writes pages only into `candidates/`.",
+      "source": "skill/SKILL.md:147-147@0952428"
+    },
+    "cc6efb96e0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "Step \"Drafts\": Each draft is named after its page’s slug, so it moves into `pages/` unchanged.",
+      "source": "src/typlore/candidates.py:4-6@0952428"
+    },
+    "8a5fff633b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "Step \"Check and preview\": The check builds the wiki with every draft in it, runs every check, and writes a preview site. It must pass before the agent hands the drafts over.",
+      "source": "src/typlore/candidates.py:12-13@0952428, skill/SKILL.md:151-151@0952428"
+    },
+    "f6692f52a0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "Step \"Wiki pages\": Promoting copies each draft into `pages/` and adds each new page to the wiki’s entry file in layer order.",
+      "source": "src/typlore/candidates.py:203-208@0952428, skill/SKILL.md:120-121@0952428"
+    },
+    "e368911ed7": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "Step \"Dropped\": Dropping deletes drafts the owner rejected.",
+      "source": "src/typlore/candidates.py:15-15@0952428"
+    },
+    "a0a1e55d67": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "The question is asked on the terminal device itself, never on standard input, and an agent’s shell has no terminal.",
+      "source": "src/typlore/command.py:59-61@0952428"
+    },
+    "a33d03946c": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "Without a terminal, promoting ends with FAIL and says to ask the owner.",
+      "source": "src/typlore/candidates.py:141-143@0952428, src/typlore/candidates.py:244-244@0952428, src/typlore/command.py:49-55@0952428"
+    },
+    "0596d7c5b2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "The default answer is no, so a stray Enter promotes nothing.",
+      "source": "src/typlore/candidates.py:137-140@0952428"
+    },
+    "da12337cc2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "The skill forbids the agent to run promote or drop, to write into `pages/`, or to move a draft by hand.",
+      "source": "skill/SKILL.md:156-159@0952428"
+    },
+    "e8c3887eb6": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "`list` shows each new or changed draft with its title.",
+      "source": "skill/SKILL.md:153-153@0952428"
+    },
+    "2e79aec4cd": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "`diff` shows a draft against the page it replaces.",
+      "source": "skill/SKILL.md:154-154@0952428"
+    },
+    "b5ca793fb0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "owner-promotes",
+      "claim": "The preview site shows the whole wiki with the drafts in it.",
+      "source": "skill/SKILL.md:155-155@0952428"
+    },
+    "93c5eb1e58": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "One run builds the whole wiki, checks it, prints every finding, and ends with PASS or FAIL.",
+      "source": "src/typlore/run.py:36-41@0952428"
+    },
+    "20ec2af6b7": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "The host’s own steps build the site and the PDF, then read each page’s metadata.",
+      "source": "src/typlore/hosts.py:79-83@0952428"
+    },
+    "c444cf38de": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Four shared steps follow on every host: citations, stale pages, diagram collisions and the claim review.",
+      "source": "src/typlore/run.py:25-31@0952428"
+    },
+    "3f7b9e31b1": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Only on a pass does the run’s finish step write anything, such as the site.",
+      "source": "src/typlore/run.py:60-65@0952428"
+    },
+    "a57a204a57": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Diagram box: Bundle host",
+      "source": "src/typlore/hosts.py:103-122@0952428"
+    },
+    "be39763523": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Diagram box: Shared steps",
+      "source": "src/typlore/run.py:80-94@0952428"
+    },
+    "75f3a12a87": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Step \"Wiki pages\": The run prints its plan first, and says it is read-only for the documented repo.",
+      "source": "src/typlore/run.py:45-48@0952428"
+    },
+    "695e951ff3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Step \"Bundle host\": Typst compiles the site and the PDF side by side, then the host reads the pages, citations and examples from the build’s metadata.",
+      "source": "src/typlore/hosts.py:106-110@0952428, src/typlore/hosts.py:133-141@0952428"
+    },
+    "ffcac2c43a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Step \"Documented repo\": The repository is read only through git, with settings that keep git from writing a lock, a daemon or a download into it.",
+      "source": "src/typlore/git.py:29-43@0952428"
+    },
+    "cf24078a04": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Step \"Shared steps\": The citations are verified, stale pages and uncommitted sources flagged, diagrams checked for collisions, and the claim review reported.",
+      "source": "src/typlore/run.py:80-94@0952428"
+    },
+    "0bb9b267b0": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Step \"FAIL\": A failure ends the run with FAIL. With `--strict`, so does a warning.",
+      "source": "src/typlore/findings.py:39-41@0952428"
+    },
+    "08318196d9": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Step \"Finish step\": On a pass, the finish step runs before the PASS line.",
+      "source": "src/typlore/run.py:63-65@0952428"
+    },
+    "39877f448b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Finding | Result\nA page link or up/down link does not resolve | FAIL\nA cited file or line range does not exist at its commit | FAIL\nA page or citation is not pinned to a full commit SHA | FAIL\nA page’s sources changed since its commit | WARN\nNo L0 page shows the project in use with an example | WARN\nA diagram label or box collides with another | WARN\nA reviewed claim was judged unsupported | FAIL\nA claim is partly supported, or not reviewed | WARN",
+      "source": "README.md:88-102@0952428"
+    },
+    "a5feba2626": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "The run prints failures first, then warnings, each sorted by page.",
+      "source": "src/typlore/findings.py:26-26@0952428, src/typlore/findings.py:36-38@0952428"
+    },
+    "bc117498ca": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "The build prints its plan, asks at the terminal unless given `-y`, and runs the same check with a finish step that writes the site.",
+      "source": "src/typlore/build.py:33-43@0952428, src/typlore/run.py:105-106@0952428"
+    },
+    "1ecafa1a0b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "The finish step adds the cited files and the search index, then installs the site.",
+      "source": "src/typlore/hosts.py:144-152@0952428"
+    },
+    "5f18e31be6": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "The drafts check runs the same check on a copy of the entry file that includes every draft.",
+      "source": "src/typlore/candidates.py:178-185@0952428"
+    },
+    "91ccb1d79e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "check-run",
+      "claim": "Every typlore command ends with one PASS or FAIL line and exits 0 or 1, even after a usage mistake or Ctrl-C.",
+      "source": "src/typlore/command.py:1-3@0952428, src/typlore/command.py:53-55@0952428"
+    },
+    "802088f9bf": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "The review pairs every cited sentence with the lines it cites, a reviewer judges each pair, and the verdicts are kept in `reviews.json`.",
+      "source": "src/typlore/review.py:4-7@0952428"
+    },
+    "97564ffb44": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "The check proves a citation exists. Whether the lines support the sentence is a judgment, so it is reviewed, not computed.",
+      "source": "README.md:107-108@0952428"
+    },
+    "9bd76097ba": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "A verdict belongs to one claim and its cited lines, so it expires when either changes.",
+      "source": "src/typlore/review.py:6-7@0952428"
+    },
+    "1656d65f7a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "The check reads the verdicts: an unsupported claim fails, and a partial or unreviewed one warns.",
+      "source": "src/typlore/verdicts.py:66-80@0952428"
+    },
+    "162d5f3c56": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "Message 1 \"pending\": The reviewer asks for every claim that has no verdict yet.",
+      "source": "src/typlore/review.py:12-12@0952428, src/typlore/review.py:51-51@0952428"
+    },
+    "3ad53a3e5b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "Message 2 \"claims and lines\": Each claim comes with its cited lines, marked with `>`, and two lines around them.",
+      "source": "skill/SKILL.md:197-199@0952428"
+    },
+    "193d9b3555": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "Message 3 \"apply verdicts\": The reviewer sends a file of verdicts. A partial or unsupported verdict needs a note that says what is missing.",
+      "source": "skill/SKILL.md:229-230@0952428"
+    },
+    "79dda7d65a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "Message 4 \"write\": Recording a verdict changes only `reviews.json`.",
+      "source": "src/typlore/review.py:17-18@0952428"
+    },
+    "690427e3cf": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "Message 5 \"read\": The check matches the recorded verdicts to the wiki’s current claims. A wiki without the file is reported as not reviewed, not failed.",
+      "source": "src/typlore/verdicts.py:113-122@0952428"
+    },
+    "09f9d2aea3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "A claim is the text between a citation marker and the marker before it, in the same paragraph, list item, table cell or caption.",
+      "source": "src/typlore/claims.py:7-8@0952428"
+    },
+    "62f05b66f2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "Markers that follow one another with no text between them form one claim, judged against all their cited ranges together.",
+      "source": "src/typlore/claims.py:8-10@0952428"
+    },
+    "227cc6ce74": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "A diagram box with code behind it claims that the code does what the box names.",
+      "source": "src/typlore/claims.py:10-11@0952428"
+    },
+    "53d529ed3d": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "Each claim gets an id from its text, the block around it and every cited line.",
+      "source": "src/typlore/review_items.py:58-65@0952428"
+    },
+    "29a417e0e3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "The id changes when the claim, its block or a cited line changes. It stays the same when a page only moves to a new commit or the lines only move.",
+      "source": "src/typlore/review_items.py:59-61@0952428"
+    },
+    "dbfca8a84e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "When verdicts are recorded, the file keeps only the verdicts of current claims.",
+      "source": "src/typlore/verdicts.py:105-109@0952428"
+    },
+    "d89bb1749f": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "A page’s author should not be its only reviewer: the skill asks for a subagent or a fresh session that only reads.",
+      "source": "skill/SKILL.md:193-195@0952428"
+    },
+    "c3db01190e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer B (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "claim-review",
+      "claim": "When in doubt, the reviewer chooses partial and says what is missing, and never guesses supported.",
+      "source": "skill/SKILL.md:227-228@0952428"
+    },
+    "bb4339bd4e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Typst compiles the same pages twice, once as the website and once as a PDF, and a finish step completes the site.",
+      "source": "src/typlore-print.typ:3-4@0952428, src/typlore/hosts.py:144-146@0952428"
+    },
+    "f43d54a6b2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Every part of the template that writes HTML has a print twin, because a PDF cannot show HTML.",
+      "source": "src/typlore-print.typ:4-6@0952428"
+    },
+    "31dae10542": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "The search index and the source previews are scripts, not data files, so they load when the site is opened from disk.",
+      "source": "src/typlore/search.py:4-6@0952428, src/typlore/sources.py:6-8@0952428"
+    },
+    "1cff0c83b3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Diagram box: Site compile",
+      "source": "src/typlore/typst.py:44-49@0952428"
+    },
+    "6c85a0bdd2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Diagram box: PDF compile",
+      "source": "src/typlore/typst.py:51-57@0952428"
+    },
+    "5e6b0407c1": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Diagram box: Finish step",
+      "source": "src/typlore/hosts.py:144-153@0952428"
+    },
+    "54db31e300": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Step \"Wiki pages\": The build compiles the wiki twice from the same pages.",
+      "source": "src/typlore-print.typ:3-3@0952428"
+    },
+    "f77ecaa984": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Step \"Site compile\": Typst’s bundle export writes every page, and learns the PDF’s file name so each sidebar can link it.",
+      "source": "src/typlore/typst.py:44-47@0952428"
+    },
+    "1b29fddfeb": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Step \"PDF compile\": The same entry file compiles to one PDF with the input `typlore-target=pdf`. The two compiles run side by side.",
+      "source": "src/typlore/typst.py:51-54@0952428, src/typlore/hosts.py:106-110@0952428"
+    },
+    "f46634d094": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Step \"Finish step\": For every cited file, the finish step writes a source page and a preview script, read from git at the pinned commit.",
+      "source": "src/typlore/sources.py:3-11@0952428"
+    },
+    "10f384a33b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Step \"Installed site\": The new site replaces only an empty folder or an earlier typlore build, and is swapped in by renaming.",
+      "source": "src/typlore/hosts.py:160-164@0952428"
+    },
+    "870c9ffac8": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "A title page and contents replace the index page, and each wiki page starts on a new sheet.",
+      "source": "src/typlore-print.typ:9-10@0952428"
+    },
+    "4710b9dec3": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "A walkthrough is drawn once with its steps listed under it, and each comparison case is drawn with its own part lit.",
+      "source": "src/typlore-print.typ:10-11@0952428"
+    },
+    "1c0d7cf622": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "A citation links to the page’s source list, or straight to the code host when the wiki sets `repo-url`.",
+      "source": "src/typlore-print.typ:11-12@0952428"
+    },
+    "1e095ce941": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "Static hosts such as GitHub Pages drop files and folders whose names start with a dot, and always `.github`.",
+      "source": "src/typlore/sources.py:92-94@0952428"
+    },
+    "6d6bda38c5": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "So a path part that starts with a dot gets a `_` in front, both where the files are written and in the citation links.",
+      "source": "src/typlore/sources.py:91-95@0952428, src/typlore.typ:179-182@0952428"
+    },
+    "ae45925cac": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "The README says the wiki builds with Typst’s bundle export or with shiroa.",
+      "source": "README.md:8-9@0952428"
+    },
+    "0e5c9e5b12": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "The code at this commit has one host, bundle mode.",
+      "source": "src/typlore/hosts.py:3-6@0952428"
+    },
+    "18070c430b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "site-and-pdf",
+      "claim": "The publishing guide also covers only wikis built in bundle mode.",
+      "source": "skill/references/publishing.md:8-8@0952428"
+    },
+    "3e8c29bd68": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The package `typlore` gives four commands, and each ends with one PASS or FAIL line.",
+      "source": "pyproject.toml:10-14@0952428, src/typlore/command.py:1-3@0952428"
+    },
+    "af0e1560b9": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "It needs Python 3.11 or newer and has no runtime dependencies.",
+      "source": "pyproject.toml:7-8@0952428"
+    },
+    "18cc82b0d1": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The scripts in `scripts/` run the commands through `uv run`, in typlore’s own environment.",
+      "source": "scripts/_uv.sh:29-30@0952428"
+    },
+    "bac0950c1c": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "On an older Python, importing the package prints a FAIL line and exits, instead of a traceback.",
+      "source": "src/typlore/__init__.py:9-11@0952428"
+    },
+    "095ba64545": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`typlore.run`",
+      "source": "pyproject.toml:11-11@0952428"
+    },
+    "d44bd552ad": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Checks a wiki, and with `--out` also builds it.",
+      "source": "src/typlore/run.py:2-2@0952428"
+    },
+    "409d5f2ddc": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`typlore.build`",
+      "source": "pyproject.toml:12-12@0952428"
+    },
+    "da46fc3110": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Builds a wiki into `dist`, but only if every check passes.",
+      "source": "src/typlore/build.py:1-1@0952428"
+    },
+    "06e792629b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`typlore.review`",
+      "source": "pyproject.toml:13-13@0952428"
+    },
+    "3910300afc": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Reviews whether each cited claim is supported by the lines it cites.",
+      "source": "src/typlore/review.py:2-2@0952428"
+    },
+    "e6fc3e0ed2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`typlore.candidates`",
+      "source": "pyproject.toml:14-14@0952428"
+    },
+    "c0920a41ef": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The review gate: the agent drafts pages, the owner promotes them.",
+      "source": "src/typlore/candidates.py:2-2@0952428"
+    },
+    "d13126b86c": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The host seam: what builds a wiki’s site and hands its contents to the check.",
+      "source": "src/typlore/hosts.py:1-1@0952428"
+    },
+    "00bf451e98": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The check’s rules: each takes a wiki’s metadata and returns findings.",
+      "source": "src/typlore/check.py:1-1@0952428"
+    },
+    "ff6c837a98": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The findings, worst first, then PASS or FAIL.",
+      "source": "src/typlore/findings.py:1-1@0952428"
+    },
+    "539003e3f1": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Reads the documented repository through git, without ever writing to it.",
+      "source": "src/typlore/git.py:1-1@0952428"
+    },
+    "005bc44bd8": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Compiles the wiki bundle and queries the metadata its pages carry.",
+      "source": "src/typlore/typst.py:1-2@0952428"
+    },
+    "e44da9106d": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Reads the wiki’s `typlore.toml`.",
+      "source": "src/typlore/config.py:1-1@0952428"
+    },
+    "2d9ed8b9f7": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The wiki’s citations, read once from their metadata.",
+      "source": "src/typlore/cites.py:1-1@0952428"
+    },
+    "e51be71523": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Finds what each citation on a built page claims.",
+      "source": "src/typlore/claims.py:1-1@0952428"
+    },
+    "17722d1178": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The claims the review judges, each with its cited lines.",
+      "source": "src/typlore/review_items.py:1-1@0952428"
+    },
+    "b637f6dd27": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The recorded verdicts for the wiki’s current claims.",
+      "source": "src/typlore/verdicts.py:1-1@0952428"
+    },
+    "b98d546000": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Shows a claim beside the lines it cites.",
+      "source": "src/typlore/present.py:1-1@0952428"
+    },
+    "50f1b8046c": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Writes the cited files into the built site.",
+      "source": "src/typlore/sources.py:1-1@0952428"
+    },
+    "2fd7717404": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Writes the site’s search index.",
+      "source": "src/typlore/search.py:1-1@0952428"
+    },
+    "59a9b37991": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Finds labels and boxes that collide in a page’s diagrams.",
+      "source": "src/typlore/layout.py:1-1@0952428"
+    },
+    "6584b483a2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`run_typlore` in `scripts/_uv.sh` calls `uv run` with `--project`, `--locked`, `--no-dev` and `--quiet`.",
+      "source": "scripts/_uv.sh:30-30@0952428"
+    },
+    "2ec24f6ae9": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "It first unsets `UV_PROJECT_ENVIRONMENT`, `UV_PYTHON`, `UV_WORKING_DIR` and `UV_NO_SYNC`, so the caller’s settings for other projects cannot pick typlore’s environment.",
+      "source": "scripts/_uv.sh:22-29@0952428"
+    },
+    "13aec93162": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Without uv, or when uv cannot run the command, the script still ends with a FAIL line and exit 1.",
+      "source": "scripts/_uv.sh:17-19@0952428, scripts/_uv.sh:31-34@0952428"
+    },
+    "637f4da773": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "A usage mistake prints the usage and a FAIL line, and exits 1 where argparse would exit 2.",
+      "source": "src/typlore/command.py:19-26@0952428"
+    },
+    "b1af32082d": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`--help` prints the help and ends with PASS.",
+      "source": "src/typlore/command.py:28-36@0952428"
+    },
+    "32d0e40be7": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`guarded` runs the work; if it raises, it prints why, then FAIL, and returns 1.",
+      "source": "src/typlore/command.py:39-41@0952428"
+    },
+    "277f4ddbdc": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`name` and `repo` are required, and every value must be a quoted string.",
+      "source": "src/typlore/config.py:38-43@0952428"
+    },
+    "fdc141092a": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "The entry file defaults to `wiki.typ`, and the Typst root to the wiki’s own folder.",
+      "source": "src/typlore/config.py:48-49@0952428"
+    },
+    "5f953d1ab8": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer D (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "`src/typlore.typ` is the page template: each page becomes one HTML explainer with citations pinned to a commit, and carries metadata the checker reads.",
+      "source": "src/typlore.typ:1-6@0952428, src/typlore.typ:274-274@0952428"
+    },
+    "48c866a711": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "Every page is one `wiki-page` call, which writes one HTML document.",
+      "source": "src/typlore.typ:274-283@0952428"
+    },
+    "10b0312584": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "It imports the diagram kit, the print twin, sequence diagrams and timelines.",
+      "source": "src/typlore.typ:8-11@0952428"
+    },
+    "4bf9d416af": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "The wiki’s stylesheet and scripts ship inside the bundle as assets.",
+      "source": "src/typlore.typ:65-69@0952428"
+    },
+    "48e3bc5962": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "The show rule for the entry file: page links render as titles, and the assets ship with the bundle.",
+      "source": "src/typlore.typ:54-58@0952428"
+    },
+    "1f3e2e8305": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "One page with metadata the checker reads.",
+      "source": "src/typlore.typ:274-274@0952428"
+    },
+    "00d534306b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "The direct answer, read first, with up to four reasons.",
+      "source": "src/typlore.typ:312-312@0952428"
+    },
+    "ce26d00544": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "One question and the material that answers it, with an id links can point at.",
+      "source": "src/typlore.typ:318-319@0952428"
+    },
+    "6a90ac6d16": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "A note, a warning, or a planned part that is not built yet.",
+      "source": "src/typlore.typ:332-332@0952428"
+    },
+    "8ab93042f7": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "A citation of repo lines at the page’s commit, drawn as a numbered marker.",
+      "source": "src/typlore.typ:369-370@0952428"
+    },
+    "b13a8d2119": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "A citation of an outside page, which the checker counts but cannot verify.",
+      "source": "src/typlore.typ:398-398@0952428"
+    },
+    "21d7ee7d35": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "What goes in beside what comes out, each side cited.",
+      "source": "src/typlore.typ:411-412@0952428"
+    },
+    "996110d5ed": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "Diagrams from the kit, wired to the page’s citations.",
+      "source": "src/typlore.typ:389-393@0952428"
+    },
+    "f59e0fd365": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "Messages between parts in order, and events in order.",
+      "source": "src/typlore.typ:394-396@0952428"
+    },
+    "088a1a60b2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "The front page: every page, grouped by layer, with its summary.",
+      "source": "src/typlore.typ:433-433@0952428"
+    },
+    "6361b9644f": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "Each page records its slug, title, layer, commit, summary, sources and links under the label `typlore-page`.",
+      "source": "src/typlore.typ:288-293@0952428, src/typlore.typ:300-300@0952428"
+    },
+    "c78d9df3ee": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "Each repo citation records its page, number, path, lines and commit under `typlore-cite`.",
+      "source": "src/typlore.typ:363-364@0952428"
+    },
+    "bc0e95cb1b": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "Each example records its page under `typlore-example`.",
+      "source": "src/typlore.typ:417-417@0952428"
+    },
+    "5ab20e08fd": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "The host reads all three with `typst query`.",
+      "source": "src/typlore/hosts.py:134-138@0952428, src/typlore/typst.py:59-61@0952428"
+    },
+    "4237d8299f": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "A slug that is not lowercase letters, digits and dashes, a layer outside L0 to L3, a commit that is not a full SHA, or a missing summary.",
+      "source": "src/typlore.typ:39-48@0952428"
+    },
+    "3adb692342": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "`sources:` that is not an array of repo-relative paths.",
+      "source": "src/typlore.typ:285-287@0952428"
+    },
+    "7a9698bae9": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer C (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "A cited path with a leading `/` or `.` and `..` parts, a line range out of order, or a citation commit that is not a full SHA.",
+      "source": "src/typlore.typ:348-356@0952428"
+    },
+    "a597f3f371": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer E (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "typst-library",
+      "claim": "The checks on page arguments, `sources:` and citations are each a Typst `assert` whose message starts with `typlore:`.",
+      "source": "src/typlore.typ:39-48@0952428, src/typlore.typ:285-287@0952428, src/typlore.typ:348-356@0952428"
+    }
+  }
+}
