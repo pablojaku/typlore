@@ -42,6 +42,7 @@ typlore. Every `scripts/...` command below is typlore's: run it with typlore's p
                      candidates/preview/ is the drafts' preview site
   log.md             append-only log of every operation
   reviews.json       claim review verdicts; written only by scripts/review.sh
+  readme-summary.md  a project summary for a README; written only by scripts/readme.sh
   dist/              build output; never edit it. Includes source/: every cited
                      file at its commit, which citation clicks and previews open,
                      search-index.js, which the search box reads, and
@@ -71,6 +72,7 @@ name = "<project>"
 repo = ".."         # the documented repo, relative to this file (the wiki is its wiki/)
 typst_root = "."    # a folder holding both this wiki and typlore (typlore is wiki/typlore)
 # repo_url = "https://github.com/<owner>/<repo>"   # optional: makes sources clickable
+# site_url = "https://<owner>.github.io/<repo>/"   # optional: where the wiki is published (scripts/readme.sh links to it)
 ```
 
 `wiki.typ`:
@@ -182,6 +184,22 @@ Judgment: report these, and don't fix them silently:
 - L0 pages that use jargon without plain words;
 - pages no other page links to (search for `@<slug>`);
 - planned features written as if they were built.
+
+## README summary
+
+When asked for a summary of the project for a README:
+
+1. Run `scripts/readme.sh <wiki>`. It runs Check first and writes
+   `<wiki>/readme-summary.md` only if the check passes. `--out <file>` writes elsewhere.
+2. Add `--citations` only if the owner asks for sources. Without it the summary has
+   no citation markers and no footnotes. With it, each citation becomes a footnote.
+3. For links to the published pages, `typlore.toml` needs `site_url`
+   (`site_url = "https://<owner>.github.io/<repo>/"`). Without it the page list has
+   no links.
+4. Never overwrite a README the owner wrote. The script refuses any existing file
+   whose first line is not its own `<!-- typlore-readme: ... -->` comment.
+   Tell the owner to paste the result into their README, or to pass `--out`.
+5. Edit the wiki, never the summary: the next run replaces it.
 
 ## Review: do the cited lines support each claim?
 

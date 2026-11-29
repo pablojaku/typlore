@@ -15,6 +15,8 @@ class Config:
     repo: Path
     entry: Path
     root: Path
+    repo_url: str | None = None   # where the repo is online: lets a citation link to its lines
+    site_url: str | None = None   # where the built wiki is published, e.g. https://owner.github.io/repo/
 
     @property
     def pdf(self) -> str:
@@ -38,7 +40,7 @@ def load_config(wiki: Path, repo_override: str | None = None) -> Config:
     for key in ("name", "repo"):
         if key not in data:
             raise CheckError(f"typlore.toml needs `{key}`")
-    for key in ("name", "repo", "entry", "typst_root"):
+    for key in ("name", "repo", "entry", "typst_root", "repo_url", "site_url"):
         if key in data and not isinstance(data[key], str):
             raise CheckError(f'typlore.toml: `{key}` must be a quoted string, like {key} = "..."')
     repo = Path(repo_override) if repo_override else wiki / data["repo"]
@@ -47,4 +49,6 @@ def load_config(wiki: Path, repo_override: str | None = None) -> Config:
         repo=repo.resolve(),
         entry=(wiki / data.get("entry", "wiki.typ")).resolve(),
         root=(wiki / data.get("typst_root", ".")).resolve(),
+        repo_url=data.get("repo_url"),
+        site_url=data.get("site_url"),
     )

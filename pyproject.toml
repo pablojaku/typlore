@@ -12,6 +12,7 @@ typlore-check = "typlore.run:main"
 typlore-build = "typlore.build:main"
 typlore-review = "typlore.review:main"
 typlore-candidates = "typlore.candidates:main"
+typlore-readme = "typlore.readme:main"
 
 [dependency-groups]
 dev = [

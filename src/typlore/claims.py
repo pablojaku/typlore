@@ -38,6 +38,11 @@ STEP = "data-step"                 # a walkthrough step: its title is a label, n
 PANEL = "tl-panel"                 # a panel: a question and its answer, one search section
 CALLOUT = "tl-callout"             # a callout: its own search section when outside a panel
 CALLOUT_TITLE = "tl-callout-title" # a callout's title: the section's heading in search
+ANSWER = "tl-answer"               # a page's answer box: the README summary's description and overview
+SCOPE = "tl-scope"                 # the answer's scope line
+EXAMPLE = "tl-example"             # an example: what goes in beside what comes out
+EXAMPLE_SIDE = "tl-example-side"   # one side of it
+EXAMPLE_LABEL = "tl-example-label" # a side's label, "What goes in" or "What comes out"
 SITE = "tl-site"                   # the site's own parts (header, sidebar): never page text
 _HIDDEN = {SOURCES, NODE_SOURCES, TEXT_VERSION}   # no claim text inside these
 
@@ -135,6 +140,11 @@ def _tokens(node: Node, top: bool = True) -> list:
 
 def _text(node: Node) -> str:
     return _clean("".join(t for t in _tokens(node) if isinstance(t, str)))
+
+
+def hidden(node: Node) -> bool:
+    """Whether a reader never sees `node`'s text: a style, script or drawing, or a list of sources."""
+    return node.tag in _NO_TEXT or bool(node.classes & _HIDDEN)
 
 
 def walk(node: Node):

@@ -37,6 +37,8 @@ class Citation:
     path: str | None = None
     lines: tuple[int, int] | None = None   # none: the whole file
     commit: str | None = None
+    url: str | None = None                 # an outside page's address and title (kind "url")
+    title: str | None = None
 
     @property
     def ref(self) -> str:
@@ -72,6 +74,8 @@ class Citations:
                 path=m.get("path"),
                 lines=(lines, lines) if isinstance(lines, int) else tuple(lines) if lines else None,
                 commit=m.get("commit"),
+                url=m.get("url"),
+                title=m.get("title"),
             ))
 
     def __len__(self) -> int:

@@ -118,6 +118,14 @@ cited lines, so editing the sentence or the code sends that claim back to
 review. A wiki with no `reviews.json` is reported as not reviewed, without
 warnings. See `skill/SKILL.md`, section Review.
 
+## A summary for your README
+
+`scripts/readme.sh <wiki>` checks the wiki, and when it passes writes `<wiki>/readme-summary.md`
+in GitHub's usual README order: name and description, Overview, Example, Documentation.
+All of it comes from the built wiki. `--citations` turns its citations into footnotes,
+`--out FILE` writes elsewhere, and `site_url` in `typlore.toml` links the page list to
+the published site. It never overwrites a file it did not write.
+
 ## Layout
 
 ```
@@ -142,8 +150,10 @@ src/        typlore.typ (page template), typlore.css, typlore-base.css,
               review.py (the claim review's command line), review_items.py (the claims it judges,
               and their ids), claims.py (the claim text on a built page),
               verdicts.py (the recorded verdicts, and what the check reports), present.py (a claim beside its lines),
-              candidates.py (drafts in candidates/ and the owner's promote)
-scripts/    build.sh, check.sh, review.sh, candidates.sh (bundle mode);
+              candidates.py (drafts in candidates/ and the owner's promote),
+              readme.py (the README summary: its sections and its command line),
+              markdown.py (a built page's HTML as GitHub Markdown, and its footnotes)
+scripts/    build.sh, check.sh, review.sh, candidates.sh, readme.sh (bundle mode);
             _uv.sh, which they source to run typlore through uv
 pyproject.toml, uv.lock, .python-version   the uv project: typlore's Python package and its pins
 tests/      unit tests (git mocked) and integration tests (real git and typst)
@@ -161,7 +171,7 @@ experimental in Typst 0.15, so pin the version. The scripts run typlore's Python
 code with `uv run`, which installs the Python in `.python-version` (3.11+ works)
 and the dependencies `uv.lock` pins, into `.venv` beside `scripts/`.
 `uv tool install --editable .` puts the same commands on your PATH:
-`typlore-check`, `typlore-build`, `typlore-review` and `typlore-candidates`.
+`typlore-check`, `typlore-build`, `typlore-review`, `typlore-candidates` and `typlore-readme`.
 
 ## Tests
 

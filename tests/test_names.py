@@ -28,6 +28,11 @@ CONTRACT = {
     claims.PANEL: ("typlore.typ", "typlore.css"),
     claims.CALLOUT: ("typlore.typ", "typlore.css"),
     claims.CALLOUT_TITLE: ("typlore.typ", "typlore.css"),
+    claims.ANSWER: ("typlore.typ", "typlore.css"),
+    claims.SCOPE: ("typlore.typ", "typlore.css"),
+    claims.EXAMPLE: ("typlore.typ", "typlore.css"),
+    claims.EXAMPLE_SIDE: ("typlore.typ", "typlore.css"),
+    claims.EXAMPLE_LABEL: ("typlore.typ", "typlore.css"),
     claims.SITE: ("typlore.typ", "typlore.css", "typlore-base.css"),
 }
 
