@@ -177,11 +177,15 @@ def _crosses(outline: Box, b: Box) -> bool:
     return outline.overlap(b) and not outline.holds(b)
 
 
+CORNER = 7.0  # pt: a phase outline's corner radius (`corner-radius: 7pt` in typlore-diagram.typ)
+
+
 def _legend(outline: Box, b: Box) -> bool:
-    """A phase's own label: set into the outline's top or bottom edge, near its left end."""
+    """A phase's own label: set into the outline's top or bottom edge, near its left end, and
+    ending before the right corner. A longer label runs out of its phase and is reported."""
     mid = (b.y0 + b.y1) / 2
     on_edge = abs(mid - outline.y0) <= 1.5 or abs(mid - outline.y1) <= 1.5
-    return on_edge and outline.x0 - TOL <= b.x0 <= outline.x0 + 24
+    return on_edge and outline.x0 - TOL <= b.x0 <= outline.x0 + 24 and b.x1 <= outline.x1 - CORNER + TOL
 
 
 PAD = 11.0  # pt: a filled shape that pads its text by less than this, both ways, is the text's backing

@@ -244,9 +244,11 @@
       stroke: (paint: paint(id, "line", _phase-line), thickness: 0.8pt, dash: "dashed")))
     let tag = box(fill: _surface.light, inset: (x: 3pt, y: 1pt),
       text(size: 0.78em, weight: "bold", fill: paint(id, "ink", _phase-ink), p.label))
-    let corner = if p.at("at", default: "top") == "top" { ".north-west" } else { ".south-west" }
-    items.push(fletcher.node(label("tl-phase-" + str(j) + corner),
-      context move(dx: measure(tag).width / 2 + 9pt, tag), stroke: none, inset: 0pt))
+    // The box's true corner: x of its west side, y of its top or bottom side. Its own corner anchors
+    // lie on the rounded corner, further above the edge the taller the box is.
+    let side = if p.at("at", default: "top") == "top" { ".north" } else { ".south" }
+    let corner = (label("tl-phase-" + str(j) + ".west"), "|-", label("tl-phase-" + str(j) + side))
+    items.push(fletcher.node(corner, context move(dx: measure(tag).width / 2 + 9pt, tag), stroke: none, inset: 0pt))
   }
   fletcher.diagram(spacing: d.spacing, edge-corner-radius: 4pt, crossing-fill: _surface.light, ..items)
 }

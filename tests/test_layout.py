@@ -1,11 +1,12 @@
 """Tests for the diagram layout check (src/typlore/layout.py): labels and boxes that collide."""
 
+import re
 import unittest
 from pathlib import Path
 
 from helpers import build, captured, make_repo, make_wiki, page, temp_dir
 from typlore.run import main as check
-from typlore.layout import Box, bounds, collisions, page_collisions, parse_transform, path_points
+from typlore.layout import Box, bounds, collisions, items, page_collisions, parse_transform, path_points
 
 GLYPH = '<symbol id="g" overflow="visible"><path d="M 0 0m 0 0h 5v 7h -5Z"/></symbol>'
 
@@ -104,6 +105,33 @@ CRAMPED = '''#let d = flow(
 #diagram-figure(d, caption: [Tight])
 '''
 
+# One wide phase and two tall ones: fletcher's corner anchors on a rounded box sit higher above
+# the edge the taller the box is, so a label hung on them missed the edge of a tall phase. Each
+# label is shorter than its phase, or it would run out of it.
+PHASES = '''#let d = flow(
+  nodes: (
+    a: (pos: (0, 0), label: [Agent]), b: (pos: (1, 0), label: [Lock]), c: (pos: (2, 0), label: [Gap]),
+    d: (pos: (4, 0), label: [Send]), e: (pos: (4, 1), label: [Answer]), f: (pos: (4, 2), label: [Record]),
+    g: (pos: (6, 0), label: [Read]), h: (pos: (6, 1), label: [Print]),
+  ),
+  edges: (("a", "b"), ("b", "c"), ("c", "d"), ("d", "e"), ("e", "f"), ("f", "g"), ("g", "h")),
+  phases: ((label: [Before the lock], nodes: ("a", "b", "c"), at: "bottom"),
+           (label: [Locked], nodes: ("d", "e", "f"), at: "bottom"),
+           (label: [After], nodes: ("g", "h"))),
+)
+#diagram-figure(d, caption: [Phases])
+'''
+
+# A phase around one small node, with a label that runs past the box's right end. The label has
+# no g, j, p, q or y, whose descenders the check misreads as a collision of their own.
+WIDE_LABEL = '''#let d = flow(
+  nodes: (a: (pos: (0, 0), label: [Agent]), b: (pos: (0, 1), label: [Lock]), c: (pos: (3, 1), label: [Read])),
+  edges: (("a", "b"), ("b", "c")),
+  phases: ((label: [A label much wider than the box], nodes: ("b",), at: "bottom"),),
+)
+#diagram-figure(d, caption: [Wide])
+'''
+
 
 class RealDiagrams(unittest.TestCase):
     """The kit's own drawings, compiled by Typst."""
@@ -111,11 +139,37 @@ class RealDiagrams(unittest.TestCase):
     def setUp(self):
         self.project = temp_dir(self)
 
-    def wiki(self, spacing: str) -> Path:
+    def wiki(self, spacing: str, figure: str = CRAMPED) -> Path:
         project = self.project / f"wiki{len(list(self.project.iterdir()))}"
         sha = make_repo(project / "repo", {"README.md": "Agent and GitHub.\n"})
-        body = 'Agents call GitHub.#src("README.md", lines: 1)\n' + CRAMPED.replace("SPACING", spacing)
+        body = 'Agents call GitHub.#src("README.md", lines: 1)\n' + figure.replace("SPACING", spacing)
         return make_wiki(project, project / "repo", {"intro": page("intro", sha, body=body)})
+
+    def test_every_phase_label_sits_on_its_outline_however_tall_the_phase(self):
+        wiki = self.wiki("", PHASES)
+        self.assertEqual(build(wiki).returncode, 0)
+        html = (wiki / "dist" / "intro.html").read_text()
+        self.assertEqual(page_collisions(html), [])
+        drawing = re.search(r"<svg[\s\S]*?</svg>", html)
+        assert drawing is not None
+        _, found = items(drawing.group(0))
+        outlines = sorted((i.box for i in found if i.kind == "outline"), key=lambda o: o.x0)
+        plates = [i.box for i in found if i.kind == "box"]
+        self.assertEqual(len(outlines), 3)
+        for o, edge in zip(outlines, ("bottom", "bottom", "top")):   # PHASES' `at:`, left to right
+            label = [p for p in plates if o.x0 <= p.x0 <= o.x0 + 24 and p.y0 < max(o.y0, o.y1) and p.y1 > min(o.y0, o.y1)
+                     and min(abs((p.y0 + p.y1) / 2 - o.y0), abs((p.y0 + p.y1) / 2 - o.y1)) < 5]
+            self.assertEqual(len(label), 1, o)
+            mid = (label[0].y0 + label[0].y1) / 2
+            self.assertLess(abs(mid - (o.y1 if edge == "bottom" else o.y0)), 0.5, (edge, o, label[0]))
+            self.assertAlmostEqual(label[0].x0 - o.x0, 9.0, delta=0.5, msg="9 pt in: clear of the 7 pt corner")
+
+    def test_a_phase_label_wider_than_its_phase_is_found(self):
+        wiki = self.wiki("", WIDE_LABEL)
+        self.assertEqual(build(wiki).returncode, 0)
+        lines = page_collisions((wiki / "dist" / "intro.html").read_text())
+        self.assertTrue(lines and all(line.startswith('"Figure 1: Wide": a label crosses a phase outline') for line in lines),
+                        lines)
 
     def test_a_label_longer_than_the_gap_is_found_and_room_clears_it(self):
         tight = self.wiki("(6mm, 9mm)")
