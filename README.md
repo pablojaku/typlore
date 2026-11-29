@@ -31,7 +31,7 @@ citation numbers and source lists as the site.
 > Also done: the claim review, which records whether each cited range supports its sentence.
 > P2 done: a sidebar, previous/next links and search in typlore's own build, a PDF of the
 > whole wiki beside the site, and a guide and workflow for publishing a wiki on GitHub Pages
-> beside its repository, at `/<repository>/`. The Pages workflow has not run on GitHub yet.
+> beside its repository, at `/<repository>/`. typlore's own wiki is published this way: <https://pablojaku.github.io/typlore/>.
 
 ## Use it in your project
 
