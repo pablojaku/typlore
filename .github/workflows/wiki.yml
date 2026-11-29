@@ -1,0 +1,58 @@
+# Publish typlore's own wiki (wiki/) to GitHub Pages.
+#
+# Made from skill/templates/github-pages.yml. Here typlore is the repository itself, not a
+# wiki/typlore submodule, so the build runs scripts/build.sh from the repository root.
+# One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# The site is then served at https://<owner>.github.io/<repository>/.
+# Full guide: skill/references/publishing.md in the typlore repository.
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+  pull_request:          # pull requests run the check and the build, and deploy nothing
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0     # pages cite pinned commits, so the checker needs the full history
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: 0.15.1   # pinned: bundle export is experimental in Typst 0.15
+          cache-dependency-path: src/typlore-diagram.typ
+      - uses: astral-sh/setup-uv@v10.4.0   # typlore's scripts run through uv
+        with:
+          version: "0.13.9"
+      - name: Check and build the wiki
+        # Fails on a broken link, a citation that doesn't exist, or a claim judged unsupported.
+        # Add --strict to also fail on stale pages and unreviewed claims.
+        run: scripts/build.sh wiki -y
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: wiki/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
