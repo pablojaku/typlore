@@ -50,3 +50,12 @@
 - site-and-pdf (changed)
 - using-typlore (changed)
 - what-is-typlore (changed)
+
+## [2026-11-30] update | typlore at 134bf2a
+- Pages: diagrams-as-data, python-package moved to 134bf2a (the phase label fix), as drafts in candidates/. The one cited range below the changed lines (typlore-diagram.typ, the legend) moved from 254-261 to 256-263 and was re-read: same text. layout.py line 1 is unchanged.
+- Check: PASS (11 pages, 254 citations, 0 warnings), drafts check and strict check of a scratch copy with the drafts promoted
+- Review: 215 cited claims: 215 supported, 0 partial, 0 unsupported, 0 pending; no claim changed, so none to review
+
+## [2026-11-30] promote | 2 drafts
+- diagrams-as-data (changed)
+- python-package (changed)
