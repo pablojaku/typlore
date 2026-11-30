@@ -75,6 +75,13 @@ class Collisions(unittest.TestCase):
         self.assertEqual(found(outline, legend, node(40, 35), tag(130, 40)), ["a label crosses a phase outline"])
         self.assertEqual(found(outline, node(125, 35)), ["a box crosses a phase outline"])
 
+    def test_a_label_near_a_phase_edge_but_not_on_it_is_not_the_phases_label(self):
+        outline = rect(20, 20, 120, 50, dashed=True)   # edges at y 20 and 70; a tag is 9 tall
+        # An edge label, 17 in, its middle 0.8 or 0.6 above the top edge, or 0.8 above or below the bottom one.
+        for y in (14.7, 14.9, 64.7, 66.3):
+            with self.subTest(middle=y + 4.5):
+                self.assertEqual(found(outline, tag(37, y)), ["a label crosses a phase outline"])
+
     def test_anything_past_the_drawing_edge_sticks_out(self):
         self.assertEqual(found(node(10, 10), w=40), ["a box sticks out of the drawing"])
 
@@ -142,6 +149,19 @@ DESCENDERS = '''#let d = flow(
 #diagram-figure(d, caption: [Descenders])
 '''
 
+# Every way the kit draws phases: a still figure, a walkthrough and a compare (which recolour each
+# part), and a phase around a decision (which gets a wider inset).
+EVERY_WAY = '''#let d = flow(
+  nodes: (a: (pos: (0, 0), label: [Ask]), b: (pos: (1, 0), label: [Allowed?], kind: "decision"),
+          c: (pos: (2, 0), label: [Answer])),
+  edges: (("a", "b"), ("b", "c")),
+  phases: ((label: [Decide], nodes: ("b",)), (label: [Reply], nodes: ("c",), at: "bottom")),
+)
+#diagram-figure(d, caption: [Still])
+#walkthrough(d, caption: [Walk], steps: ((node: "a", title: [Ask], body: [One.]), (route: ("b", "c"), title: [Decide], body: [Two.])))
+#compare(d, caption: [Cases], cases: ((title: [Yes], route: ("a", "b"), body: [A.]), (title: [No], node: "c", body: [B.])))
+'''
+
 
 class RealDiagrams(unittest.TestCase):
     """The kit's own drawings, compiled by Typst."""
@@ -182,6 +202,13 @@ class RealDiagrams(unittest.TestCase):
         wiki = self.wiki("", DESCENDERS)
         self.assertEqual(build(wiki).returncode, 0)
         self.assertEqual(page_collisions((wiki / "dist" / "intro.html").read_text()), [])
+
+    def test_phase_labels_in_a_walkthrough_a_compare_and_around_a_decision_are_their_phases_own(self):
+        wiki = self.wiki("", EVERY_WAY)
+        self.assertEqual(build(wiki).returncode, 0)
+        html = (wiki / "dist" / "intro.html").read_text()
+        self.assertGreaterEqual(len(re.findall(r"<svg", html)), 3)
+        self.assertEqual(page_collisions(html), [])
 
     def test_a_phase_label_wider_than_its_phase_is_found(self):
         wiki = self.wiki("", WIDE_LABEL)

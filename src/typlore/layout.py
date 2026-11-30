@@ -182,9 +182,11 @@ CORNER = 7.0  # pt: a phase outline's corner radius (`corner-radius: 7pt` in typ
 
 def _legend(outline: Box, b: Box) -> bool:
     """A phase's own label: set into the outline's top or bottom edge, near its left end, and
-    ending before the right corner. A longer label runs out of its phase and is reported."""
+    ending before the right corner. A longer label runs out of its phase and is reported.
+    The kit centres a phase label exactly on its edge, so a plate off it by more than TOL is
+    some other label lying across the outline."""
     mid = (b.y0 + b.y1) / 2
-    on_edge = abs(mid - outline.y0) <= 1.5 or abs(mid - outline.y1) <= 1.5
+    on_edge = abs(mid - outline.y0) <= TOL or abs(mid - outline.y1) <= TOL
     return on_edge and outline.x0 - TOL <= b.x0 <= outline.x0 + 24 and b.x1 <= outline.x1 - CORNER + TOL
 
 
