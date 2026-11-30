@@ -4,12 +4,12 @@
   slug: "claim-review",
   title: "How does the claim review judge whether cited lines support a sentence?",
   layer: "L2",
-  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
+  commit: "c596ee147ffc55e71f238fd5f1f507fef320beca",
   summary: "Each sentence is paired with its cited lines, judged by a reviewer, and the verdict expires when either changes.",
   up: <pinned-citations>,
   down: (<python-package>,),
 )[
-  #answer(scope: [`scripts/review.sh` and the check's last step, at commit `89a9f96`])[
+  #answer(scope: [`scripts/review.sh` and the check's last step, at commit `c596ee1`])[
     The review pairs every cited sentence with the lines it cites, a reviewer judges each pair, and the verdicts are kept in `reviews.json`.#src("src/typlore/review.py", lines: (4, 7))
 
     - The check proves a citation exists. Whether the lines support the sentence is a judgment, so it is reviewed, not computed.#src("README.md", lines: (107, 108))
@@ -30,9 +30,9 @@
           (from: "reviewer", to: "tool", label: [pending],
            body: [The reviewer asks for every claim that has no verdict yet.#src("src/typlore/review.py", lines: 12) #src("src/typlore/review.py", lines: 51)]),
           (from: "tool", to: "reviewer", label: [claims and lines], reply: true,
-           body: [Each claim comes with its cited lines, marked with `>`, and two lines around them.#src("skill/SKILL.md", lines: (197, 199))]),
+           body: [Each claim comes with its cited lines, marked with `>`, and two lines around them.#src("skill/SKILL.md", lines: (215, 217))]),
           (from: "reviewer", to: "tool", label: [apply verdicts],
-           body: [The reviewer sends a file of verdicts. A partial or unsupported verdict needs a note that says what is missing.#src("skill/SKILL.md", lines: (229, 230))]),
+           body: [The reviewer sends a file of verdicts. A partial or unsupported verdict needs a note that says what is missing.#src("skill/SKILL.md", lines: (247, 248))]),
           (from: "tool", to: "ledger", label: [write],
            body: [Recording a verdict changes only `reviews.json`.#src("src/typlore/review.py", lines: (17, 18))]),
           (from: "check", to: "ledger", label: [read],
@@ -60,8 +60,8 @@
   ]
 
   #panel[Who should judge?][
-    A page's author should not be its only reviewer: the skill asks for a subagent or a fresh session that only reads.#src("skill/SKILL.md", lines: (193, 195))
+    A page's author should not be its only reviewer: the skill asks for a subagent or a fresh session that only reads.#src("skill/SKILL.md", lines: (211, 213))
 
-    When in doubt, the reviewer chooses partial and says what is missing, and never guesses supported.#src("skill/SKILL.md", lines: (227, 228))
+    When in doubt, the reviewer chooses partial and says what is missing, and never guesses supported.#src("skill/SKILL.md", lines: (245, 246))
   ]
 ]

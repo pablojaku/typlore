@@ -4,7 +4,7 @@
   slug: "pinned-citations",
   title: "What does a pinned citation prove, and what does it not?",
   layer: "L1",
-  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
+  commit: "c596ee147ffc55e71f238fd5f1f507fef320beca",
   summary: "A citation names lines of a file at one full commit: the check proves they exist, the review judges them.",
   up: <what-is-typlore>,
   down: (<check-run>, <claim-review>),
@@ -49,7 +49,7 @@
   ]
 
   #panel[Who judges whether the lines support the sentence?][
-    The claim review does, and records one of three verdicts for each claim.#src("skill/SKILL.md", lines: (188, 189)) #src("skill/SKILL.md", lines: (204, 208))
+    The claim review does, and records one of three verdicts for each claim.#src("skill/SKILL.md", lines: (206, 207)) #src("skill/SKILL.md", lines: (222, 226))
 
     #table(
       columns: 2,
@@ -58,8 +58,8 @@
       [partial], [The claim is true, but the cited lines show only part of it.],
       [unsupported], [The cited lines don't show it, or the claim is wrong.],
     )
-    #src("skill/SKILL.md", lines: (204, 208))
+    #src("skill/SKILL.md", lines: (222, 226))
 
-    Editing the sentence or the cited code sends that claim back to review. The page @claim-review shows how.#src("skill/SKILL.md", lines: (189, 191))
+    Editing the sentence or the cited code sends that claim back to review. The page @claim-review shows how.#src("skill/SKILL.md", lines: (207, 209))
   ]
 ]

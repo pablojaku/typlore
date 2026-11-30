@@ -136,6 +136,15 @@
       "claim": "A check that ends with PASS or FAIL.",
       "source": "README.md:84-84@0952428"
     },
+    "841369c9b2": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer G (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "what-is-typlore",
+      "claim": "A summary of the project for its README, drawn from the wiki, with citations only when asked.",
+      "source": "README.md:123-125@c596ee1, src/typlore/readme.py:5-5@c596ee1"
+    },
     "19b2fa7f94": {
       "verdict": "supported",
       "note": "",
@@ -1369,14 +1378,14 @@
       "claim": "The publishing guide also covers only wikis built in bundle mode.",
       "source": "skill/references/publishing.md:8-8@0952428"
     },
-    "3e8c29bd68": {
+    "60f117dcc6": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer D (fresh subagent)",
+      "by": "claude reviewer G (fresh subagent)",
       "date": "2026-11-28",
       "page": "python-package",
-      "claim": "The package `typlore` gives four commands, and each ends with one PASS or FAIL line.",
-      "source": "pyproject.toml:10-14@0952428, src/typlore/command.py:1-3@0952428"
+      "claim": "The package `typlore` gives five commands, and each ends with one PASS or FAIL line.",
+      "source": "pyproject.toml:10-15@c596ee1, src/typlore/command.py:1-3@c596ee1"
     },
     "af0e1560b9": {
       "verdict": "supported",
@@ -1476,6 +1485,24 @@
       "page": "python-package",
       "claim": "The review gate: the agent drafts pages, the owner promotes them.",
       "source": "src/typlore/candidates.py:2-2@0952428"
+    },
+    "d9dfbeb02e": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer G (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "`typlore.readme`",
+      "source": "pyproject.toml:15-15@c596ee1"
+    },
+    "8d21805c63": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer G (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Writes a project summary for a README from a wiki, in GitHub’s usual README layout.",
+      "source": "src/typlore/readme.py:2-2@c596ee1"
     },
     "d13126b86c": {
       "verdict": "supported",
@@ -1603,6 +1630,15 @@
       "claim": "Finds labels and boxes that collide in a page’s diagrams.",
       "source": "src/typlore/layout.py:1-1@0952428"
     },
+    "4e522abe45": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer G (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Turns what a built page shows in an answer or an example into GitHub Markdown.",
+      "source": "src/typlore/markdown.py:1-2@c596ee1"
+    },
     "6584b483a2": {
       "verdict": "supported",
       "note": "",
@@ -1657,14 +1693,23 @@
       "claim": "`guarded` runs the work; if it raises, it prints why, then FAIL, and returns 1.",
       "source": "src/typlore/command.py:39-41@0952428"
     },
-    "277f4ddbdc": {
+    "b78b56fa68": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer C (fresh subagent)",
+      "by": "claude reviewer I (fresh subagent)",
       "date": "2026-11-28",
       "page": "python-package",
-      "claim": "`name` and `repo` are required, and every value must be a quoted string.",
-      "source": "src/typlore/config.py:38-43@0952428"
+      "claim": "`name` and `repo` are required. `name`, `repo`, `entry`, `typst_root`, `repo_url` and `site_url` must each be a quoted string when present.",
+      "source": "src/typlore/config.py:40-45@c596ee1"
+    },
+    "b4ce606f14": {
+      "verdict": "supported",
+      "note": "",
+      "by": "claude reviewer G (fresh subagent)",
+      "date": "2026-11-28",
+      "page": "python-package",
+      "claim": "Two optional keys give addresses: `repo_url`, where the repository is online, and `site_url`, where the built wiki is published.",
+      "source": "src/typlore/config.py:18-19@c596ee1"
     },
     "fdc141092a": {
       "verdict": "supported",

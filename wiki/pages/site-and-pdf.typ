@@ -24,12 +24,12 @@
   slug: "site-and-pdf",
   title: "How does one set of pages become a website and a PDF?",
   layer: "L2",
-  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
+  commit: "c596ee147ffc55e71f238fd5f1f507fef320beca",
   summary: "Typst compiles the pages twice, then the finish step adds cited files and search, and installs the site.",
   up: <four-layers>,
   down: (<typst-library>,),
 )[
-  #answer(scope: [Bundle mode, the only host in the code at commit `89a9f96`])[
+  #answer(scope: [Bundle mode, the only host in the code at commit `c596ee1`])[
     Typst compiles the same pages twice, once as the website and once as a PDF, and a finish step completes the site.#src("src/typlore-print.typ", lines: (3, 4)) #src("src/typlore/hosts.py", lines: (144, 146))
 
     - Every part of the template that writes HTML has a print twin, because a PDF cannot show HTML.#src("src/typlore-print.typ", lines: (4, 6))

@@ -23,7 +23,7 @@
   slug: "owner-promotes",
   title: "Why does the agent write drafts instead of pages?",
   layer: "L1",
-  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
+  commit: "c596ee147ffc55e71f238fd5f1f507fef320beca",
   summary: "Nothing an agent writes reaches the wiki unread: it drafts, and only the owner promotes.",
   up: <what-is-typlore>,
   down: (<check-run>,),
@@ -41,10 +41,10 @@
       gate,
       caption: [From draft to wiki page],
       steps: (
-        (node: "agent", title: [Agent], body: [The agent writes pages only into `candidates/`.#src("skill/SKILL.md", lines: 147)]),
+        (node: "agent", title: [Agent], body: [The agent writes pages only into `candidates/`.#src("skill/SKILL.md", lines: 149)]),
         (node: "drafts", title: [Drafts], body: [Each draft is named after its page's slug, so it moves into `pages/` unchanged.#src("src/typlore/candidates.py", lines: (4, 6))]),
-        (node: "check", title: [Check and preview], body: [The check builds the wiki with every draft in it, runs every check, and writes a preview site. It must pass before the agent hands the drafts over.#src("src/typlore/candidates.py", lines: (12, 13)) #src("skill/SKILL.md", lines: 151)]),
-        (route: ("owner", "pages"), title: [Wiki pages], body: [Promoting copies each draft into `pages/` and adds each new page to the wiki's entry file in layer order.#src("src/typlore/candidates.py", lines: (203, 208)) #src("skill/SKILL.md", lines: (120, 121))]),
+        (node: "check", title: [Check and preview], body: [The check builds the wiki with every draft in it, runs every check, and writes a preview site. It must pass before the agent hands the drafts over.#src("src/typlore/candidates.py", lines: (12, 13)) #src("skill/SKILL.md", lines: 153)]),
+        (route: ("owner", "pages"), title: [Wiki pages], body: [Promoting copies each draft into `pages/` and adds each new page to the wiki's entry file in layer order.#src("src/typlore/candidates.py", lines: (203, 208)) #src("skill/SKILL.md", lines: (122, 123))]),
         (route: ("owner", "dropped"), title: [Dropped], body: [Dropping deletes drafts the owner rejected.#src("src/typlore/candidates.py", lines: 15)]),
       ),
     )
@@ -57,12 +57,12 @@
 
     The default answer is no, so a stray Enter promotes nothing.#src("src/typlore/candidates.py", lines: (137, 140))
 
-    The skill forbids the agent to run promote or drop, to write into `pages/`, or to move a draft by hand.#src("skill/SKILL.md", lines: (156, 159))
+    The skill forbids the agent to run promote or drop, to write into `pages/`, or to move a draft by hand.#src("skill/SKILL.md", lines: (158, 161))
   ]
 
   #panel[How does the owner read the drafts?][
-    + `list` shows each new or changed draft with its title.#src("skill/SKILL.md", lines: 153)
-    + `diff` shows a draft against the page it replaces.#src("skill/SKILL.md", lines: 154)
-    + The preview site shows the whole wiki with the drafts in it.#src("skill/SKILL.md", lines: 155)
+    + `list` shows each new or changed draft with its title.#src("skill/SKILL.md", lines: 155)
+    + `diff` shows a draft against the page it replaces.#src("skill/SKILL.md", lines: 156)
+    + The preview site shows the whole wiki with the drafts in it.#src("skill/SKILL.md", lines: 157)
   ]
 ]

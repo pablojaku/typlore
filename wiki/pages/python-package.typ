@@ -4,12 +4,12 @@
   slug: "python-package",
   title: "Where does each command live in typlore's Python package?",
   layer: "L3",
-  commit: "09524284edf652b9a6223dbae0570701751d901a",
-  summary: "Four entry points in src/typlore, run through uv by four scripts, each ending with PASS or FAIL.",
+  commit: "c596ee147ffc55e71f238fd5f1f507fef320beca",
+  summary: "Five entry points in src/typlore, run through uv by five scripts, each ending with PASS or FAIL.",
   up: <check-run>,
 )[
-  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `0952428`])[
-    The package `typlore` gives four commands, and each ends with one PASS or FAIL line.#src("pyproject.toml", lines: (10, 14)) #src("src/typlore/command.py", lines: (1, 3))
+  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `c596ee1`])[
+    The package `typlore` gives five commands, and each ends with one PASS or FAIL line.#src("pyproject.toml", lines: (10, 15)) #src("src/typlore/command.py", lines: (1, 3))
 
     - It needs Python 3.11 or newer and has no runtime dependencies.#src("pyproject.toml", lines: (7, 8))
     - The scripts in `scripts/` run the commands through `uv run`, in typlore's own environment.#src("scripts/_uv.sh", lines: (29, 30))
@@ -24,6 +24,7 @@
       [`typlore-build`], [`typlore.build`#src("pyproject.toml", lines: 12)], [Builds a wiki into `dist`, but only if every check passes.#src("src/typlore/build.py", lines: 1)],
       [`typlore-review`], [`typlore.review`#src("pyproject.toml", lines: 13)], [Reviews whether each cited claim is supported by the lines it cites.#src("src/typlore/review.py", lines: 2)],
       [`typlore-candidates`], [`typlore.candidates`#src("pyproject.toml", lines: 14)], [The review gate: the agent drafts pages, the owner promotes them.#src("src/typlore/candidates.py", lines: 2)],
+      [`typlore-readme`], [`typlore.readme`#src("pyproject.toml", lines: 15)], [Writes a project summary for a README from a wiki, in GitHub's usual README layout.#src("src/typlore/readme.py", lines: 2)],
     )
   ]
 
@@ -45,6 +46,7 @@
       [`sources.py`], [Writes the cited files into the built site.#src("src/typlore/sources.py", lines: 1)],
       [`search.py`], [Writes the site's search index.#src("src/typlore/search.py", lines: 1)],
       [`layout.py`], [Finds labels and boxes that collide in a page's diagrams.#src("src/typlore/layout.py", lines: 1)],
+      [`markdown.py`], [Turns what a built page shows in an answer or an example into GitHub Markdown.#src("src/typlore/markdown.py", lines: (1, 2))],
     )
   ]
 
@@ -63,8 +65,10 @@
   ]
 
   #panel[What does `typlore.toml` hold?][
-    `name` and `repo` are required, and every value must be a quoted string.#src("src/typlore/config.py", lines: (38, 43))
+    `name` and `repo` are required. `name`, `repo`, `entry`, `typst_root`, `repo_url` and `site_url` must each be a quoted string when present.#src("src/typlore/config.py", lines: (40, 45))
 
-    The entry file defaults to `wiki.typ`, and the Typst root to the wiki's own folder.#src("src/typlore/config.py", lines: (48, 49))
+    Two optional keys give addresses: `repo_url`, where the repository is online, and `site_url`, where the built wiki is published.#src("src/typlore/config.py", lines: (18, 19))
+
+    The entry file defaults to `wiki.typ`, and the Typst root to the wiki's own folder.#src("src/typlore/config.py", lines: (50, 51))
   ]
 ]

@@ -33,3 +33,20 @@
 - site-and-pdf (changed)
 - using-typlore (changed)
 - what-is-typlore (changed)
+
+## [2026-11-28] update | typlore at c596ee1
+- Pages: check-run, claim-review, diagrams-as-data, owner-promotes, pinned-citations, python-package, site-and-pdf, using-typlore, what-is-typlore moved to c596ee1 (the README summary feature), as drafts in candidates/. Cited ranges were moved by each file's diff; the one range on changed lines (config.py) was re-read and rewritten. python-package now lists typlore-readme, markdown.py and the repo_url and site_url keys; what-is-typlore lists the README summary among what comes out.
+- Deferred: a page on how the README summary is built, waiting for the owner's approval of its plan
+- Check: PASS (11 pages, 254 citations, 0 warnings), drafts check and strict check of a scratch copy with the drafts promoted
+- Review: 215 cited claims: 215 supported, 0 partial, 0 unsupported, 0 pending; the 7 new or changed claims by claude reviewers G, H and I (fresh subagents)
+
+## [2026-11-29] promote | 9 drafts
+- check-run (changed)
+- claim-review (changed)
+- diagrams-as-data (changed)
+- owner-promotes (changed)
+- pinned-citations (changed)
+- python-package (changed)
+- site-and-pdf (changed)
+- using-typlore (changed)
+- what-is-typlore (changed)

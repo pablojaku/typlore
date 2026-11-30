@@ -4,11 +4,11 @@
   slug: "what-is-typlore",
   title: "What is typlore, and what does it give a project?",
   layer: "L0",
-  commit: "89a9f96809a7ab1f6eb190c94408315f7cc4a990",
+  commit: "c596ee147ffc55e71f238fd5f1f507fef320beca",
   summary: "An agent skill and page template that turn a project's repository into a layered wiki with checked sources.",
   down: (<four-layers>, <pinned-citations>, <owner-promotes>),
 )[
-  #answer(scope: [typlore at commit `89a9f96`, as its README and skill describe it])[
+  #answer(scope: [typlore at commit `c596ee1`, as its README and skill describe it])[
     typlore is an agent skill and a Typst template for project wikis.#src("README.md", lines: 3) An agent skill is a set of written instructions that an AI coding agent follows. Typst is a language for writing documents, like a programming language for pages.
 
     - A typlore wiki presents the whole project, not only its code: what it is for, what goes in and what comes out, examples, and how the code works.#src("README.md", lines: (3, 5))
@@ -28,7 +28,7 @@
   #panel[What goes in, and what comes out?][
     *Goes in:*
 
-    - The project's git repository, read at one frozen commit.#src("skill/SKILL.md", lines: (90, 91))
+    - The project's git repository, read at one frozen commit.#src("skill/SKILL.md", lines: (92, 93))
     - An AI coding agent that has been given the skill.#src("README.md", lines: (47, 48))
     - The owner's approval: first of the plan of pages, then of each draft.#src("README.md", lines: (55, 57))
 
@@ -38,6 +38,7 @@
     - A website that opens from disk, without a server.#src("README.md", lines: 62)
     - The whole wiki as one PDF, with the same citation numbers and source lists as the site.#src("README.md", lines: (24, 27))
     - A check that ends with PASS or FAIL.#src("README.md", lines: 84)
+    - A summary of the project for its README, drawn from the wiki, with citations only when asked.#src("README.md", lines: (123, 125)) #src("src/typlore/readme.py", lines: 5)
   ]
 
   #panel[What does it look like in use?][
