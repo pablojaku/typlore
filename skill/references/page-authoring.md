@@ -83,8 +83,9 @@ Diagram limits:
   are the description of the diagram, so don't also retell the flow in a
   paragraph. Text after a diagram adds only a reason, a number or an exception.
 - **Room.** Check warns when a label or box collides with another, crosses a
-  phase outline, or sticks out of the drawing. Widen `spacing:` (the gaps
-  between columns and rows) or shorten the label. An edge label needs a gap
+  phase outline, or sticks out of the drawing, and names the parts involved
+  (`node fetch`, `edge fetch → cache`, `phase Prepare`). Widen `spacing:` (the
+  gaps between columns and rows) or shorten the label. An edge label needs a gap
   wider than itself, and 12pt more on each side where the edge leaves a phase.
 
 ### Diagrams (`src/typlore-diagram.typ`)
@@ -159,7 +160,7 @@ and checks the ids.
 | `compare(flow(...), caption: [...], cases: ((title: [...], route: ("a", "b"), body: [...]),))` | The same diagram once per case, each with its own part lit |
 | `sequence-figure(sequence(participants: (id: (label: [...], kind: "actor"),), messages: (("a", "b", [label]), (from: "b", to: "a", label: [...], reply: true, body: [...]))), caption: [...])` | Messages between participants, in order. A message to itself loops back; a reply is dashed; a body is listed under the drawing with the arrow's number |
 | `timeline(caption: [...], events: ((at: [v1.0], title: [...], body: [...], kind: "store"),))` | Events in the order given, as text: `at` is shown on the line, `kind` (optional) colours the dot |
-| `concept-figure(caption: [...])[content]` | Anything else drawn by hand (no theming or steps) |
+| `concept-figure(caption: [...])[content]` | Anything else drawn by hand (no theming or steps; the check reads only its text) |
 | `@slug` | Link to another page; renders as its title |
 
 ## Page template

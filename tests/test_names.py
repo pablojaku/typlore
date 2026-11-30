@@ -1,6 +1,6 @@
 """The class and attribute names that Typst writes and Python, JS and CSS read (the contract
-between src/typlore.typ, src/typlore-diagram.typ, src/typlore.js, src/typlore.css and
-src/typlore/claims.py, which search.py also reads). A rename that misses one file fails here,
+between src/typlore.typ, src/typlore-diagram.typ, src/typlore-keys.typ, src/typlore.js,
+src/typlore.css, src/typlore/claims.py, which search.py also reads, and src/typlore/layout.py). A rename that misses one file fails here,
 not silently in a page: a node's code link would stop opening, a diagram's text version
 would leak into claims, or search would lose its sections."""
 
@@ -8,7 +8,7 @@ import re
 import unittest
 
 from helpers import ROOT
-from typlore import claims
+from typlore import claims, layout
 
 SRC = ROOT / "src"
 
@@ -21,6 +21,7 @@ CONTRACT = {
     claims.TEXT_VERSION: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
     claims.DIAGRAM: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
     "data-tl-keys": ("typlore.typ", "typlore.js"),   # a node link's colour keys (ADR 0005)
+    layout.KEY_MAP: ("typlore-keys.typ",),            # a drawing's map of its colours, for the layout check
     claims.MESSAGE: ("typlore-sequence.typ", "typlore.css"),
     claims.TIMELINE_EVENT: ("typlore-timeline.typ", "typlore.css"),
     claims.TIMELINE_AT: ("typlore-timeline.typ", "typlore.css"),
