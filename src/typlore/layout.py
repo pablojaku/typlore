@@ -11,24 +11,21 @@ module reads that SVG and reports five kinds of collision:
     top or bottom edge, is meant to)
   - a label or box sticks out of the drawing
 
-Sizes are bounding boxes in SVG units (pt). A curve's box is taken from its control
-points, which can only make it larger; TrueType glyphs put points at their extremes, so
-for text the difference is negligible.
+Sizes are bounding boxes in SVG units (pt), read with svgelements: exact for curves and
+arcs, with every transform applied.
 """
 from __future__ import annotations
 
 import html
+import io
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
+from svgelements import SVG, Close, Group, Path, Use
+
 TOL = 0.5          # pt of overlap ignored: anti-aliasing, hairline strokes, rounding
 MIN_PLATE = 40.0   # pt²: filled shapes smaller than this are arrowheads and dots, not boxes
-SVG = "{http://www.w3.org/2000/svg}"
-XLINK = "{http://www.w3.org/1999/xlink}href"
-
-Matrix = tuple[float, float, float, float, float, float]
-IDENTITY: Matrix = (1, 0, 0, 1, 0, 0)
 
 
 @dataclass(frozen=True)
@@ -57,118 +54,43 @@ class Item:
     box: Box
 
 
-_NUM = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
-_TOKEN = re.compile(rf"[MmLlHhVvCcSsQqTtAaZz]|{_NUM}")
-_ARGS = {"M": 2, "L": 2, "T": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "A": 7, "Z": 0}
-
-
-def path_points(d: str) -> list[tuple[float, float]]:
-    """Every end point and control point of an SVG path, in absolute coordinates."""
-    tokens = _TOKEN.findall(d)
-    points, x, y, start, cmd, i = [], 0.0, 0.0, (0.0, 0.0), "M", 0
-    while i < len(tokens):
-        if tokens[i].isalpha():
-            cmd, i = tokens[i], i + 1
-            if cmd in "Zz":
-                x, y = start
-                continue
-        n, rel = _ARGS[cmd.upper()], cmd.islower()
-        args = [float(t) for t in tokens[i:i + n]]
-        if len(args) < n:
-            break
-        i += n
-        up = cmd.upper()
-        if up == "H":
-            x = args[0] + (x if rel else 0)
-        elif up == "V":
-            y = args[0] + (y if rel else 0)
-        elif up == "A":  # radii and flags, then the end point: the end point bounds it closely enough
-            x, y = (x + args[5], y + args[6]) if rel else (args[5], args[6])
-        else:
-            pairs = [(args[k], args[k + 1]) for k in range(0, n, 2)]
-            for px, py in pairs[:-1]:
-                points.append((x + px, y + py) if rel else (px, py))
-            ex, ey = pairs[-1]
-            x, y = (x + ex, y + ey) if rel else (ex, ey)
-        points.append((x, y))
-        if up == "M":
-            start = (x, y)
-            cmd = "l" if rel else "L"  # more pairs after a moveto are linetos
-    return points
-
-
-def parse_transform(text: str | None) -> Matrix:
-    m = IDENTITY
-    for name, args in re.findall(r"(\w+)\s*\(([^)]*)\)", text or ""):
-        v = [float(a) for a in re.findall(_NUM, args)]
-        if name == "translate":
-            t = (1, 0, 0, 1, v[0], v[1] if len(v) > 1 else 0)
-        elif name == "scale":
-            t = (v[0], 0, 0, v[1] if len(v) > 1 else v[0], 0, 0)
-        elif name == "matrix" and len(v) == 6:
-            t = tuple(v)
-        else:
-            raise ValueError(f"unsupported SVG transform {name}()")
-        m = multiply(m, t)
-    return m
-
-
-def multiply(m: Matrix, n: Matrix) -> Matrix:
-    a, b, c, d, e, f = m
-    p, q, r, s, t, u = n
-    return (a * p + c * q, b * p + d * q, a * r + c * s, b * r + d * s, a * t + c * u + e, b * t + d * u + f)
-
-
-def bounds(points: list[tuple[float, float]], m: Matrix) -> Box | None:
-    if not points:
-        return None
-    a, b, c, d, e, f = m
-    xs = [a * x + c * y + e for x, y in points]
-    ys = [b * x + d * y + f for x, y in points]
-    return Box(min(xs), min(ys), max(xs), max(ys))
+# Typst sizes the drawing in em in `style`, which svgelements can't resolve, and gives `width` and
+# `height` in pt; without them the drawing is measured in its viewBox units, which are pt, from the
+# viewBox's corner: svgelements moves everything by the viewBox's origin (Typst writes 0 0).
+_SIZE = re.compile(r'\s(?:style|width|height)="[^"]*"')
 
 
 def items(svg: str) -> tuple[Box, list[Item]]:
-    """The drawing's own box (its viewBox) and every label, box and phase outline in it."""
-    root = ET.fromstring(svg)
-    vb = [float(v) for v in re.findall(_NUM, root.get("viewBox", ""))]
-    frame = Box(vb[0], vb[1], vb[0] + vb[2], vb[1] + vb[3]) if len(vb) == 4 else Box(0, 0, 0, 0)
-    glyphs = {s.get("id"): [p for path in s.iter(f"{SVG}path") for p in path_points(path.get("d", ""))]
-              for s in root.iter(f"{SVG}symbol")}
+    """The drawing's own box (its viewBox, from 0 0) and every label, box and phase outline in it."""
+    end = svg.index(">")
+    doc = SVG.parse(io.StringIO(_SIZE.sub("", svg[:end]) + svg[end:]))
+    vb = doc.viewbox
+    frame = Box(0, 0, vb.width, vb.height) if vb is not None else Box(0, 0, 0, 0)
     found: list[Item] = []
 
-    def walk(el: ET.Element, m: Matrix) -> None:
-        m = multiply(m, parse_transform(el.get("transform")))
-        uses = [u for u in el if u.tag == f"{SVG}use"]
-        if uses:  # one run of text: its glyphs, each placed at (x, y)
-            pts = [(float(u.get("x", 0)) + gx, float(u.get("y", 0)) + gy)
-                   for u in uses for gx, gy in glyphs.get((u.get(XLINK) or "").lstrip("#"), [])]
-            box = bounds(pts, m)
-            if box:
-                found.append(Item("label", box))
-        for child in el:
-            if child.tag == f"{SVG}path":
-                path(child, multiply(m, parse_transform(child.get("transform"))))
-            elif child.tag == f"{SVG}g":
-                walk(child, m)
+    def walk(group: Group) -> None:
+        glyphs = [b for u in group if isinstance(u, Use) and (b := u.bbox()) is not None]
+        if glyphs:  # one run of text: the glyphs it places
+            found.append(Item("label", Box(min(b[0] for b in glyphs), min(b[1] for b in glyphs),
+                                           max(b[2] for b in glyphs), max(b[3] for b in glyphs))))
+        for child in group:
+            if isinstance(child, Group):
+                walk(child)
+            elif isinstance(child, Path):
+                shape(child)
 
-    def path(el: ET.Element, m: Matrix) -> None:
-        d = el.get("d", "")
-        box = bounds(path_points(d), m)
-        closed = "z" in d.lower()
-        if box is None or not closed:
+    def shape(path: Path) -> None:
+        b = path.bbox(with_stroke=False)
+        if b is None or not any(isinstance(s, Close) for s in path):
             return  # edges and their lines may cross anything
-        fill, stroke = el.get("fill", "black"), el.get("stroke")
+        box = Box(*b)
+        fill, stroke = path.values.get("fill", "black"), path.values.get("stroke")
         if fill != "none" and box.area() >= MIN_PLATE:
             found.append(Item("box", box))
-        elif fill == "none" and stroke and el.get("stroke-dasharray"):
+        elif fill == "none" and stroke and path.values.get("stroke-dasharray"):
             found.append(Item("outline", box))
 
-    for child in root:
-        if child.tag == f"{SVG}g":
-            walk(child, IDENTITY)
-        elif child.tag == f"{SVG}path":
-            path(child, parse_transform(child.get("transform")))
+    walk(doc)
     return frame, found
 
 
@@ -206,12 +128,16 @@ def _backing(plate: Box, labels: list[Box]) -> bool:
 
 
 def collisions(svg: str) -> list[tuple[str, Box]]:
-    """Each collision in one diagram: what collides, and where.
+    """Each collision in one diagram: what collides, and where."""
+    return _collide(*items(svg))
+
+
+def _collide(frame: Box, found: list[Item]) -> list[tuple[str, Box]]:
+    """The collisions among a drawing's items (from items()).
 
     A label with its own background is checked through that background, which is a little
     larger than the text; other labels are checked as text.
     """
-    frame, found = items(svg)
     labels = [i.box for i in found if i.kind == "label"]
     plates = [i.box for i in found if i.kind == "box"]
     outlines = [i.box for i in found if i.kind == "outline"]
@@ -274,14 +200,15 @@ def page_collisions(page_html: str) -> list[str]:
     """One line per collision in a page's diagrams, naming each diagram by its caption.
 
     A comparison draws one diagram once per case, so a collision is reported once.
-    An SVG that isn't well-formed XML (not one Typst drew) is skipped.
+    An SVG that can't be measured (not one Typst drew) is skipped: one that isn't well-formed XML,
+    whose viewBox or transforms are junk, or whose <use> refers back to itself.
     """
     lines: list[str] = []
     for n, svg in enumerate(_SVG_RE.findall(page_html), 1):
         try:
-            frame, _ = items(svg)
-            found = collisions(svg)
-        except (ET.ParseError, ValueError):
+            frame, drawn = items(svg)
+            found = _collide(frame, drawn)
+        except (ET.ParseError, ValueError, LookupError, TypeError, RecursionError):
             continue
         name = _caption_of(page_html, svg) or f"diagram {n}"
         for what, box in found:

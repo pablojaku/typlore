@@ -6,7 +6,7 @@ from pathlib import Path
 
 from helpers import build, captured, make_repo, make_wiki, page, temp_dir
 from typlore.run import main as check
-from typlore.layout import Box, bounds, collisions, items, page_collisions, parse_transform, path_points
+from typlore.layout import Box, collisions, items, page_collisions
 
 GLYPH = '<symbol id="g" overflow="visible"><path d="M 0 0m 0 0h 5v 7h -5Z"/></symbol>'
 
@@ -43,13 +43,23 @@ def found(*body: str, **size) -> list[str]:
 
 
 class Geometry(unittest.TestCase):
-    def test_paths_are_read_with_relative_commands_curves_and_transforms(self):
-        points = path_points("M 0 0m 7 0c -3.8 0 -7 3.1 -7 7v 35h 10q 5 0 5 -5Z")
-        self.assertEqual(bounds(points, parse_transform(None)), Box(0, 0, 15, 42))
-        moved = parse_transform("translate(10 20) matrix(1 0 0 -1 2 8)")   # Typst's flipped text
-        self.assertEqual(bounds([(0, 0), (5, 7)], moved), Box(12, 21, 17, 28))
-        with self.assertRaises(ValueError):
-            parse_transform("skewX(10)")
+    def test_boxes_are_exact_for_curves_and_arcs_and_follow_every_transform(self):
+        arch = '<path fill="#dbeafe" d="M 0 50 C 0 -10 60 -10 60 50 Z"/>'    # control points at y -10, top at 5
+        dome = '<path fill="#dbeafe" transform="translate(100 20)" d="M 0 0 A 10 10 0 0 1 20 0 Z"/>'
+        lean = '<path fill="#dbeafe" transform="translate(150 60) skewX(45)" d="M 0 0h 10v 10h -10Z"/>'
+        frame, found = items(svg(arch, dome, lean, text(10, 70)))
+        got = [(i.kind, tuple(round(v, 3) for v in (i.box.x0, i.box.y0, i.box.x1, i.box.y1))) for i in found]
+        self.assertEqual(frame, Box(0, 0, 200, 100))
+        self.assertEqual(got, [("box", (0, 5, 60, 50)), ("box", (100, 10, 120, 20)),
+                               ("box", (150, 60, 170, 70)), ("label", (10, 70, 33, 77))])
+
+    def test_a_view_box_that_starts_off_zero_is_measured_from_its_own_corner(self):
+        # svgelements moves everything by the viewBox's origin, so the frame starts at 0 0 too
+        shifted = svg(node(30, 20)).replace('viewBox="0 0 200 100"', 'viewBox="20 10 200 100"')
+        frame, found = items(shifted)
+        self.assertEqual(frame, Box(0, 0, 200, 100))
+        self.assertEqual(found[0].box, Box(10, 10, 47, 31))
+        self.assertEqual(collisions(shifted), [])
 
 
 class Collisions(unittest.TestCase):
@@ -126,6 +136,23 @@ class PageCollisions(unittest.TestCase):
                      "<svg><not xml</svg>")
         # one label over two boxes is one line; the second figure repeats it, so it isn't listed again
         self.assertEqual(page_collisions(page_html), ['"Figure 1: Two cases": a label overlaps a box at 29% across, 6% down'])
+
+    def test_an_svg_the_parser_cannot_measure_is_skipped(self):
+        ns = 'xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'
+        box = '<path fill="#dbeafe" d="M 0 0h 9v 9h -9Z"/>'
+        broken = {
+            "junk viewBox": f'<svg {ns} viewBox="a b c d">{box}</svg>',                # TypeError
+            "short viewBox": f'<svg {ns} viewBox="0 0 200">{box}</svg>',
+            "short matrix": f'<svg {ns} viewBox="0 0 9 9"><g transform="matrix(1 0 0)">{box}</g></svg>',  # IndexError
+            "use of itself": f'<svg {ns} viewBox="0 0 9 9"><g id="a"><use xlink:href="#a"/></g></svg>',  # RecursionError
+            "uses in a loop": (f'<svg {ns} viewBox="0 0 9 9"><g id="a"><use xlink:href="#b"/></g>'
+                               '<g id="b"><use xlink:href="#a"/></g></svg>'),
+        }
+        for name, bad in broken.items():
+            with self.subTest(name):
+                self.assertEqual(page_collisions(f"<figure>{bad}</figure>{svg(node(10, 10), node(12, 12))}"),
+                                 ["diagram 2: two labels overlap at 14% across, 20% down",
+                                  "diagram 2: two boxes overlap at 15% across, 22% down"])
 
 
 CRAMPED = '''#let d = flow(
