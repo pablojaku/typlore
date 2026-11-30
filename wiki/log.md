@@ -59,3 +59,12 @@
 ## [2026-11-30] promote | 2 drafts
 - diagrams-as-data (changed)
 - python-package (changed)
+
+## [2026-11-30] update | typlore at 7fee2fa
+- Pages: diagrams-as-data, python-package moved to 7fee2fa (the phase label fixes, U50 to U54), as drafts in candidates/. The one cited range below the changed lines (typlore-diagram.typ, the legend) moved from 256-263 to 264-271 and was re-read: same text. The other ranges in typlore-diagram.typ (7-13, 35-43, 109-111) and layout.py line 1 are unchanged.
+- Check: PASS (11 pages, 254 citations, 0 warnings), drafts check and strict check of a scratch copy with the drafts promoted
+- Review: 215 cited claims: 215 supported, 0 partial, 0 unsupported, 0 pending; no claim changed, so none to review
+
+## [2026-11-30] promote | 2 drafts
+- diagrams-as-data (changed)
+- python-package (changed)

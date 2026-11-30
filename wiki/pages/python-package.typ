@@ -4,7 +4,7 @@
   slug: "python-package",
   title: "Where does each command live in typlore's Python package?",
   layer: "L3",
-  commit: "134bf2adbe901e91c155c6b5f3c49f6c45fb9811",
+  commit: "7fee2fa9cf5eaca9b71bc19ce2dfe46a1a0b3ba0",
   summary: "Five entry points in src/typlore, run through uv by five scripts, each ending with PASS or FAIL.",
   up: <check-run>,
 )[
