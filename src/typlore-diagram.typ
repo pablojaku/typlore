@@ -24,10 +24,12 @@
 // A flow can also carry phases: (label:, nodes:) boxes that group the nodes of one stage,
 // and a node can carry src: ("path", (first, last)), the code behind it, shown on click.
 //
-// Dark mode: every colour here is a fixed hex used only by this kit, and theme-css()
-// gives each one a dark partner, so a diagram is recoloured, never inverted.
+// Dark mode: every colour here is a fixed hex used only by this kit, with a dark partner. On
+// the site each element paints its own copy of its colours (typlore-keys.typ), and the
+// diagram's own CSS recolours them, so a diagram is recoloured, never inverted.
 
 #import "@preview/fletcher:0.5.8" as fletcher
+#import "typlore-keys.typ": _key-css, _key-map, _key-table, _plain
 
 #let _c(light, dark) = (light: rgb(light), dark: rgb(dark))
 
@@ -162,50 +164,34 @@
 
 // ---- drawing ----
 
-// Colour keys. A walkthrough is drawn once: every node and edge gets its own copy of its
-// palette colours, nudged by a few steps in one channel (invisible to the eye). Typst
-// writes each colour onto every shape and glyph it paints, so CSS can find "everything
-// node 3 painted" by colour, dim the rest, and recolour each key for dark themes.
-#let _byte(x) = int(calc.round(x / 100% * 255))
-#let _key(base, t) = {
-  let (r, g, b) = base.components(alpha: false).map(_byte)
-  let k = t + 1
-  rgb(r, g, if b + k <= 255 { b + k } else { b - k })
-}
-
-// Per element (node id, edge index as "e<i>", phase index as "p<i>"): role -> (paint,
-// palette colour it stands for). A node's first role is its fill (typlore.js relies on it).
-#let _keys(d) = {
-  let out = (:)
-  let ids = d.nodes.keys()
-  for (t, id) in ids.enumerate() {
-    let k = kinds.at(d.nodes.at(id).kind)
-    let roles = (fill: k.fill, stroke: k.stroke, ink: _ink, badge: _badge, badge-ink: _badge-ink)
-    out.insert(id, roles.pairs().map(((role, c)) => (role, (paint: _key(c.light, t), base: c))).to-dict())
+// A flow's elements: nodes by id, edges as "e<i>", phases as "p<i>". A node's first role is its
+// fill (typlore.js relies on it). An edge's or phase's label sits on a plate, the page's colour.
+#let _elements(d) = {
+  let out = ()
+  for (id, n) in d.nodes {
+    let k = kinds.at(n.kind)
+    out.push((id: id, kind: "node", name: id,
+      roles: (fill: k.fill, stroke: k.stroke, ink: _ink, badge: _badge, badge-ink: _badge-ink)))
   }
   for (j, e) in d.edges.enumerate() {
-    let t = ids.len() + j
-    out.insert("e" + str(j), (line: (paint: _key(_line.light, t), base: _line), ink: (paint: _key(_ink.light, t), base: _ink)))
+    out.push((id: "e" + str(j), kind: "edge", name: e.from + " → " + e.to,
+      roles: (line: _line, ink: _ink, plate: _surface)))
   }
   for (j, p) in d.phases.enumerate() {
-    let t = ids.len() + d.edges.len() + j
-    out.insert("p" + str(j), (line: (paint: _key(_phase-line.light, t), base: _phase-line),
-      ink: (paint: _key(_phase-ink.light, t), base: _phase-ink)))
+    let words = _plain(p.label).trim()   // a label of no words (an image) is named by its number
+    out.push((id: "p" + str(j), kind: "phase", name: if words == "" { str(j + 1) } else { words },
+      roles: (line: _phase-line, ink: _phase-ink, plate: _surface)))
   }
-  // Keys must not collide with each other or with a palette colour (CSS matches by value).
-  let all = out.values().map(r => r.values().map(c => c.paint.to-hex())).flatten()
-  let palette = _palette().map(c => c.light.to-hex())
-  assert(all.dedup().len() == all.len() and all.all(h => h not in palette),
-    message: "typlore: diagram colour keys collide; reorder or split the diagram")
   out
 }
+#let _keys(d) = _key-table(_elements(d), _palette())
 
 #let _badge-box(n, fill, ink) = box(
   fill: fill, radius: 99pt, inset: (x: 3.4pt, y: 1.8pt), baseline: 18%,
   text(fill: ink, size: 0.78em, weight: "bold", str(n)),
 )
 
-// Draw the diagram. keys: from _keys(d) for a walkthrough, none for plain palette colours.
+// Draw the diagram. keys: from _keys(d) on the site; none in print, for plain palette colours.
 // badges: node id -> step numbers shown on that node.
 #let render(d, keys: none, badges: (:)) = {
   set text(font: ("Helvetica Neue", "Helvetica", "Arial", "Libertinus Serif"), size: 11pt, fill: _ink.light)
@@ -229,7 +215,7 @@
   for (j, e) in d.edges.enumerate() {
     let id = "e" + str(j)
     let lab = if e.label == none { none } else { text(size: 0.85em, fill: paint(id, "ink", _ink), e.label) }
-    let args = (label: lab, label-fill: _surface.light, bend: e.bend, label-side: e.side,
+    let args = (label: lab, label-fill: paint(id, "plate", _surface), bend: e.bend, label-side: e.side,
       stroke: (paint: paint(id, "line", _line), thickness: 0.9pt, dash: if e.dashed { "dashed" } else { none }))
     if e.corner != none { args.insert("corner", e.corner) }
     items.push(fletcher.edge(label(e.from), label(e.to), e.marks, ..args))
@@ -244,7 +230,7 @@
       stroke: (paint: paint(id, "line", _phase-line), thickness: 0.8pt, dash: "dashed")))
     // "bounds": the plate fits the letters themselves, so it covers an accent above É and the tails of
     // g, j, p, q and y below, and the text is centred on the edge as the plate is.
-    let tag = box(fill: _surface.light, inset: (x: 3pt, y: 1pt),
+    let tag = box(fill: paint(id, "plate", _surface), inset: (x: 3pt, y: 1pt),
       text(size: 0.78em, weight: "bold", top-edge: "bounds", bottom-edge: "bounds", fill: paint(id, "ink", _phase-ink), p.label))
     // The box's true corner: x of its west side, y of its top or bottom side. Its own corner anchors
     // lie on the rounded corner, further above the edge the taller the box is.
@@ -280,8 +266,9 @@
 // text version (class tl-sr) is hidden from sight. It repeats the diagram, so the claim
 // review and search skip it.
 #let _sr(tag, body) = html.elem(tag, attrs: (class: "tl-sr"), body)
-#let _drawing(d, ..args) = html.elem("div", attrs: (class: "tl-drawing", "aria-hidden": "true"),
-  html.frame(render(d, ..args)))
+#let _drawing(d, keys, ..args) = html.elem("div",
+  attrs: (class: "tl-drawing", "aria-hidden": "true") + _key-map(_elements(d), keys),
+  html.frame(render(d, keys: keys, ..args)))
 
 #let _connection(d, e) = {
   let (a, b) = (d.nodes.at(e.from).label, d.nodes.at(e.to).label)
@@ -318,24 +305,14 @@
 // Every keyed diagram needs its own element id, for its own CSS.
 #let _ids = counter("typlore-diagram-id")
 
-#let _mix(key, base) = "color-mix(in srgb, " + key.to-hex() + ", " + base.dark.to-hex() + " var(--tl-darkness, 0%))"
 #let _paints(keys, id) = keys.at(id).values().map(c => c.paint.to-hex())
-// Shapes to dim: drawn paths and glyph copies (use), but not the glyph outlines in
-// <defs>. Those have no fill to re-light by, and Safari applies a rule on them to every
-// copy, so a lit node's label would stay dim.
-#let _shapes = " svg :is(path, use):not(defs *):not([fill=\"" + _surface.light.to-hex() + "\"])"
-
-// Dark-theme colours for a keyed diagram's colour keys.
-#let _key-css(sel, keys) = {
-  let rules = ()
-  for (_, roles) in keys {
-    for (_, c) in roles {
-      let h = c.paint.to-hex()
-      rules.push(sel + " svg [fill=\"" + h + "\"] { fill: " + _mix(c.paint, c.base) + "; }")
-      rules.push(sel + " svg [stroke=\"" + h + "\"] { stroke: " + _mix(c.paint, c.base) + "; }")
-    }
-  }
-  rules
+// Shapes to dim: drawn paths and glyph copies (use), but not the plates under labels, which
+// keep hiding what they cover, nor the glyph outlines in <defs>. Those have no fill to
+// re-light by, and Safari applies a rule on them to every copy, so a lit node's label would
+// stay dim.
+#let _shapes(keys) = {
+  let plates = keys.values().filter(r => "plate" in r).map(r => r.plate.paint) + (_surface.light,)
+  " svg :is(path, use):not(defs *):not(" + plates.map(c => "[fill=\"" + c.to-hex() + "\"]").join(", ") + ")"
 }
 
 // Under `scope`, re-light what focus f names. The caller dims everything first, with a
@@ -347,8 +324,8 @@
   let outlines = lit.nodes.map(id => keys.at(id).stroke) + lit.edges.map(id => keys.at(id).line)
   let strokes = outlines.map(c => "[stroke=\"" + c.paint.to-hex() + "\"]").join(", ")
   (
-    scope + _shapes + ":is(" + match + ") { opacity: 1; }",
-    scope + _shapes + ":is(" + strokes + ") { stroke-width: 1.8px; }",
+    scope + _shapes(keys) + ":is(" + match + ") { opacity: 1; }",
+    scope + _shapes(keys) + ":is(" + strokes + ") { stroke-width: 1.8px; }",
   )
 }
 
@@ -382,23 +359,16 @@
 
 // A still diagram with an optional legend, as a numbered figure.
 #let diagram-figure(d, caption: none, legend: true, cite: none) = {
-  if _sourced(d, cite).len() == 0 {
-    html.elem("div", attrs: (class: "tl-diagram"))[
-      #_figure([#_drawing(d) #_text-version(d)], caption)
-      #if legend { _legend(d) }
+  let keys = _keys(d)
+  _ids.step()
+  context {
+    let id = "tl-dia-" + str(_ids.get().first())
+    html.elem("div", attrs: (class: "tl-diagram", id: id))[
+      #html.elem("style", (_key-css("#" + id, keys) + _src-css("#" + id, d, keys, cite)).join("\n"))
+      #_figure([#_drawing(d, keys) #_text-version(d)], caption)
+      #if legend { _legend(d, hint: _sourced(d, cite).len() > 0) }
+      #_src-links(d, keys, cite)
     ]
-  } else {
-    let keys = _keys(d)
-    _ids.step()
-    context {
-      let id = "tl-dia-" + str(_ids.get().first())
-      html.elem("div", attrs: (class: "tl-diagram", id: id))[
-        #html.elem("style", (_key-css("#" + id, keys) + _src-css("#" + id, d, keys, cite)).join("\n"))
-        #_figure([#_drawing(d, keys: keys) #_text-version(d)], caption)
-        #if legend { _legend(d, hint: true) }
-        #_src-links(d, keys, cite)
-      ]
-    }
   }
 }
 
@@ -434,12 +404,12 @@
     let sel = "#" + id
     let on = sel + "[data-step=\"{n}\"]:not([data-step=\"0\"])"
     let css = _key-css(sel, keys) + _src-css(sel, d, keys, cite)
-    css.push(sel + "[data-step]:not([data-step=\"0\"])" + _shapes + " { opacity: 0.18; }")
+    css.push(sel + "[data-step]:not([data-step=\"0\"])" + _shapes(keys) + " { opacity: 0.18; }")
     for (i, f) in focuses.enumerate() { css += _light-css(on.replace("{n}", str(i + 1)), d, keys, f) }
     html.elem("div", attrs: (class: "tl-diagram tl-walk tl-walk-" + layout, id: id, "data-step": "0"))[
       #html.elem("style", css.join("\n"))
       #html.elem("div", attrs: (class: "tl-walk-figure"))[
-        #_figure([#_drawing(d, keys: keys, badges: badges) #_text-version(d)], caption)
+        #_figure([#_drawing(d, keys, badges: badges) #_text-version(d)], caption)
         #if legend { _legend(d, hint: _sourced(d, cite).len() > 0) }
         #_src-links(d, keys, cite)
       ]
@@ -474,14 +444,14 @@
     let id = "tl-cmp-" + str(_ids.get().first())
     let sel = "#" + id
     let css = _key-css(sel, keys) + _src-css(sel, d, keys, cite)
-    css.push(sel + " .tl-compare-case" + _shapes + " { opacity: 0.22; }")
+    css.push(sel + " .tl-compare-case" + _shapes(keys) + " { opacity: 0.22; }")
     for (i, f) in focuses.enumerate() { css += _light-css(sel + "-" + str(i + 1) + ".tl-compare-case", d, keys, f) }
     html.elem("div", attrs: (class: "tl-diagram tl-compare tl-compare-" + layout, id: id))[
       #html.elem("style", css.join("\n"))
       #_figure([#_text-version(d) #html.elem("div", attrs: (class: "tl-compare-cases"), cases.enumerate().map(((i, c)) => {
         html.elem("div", attrs: (class: "tl-compare-case", id: id + "-" + str(i + 1)))[
           #html.elem("p", attrs: (class: "tl-compare-title"))[#c.title #_highlighted(d, c)]
-          #_drawing(d, keys: keys)
+          #_drawing(d, keys)
           #if c.at("body", default: none) != none { html.elem("div", attrs: (class: "tl-compare-body"), c.body) }
         ]
       }).join())], caption)

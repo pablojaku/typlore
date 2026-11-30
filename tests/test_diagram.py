@@ -1,8 +1,9 @@
 """Tests for the diagram kit (src/typlore-diagram.typ): checks, walkthroughs, theming."""
 
+import re
 import unittest
 
-from helpers import SHA, build, captured, make_repo, make_wiki, page, temp_dir, text_versions
+from helpers import SHA, build, captured, colour_rules, drawings, make_repo, make_wiki, page, painted, temp_dir, text_versions
 from typlore.run import main as check
 from typlore.claims import extract_claims
 from typlore.search import page_sections
@@ -164,7 +165,7 @@ class DiagramKit(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         html = (wiki / "dist" / "intro.html").read_text()
         # Typst draws labels as glyph outlines: the drawing says nothing, so it is hidden
-        self.assertEqual(html.count('<div class="tl-drawing" aria-hidden="true"><svg'), html.count("<svg"))
+        self.assertEqual(len(re.findall(r'<div class="tl-drawing" aria-hidden="true"[^>]*><svg', html)), html.count("<svg"))
         (text,) = text_versions(html)
         self.assertEqual(text, "The diagram as text. Boxes: Alpha (Agent or person, in Prepare) Beta (Stored state) "
                                "Connections: Alpha to Beta: goes Beta to Alpha (dashed) Alpha, linked to Beta "
@@ -194,14 +195,115 @@ class DiagramKit(unittest.TestCase):
         self.assertNotIn("as text", after.claim)       # a marker after a diagram claims the figure, not its text version
         self.assertNotIn("Highlighted", " ".join(s["text"] for s in page_sections(html)))
 
-    def test_dark_theme_recolours_the_palette_instead_of_inverting(self):
-        result, dist = self.compile("#diagram-figure(d, caption: [Flow])")
+    def test_each_key_shows_its_palette_colour_in_either_theme(self):
+        # a key is a nudged copy of a palette colour: the page shows the palette colour itself,
+        # light or dark, in every kind of drawing, for every key (plates included)
+        flow = FLOW.replace("  edges:", '  phases: ((label: [Prepare], nodes: ("a",)),),\n  edges:')
+        body = ("#diagram-figure(d, caption: [Still])\n" + f"#walkthrough(d, {STEPS})\n"
+                '#compare(d, cases: ((title: [One], node: "a"), (title: [Two], node: "b")))')
+        wiki = make_wiki(self.project, self.project / "repo", {"intro": flow + page("intro", SHA, body=body)})
+        result = build(wiki)
         self.assertEqual(result.returncode, 0, result.stderr)
-        css = (dist / "typlore.css").read_text()
-        self.assertIn('.tl-diagram svg [fill="#dbeafe"]', css)  # actor fill
-        self.assertIn("var(--tl-darkness, 0%)", css)
-        self.assertIn('fill="#dbeafe"', (dist / "intro.html").read_text())
+        html = (wiki / "dist" / "intro.html").read_text()
+        palette = colour_rules((wiki / "dist" / "typlore.css").read_text(), ".tl-diagram")
+        self.assertEqual(palette[("fill", "#dbeafe")], ("#dbeafe", "#1c3554"))   # the actor fill
+        found = drawings(html)
+        for sel, (keys, _) in zip(("#tl-dia-1", "#tl-walk-2", "#tl-cmp-3"), found):
+            rules = colour_rules(html, sel)
+            for key in keys["keys"]:
+                with self.subTest(sel=sel, key=key):
+                    light, dark = rules[("fill", key)]
+                    self.assertEqual(rules[("stroke", key)], (light, dark))
+                    self.assertEqual(palette[("fill", light)], (light, dark))
+        # node a paints the actor fill nudged by one step, and shows the actor fill; a plate shows the page's colour
+        self.assertIn('fill="#dbeaff"', html)
+        self.assertNotIn('fill="#dbeafe"', html)
+        still = colour_rules(html, "#tl-dia-1")
+        self.assertEqual(still[("fill", "#dbeaff")], ("#dbeafe", "#1c3554"))
+        plate = next(c for c, (_, role) in found[0][0]["keys"].items() if role == "plate")
+        self.assertEqual(still[("fill", plate)], ("#fffffe", "#16181b"))
 
+    def test_every_drawing_maps_each_colour_it_paints_to_an_element_and_a_role(self):
+        flow = FLOW.replace("  edges:", '  phases: ((label: [Prepare _it_], nodes: ("a",)),),\n  edges:')
+        body = ("#diagram-figure(d, caption: [Still])\n" + f"#walkthrough(d, {STEPS})\n"
+                '#compare(d, cases: ((title: [One], node: "a"), (title: [Two], node: "b")))')
+        wiki = make_wiki(self.project, self.project / "repo", {"intro": flow + page("intro", SHA, body=body)})
+        result = build(wiki)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = drawings((wiki / "dist" / "intro.html").read_text())
+        self.assertEqual(len(found), 4)   # the still, the walkthrough, and the compare's two cases
+        for keys, svg in found:
+            self.assertEqual(keys["elements"], [["node", "a"], ["node", "b"], ["edge", "a → b"], ["phase", "Prepare it"]])
+            self.assertLessEqual(painted(svg), set(keys["keys"]))   # no colour that isn't a key
+            roles = {tuple(keys["keys"][c]) for c in painted(svg)}
+            # the plates under the edge's and the phase's labels are their own, not the page's colour
+            self.assertLessEqual({(0, "fill"), (0, "ink"), (2, "line"), (2, "ink"), (2, "plate"),
+                                  (3, "line"), (3, "ink"), (3, "plate")}, roles)
+
+    def test_dimming_spares_the_plates_and_lighting_shows_a_part_whole(self):
+        flow = FLOW.replace("  edges:", '  phases: ((label: [Prepare], nodes: ("a",)),),\n  edges:')
+        body = (f"#walkthrough(d, {STEPS})\n"
+                '#compare(d, cases: ((title: [One], node: "a"), (title: [Two], node: "b")))')
+        wiki = make_wiki(self.project, self.project / "repo", {"intro": flow + page("intro", SHA, body=body)})
+        self.assertEqual(build(wiki).returncode, 0)
+        html = (wiki / "dist" / "intro.html").read_text()
+        keys = drawings(html)[0][0]["keys"]
+        key = {tuple(v): c for c, v in keys.items()}   # (element, role) -> its colour
+        plates = sorted(c for c, (_, role) in keys.items() if role == "plate")
+        self.assertEqual(plates, ["#fffffa", "#fffffb"])   # the page's #fffffe, nudged for edge 0 and phase 0
+        lines = html.splitlines()
+        # the walkthrough's and the compare's dimming: never a plate (it keeps hiding what it covers)
+        for dim in (next(line for line in lines if line.endswith("{ opacity: 0.18; }")),
+                    next(line for line in lines if line.endswith("{ opacity: 0.22; }"))):
+            self.assertIn(':not(defs *):not([fill="#fffffb"], [fill="#fffffa"], [fill="#fffffe"])', dim)
+        # step 1 and case 1 light node a: its box and label by their fill, and its phase's outline and label
+        for lit in (next(line for line in lines if line.startswith('#tl-walk-1[data-step="1"]') and "opacity: 1" in line),
+                    next(line for line in lines if line.startswith("#tl-cmp-2-1.") and "opacity: 1" in line)):
+            for part in (f'[fill="{key[0, "fill"]}"]', f'[fill="{key[0, "ink"]}"]',
+                         f'[stroke="{key[3, "line"]}"]', f'[fill="{key[3, "ink"]}"]'):
+                self.assertIn(part, lit)
+            self.assertNotIn(key[1, "fill"], lit)   # node b stays dim
+
+    def test_a_drawing_has_at_most_255_parts(self):
+        # each part paints its own copy of each colour, a step apart in one channel: 255 fit
+        def flow(edges: int) -> str:
+            return ('#let d = flow(nodes: (a: (pos: (0, 0), label: [A]), b: (pos: (1, 0), label: [B])), '
+                    'edges: (' + '("a", "b"),' * edges + '))\n#diagram-figure(d)')
+        result, dist = self.compile(flow(253))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (keys, svg), = drawings((dist / "intro.html").read_text())
+        self.assertEqual(len(keys["elements"]), 255)
+        self.assertEqual(len(keys["keys"]), 2 * 5 + 253 * 3)   # every key its own colour
+        self.assertLessEqual(painted(svg), set(keys["keys"]))
+        result, _ = self.compile(flow(254))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("a drawing has 256 parts (nodes, edges and phases, or participants and messages); "
+                      "at most 255 fit; split it", result.stderr)
+
+    def test_keys_that_would_collide_stop_the_build(self):
+        # the kit's palette can't collide (each colour has its own red and green, and only blue
+        # moves): two colours that differ in blue alone show the check is there
+        result, _ = self.compile(
+            '#import "../../src/typlore-keys.typ": _key-table\n'
+            '#let (one, two) = ((light: rgb("#102030"), dark: black), (light: rgb("#102031"), dark: black))\n'
+            '#_key-table(((id: "a", kind: "node", name: "a", roles: (fill: one)),), (one, two))')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("typlore: diagram colour keys collide", result.stderr)
+
+    def test_a_phase_is_named_by_all_its_words(self):
+        flow = ('#let d = flow(\n'
+                '  nodes: (a: (pos: (0, 0), label: [A]), b: (pos: (1, 0), label: [B]), c: (pos: (2, 0), label: [C]),\n'
+                '          e: (pos: (3, 0), label: [E])),\n'
+                '  edges: (("a", "b"), ("b", "c"), ("c", "e")),\n'
+                '  phases: ((label: [Don\'t "stop"], nodes: ("a",)), (label: [#text(weight: "bold")[Build] it], nodes: ("b",)),\n'
+                '           (label: [#upper[Ship] it], nodes: ("c",)), (label: box(width: 8pt, height: 6pt), nodes: ("e",))),\n'
+                ')\n#diagram-figure(d)')
+        result, dist = self.compile(flow)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (keys, _), = drawings((dist / "intro.html").read_text())
+        # styled words and quotes are kept; a label of no words is named by the phase's number
+        self.assertEqual([name for kind, name in keys["elements"] if kind == "phase"],
+                         ['Don\'t "stop"', "Build it", "Ship it", "4"])
 
 if __name__ == "__main__":
     unittest.main()

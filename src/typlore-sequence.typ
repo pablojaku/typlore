@@ -17,11 +17,13 @@
 // Participants are drawn left to right in the order given, each with its kind's colour, and
 // the kit's legend. Messages run top to bottom, numbered on their arrows; a reply is dashed.
 // A message's body, which can cite, is listed under the drawing with the same number, the
-// way a walkthrough lists its steps. Colours are the kit's palette, so theme-css() recolours
-// them for dark mode, and a hidden text version tells screen readers the same sequence.
+// way a walkthrough lists its steps. Each participant and message paints its own colour keys
+// (typlore-keys.typ), so the diagram's own CSS recolours it for dark mode and the layout check
+// knows what each shape is. A hidden text version tells screen readers the same sequence.
 
 #import "@preview/fletcher:0.5.8" as fletcher
 #import "typlore-diagram.typ" as _kit: kinds
+#import "typlore-keys.typ": _key-css, _key-map, _key-table
 
 // Normalise a message: ("a", "b") or ("a", "b", [label]), or (from:, to:, label:, reply:, body:).
 #let _message(m) = {
@@ -38,6 +40,8 @@
   assert(participants.len() >= 2, message: "typlore: a sequence needs two or more participants")
   let nodes = (:)
   for (id, p) in participants {
+    assert(id.match(regex("^m\\d+$")) == none,
+      message: "typlore: participant id " + id + " is reserved (m<n> names messages)")
     assert(type(p) == dictionary and "label" in p,
       message: "typlore: participant " + id + " needs a label: (label: [...], kind: \"actor\")")
     let p = (kind: "component", src: none) + p
@@ -56,10 +60,24 @@
   (nodes: nodes, messages: msgs, spacing: spacing, phases: ())
 }
 
+// A sequence's elements: participants by id, messages as "m<n>". Like a flow's nodes, a
+// participant's first role is its fill; a message's label sits on a plate, the page's colour.
+#let _elements(s) = {
+  let out = s.nodes.pairs().map(((id, p)) => (id: id, kind: "participant", name: id, roles: (
+    fill: kinds.at(p.kind).fill, stroke: kinds.at(p.kind).stroke, ink: _kit._ink, line: _kit._phase-line)))
+  for (n, m) in s.messages.enumerate() {
+    out.push((id: "m" + str(n + 1), kind: "message", name: str(n + 1), roles: (line: _kit._line,
+      ink: _kit._ink, plate: _kit._surface, badge: _kit._badge, badge-ink: _kit._badge-ink)))
+  }
+  out
+}
+
 // Draw the sequence: participant boxes on top, a dashed lifeline under each, one row per
-// message (a message to itself loops back and takes a row and a half).
-#let render-sequence(s) = {
+// message (a message to itself loops back and takes a row and a half). keys: from
+// _key-table() on the site; none in print, for plain palette colours.
+#let render-sequence(s, keys: none) = {
   set text(font: ("Helvetica Neue", "Helvetica", "Arial", "Libertinus Serif"), size: 11pt, fill: _kit._ink.light)
+  let paint(id, role, base) = if keys == none { base.light } else { keys.at(id).at(role).paint }
   let ids = s.nodes.keys()
   let rows = ()
   let y = 1
@@ -70,21 +88,23 @@
   let items = ()
   for (i, id) in ids.enumerate() {
     let (p, k) = (s.nodes.at(id), kinds.at(s.nodes.at(id).kind))
-    items.push(fletcher.node((i, 0), p.label, name: label("tl-seq-" + id),
-      fill: k.fill.light, stroke: k.stroke.light + 0.8pt, corner-radius: 5pt, inset: 7pt))
+    items.push(fletcher.node((i, 0), text(fill: paint(id, "ink", _kit._ink), p.label), name: label("tl-seq-" + id),
+      fill: paint(id, "fill", k.fill), stroke: paint(id, "stroke", k.stroke) + 0.8pt, corner-radius: 5pt, inset: 7pt))
     items.push(fletcher.edge(label("tl-seq-" + id), (i, y), "-",
-      stroke: (paint: _kit._phase-line.light, thickness: 0.8pt, dash: "dashed")))
+      stroke: (paint: paint(id, "line", _kit._phase-line), thickness: 0.8pt, dash: "dashed")))
   }
   for (n, m) in s.messages.enumerate() {
-    let (a, b, r) = (ids.position(x => x == m.from), ids.position(x => x == m.to), rows.at(n))
-    let stroke = (paint: _kit._line.light, thickness: 0.9pt, dash: if m.reply { "dashed" } else { none })
-    let tag = text(size: 0.85em)[#_kit._badge-box(n + 1, _kit._badge.light, _kit._badge-ink.light)#if m.label != none [ #m.label]]
+    let (a, b, r, id) = (ids.position(x => x == m.from), ids.position(x => x == m.to), rows.at(n), "m" + str(n + 1))
+    let stroke = (paint: paint(id, "line", _kit._line), thickness: 0.9pt, dash: if m.reply { "dashed" } else { none })
+    let badge = _kit._badge-box(n + 1, paint(id, "badge", _kit._badge), paint(id, "badge-ink", _kit._badge-ink))
+    let tag = text(size: 0.85em, fill: paint(id, "ink", _kit._ink))[#badge#if m.label != none [ #m.label]]
+    let plate = paint(id, "plate", _kit._surface)
     if a == b {
       items.push(fletcher.edge((a, r), (a + 0.4, r), (a + 0.4, r + 0.55), (a, r + 0.55), "-}>", stroke: stroke,
-        label: tag, label-side: left, label-anchor: "west", label-sep: 4pt, label-fill: _kit._surface.light))
+        label: tag, label-side: left, label-anchor: "west", label-sep: 4pt, label-fill: plate))
     } else {
       items.push(fletcher.edge((a, r), (b, r), "-}>", stroke: stroke, label: tag,
-        label-side: if b > a { left } else { right }, label-fill: _kit._surface.light))
+        label-side: if b > a { left } else { right }, label-fill: plate))
     }
   }
   fletcher.diagram(spacing: s.spacing, ..items)
@@ -104,16 +124,26 @@
 // The messages that have a body, numbered like their arrows.
 #let explained(s) = s.messages.enumerate().filter(((n, m)) => m.body != none)
 
-#let sequence-figure(s, caption: none, legend: true) = html.elem("div", attrs: (class: "tl-diagram tl-sequence"))[
-  #_kit._figure([
-    #html.elem("div", attrs: (class: "tl-drawing", "aria-hidden": "true"), html.frame(render-sequence(s)))
-    #_text-version(s)
-  ], caption)
-  #if legend { _kit._legend(s) }
-  #if explained(s).len() > 0 {
-    html.elem("ol", attrs: (class: "tl-seq-steps"), explained(s).map(((n, m)) => html.elem("li", attrs: ("data-message": str(n + 1)))[
-      #if m.label != none { html.elem("strong", m.label) }
-      #m.body
-    ]).join())
+#let sequence-figure(s, caption: none, legend: true) = {
+  let elements = _elements(s)
+  let keys = _key-table(elements, _kit._palette())
+  _kit._ids.step()
+  context {
+    let id = "tl-dia-" + str(_kit._ids.get().first())
+    html.elem("div", attrs: (class: "tl-diagram tl-sequence", id: id))[
+      #html.elem("style", _key-css("#" + id, keys).join("\n"))
+      #_kit._figure([
+        #html.elem("div", attrs: (class: "tl-drawing", "aria-hidden": "true") + _key-map(elements, keys),
+          html.frame(render-sequence(s, keys: keys)))
+        #_text-version(s)
+      ], caption)
+      #if legend { _kit._legend(s) }
+      #if explained(s).len() > 0 {
+        html.elem("ol", attrs: (class: "tl-seq-steps"), explained(s).map(((n, m)) => html.elem("li", attrs: ("data-message": str(n + 1)))[
+          #if m.label != none { html.elem("strong", m.label) }
+          #m.body
+        ]).join())
+      }
+    ]
   }
-]
+}

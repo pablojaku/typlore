@@ -182,3 +182,27 @@ def text_versions(html: str) -> list[str]:
     """What a screen reader gets in place of each drawing, highlight and all, in page order."""
     from typlore.claims import TEXT_VERSION, all_text, parse, walk
     return [all_text(n) for n in walk(parse(html)) if TEXT_VERSION in n.classes]
+
+
+def drawings(html: str) -> list[tuple[dict, str]]:
+    """Each kit drawing on a page, in page order: its colour-key map (data-tl-key-map) and its SVG."""
+    import html as html_lib
+    import json
+    import re
+    found = re.findall(r'<div class="tl-drawing"[^>]*?data-tl-key-map="([^"]*)"[^>]*>\s*(<svg\b.*?</svg>)', html, re.S)
+    return [(json.loads(html_lib.unescape(keys)), svg) for keys, svg in found]
+
+
+def colour_rules(css: str, sel: str) -> dict[tuple[str, str], tuple[str, str]]:
+    """The theme rules under `sel` that paint a colour attribute: (attribute, colour) -> the
+    (light, dark) pair it shows, mixed by --tl-darkness."""
+    import re
+    rule = (re.escape(sel) + r' svg \[(fill|stroke)="(#[0-9a-f]{6})"\] \{ \1: color-mix\(in srgb, '
+            r'(#[0-9a-f]{6}), (#[0-9a-f]{6}) var\(--tl-darkness, 0%\)\); \}')
+    return {(attr, c): (light, dark) for attr, c, light, dark in re.findall(rule, css)}
+
+
+def painted(svg: str) -> set[str]:
+    """Every colour a drawing paints with: its fill and stroke attributes."""
+    import re
+    return set(re.findall(r'(?:fill|stroke)="(#[0-9a-f]{6})"', svg))

@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from helpers import build, make_repo, make_wiki, page, temp_dir, text_versions
+from helpers import build, colour_rules, drawings, make_repo, make_wiki, page, painted, temp_dir, text_versions
 from typlore.claims import extract_claims
 from typlore.layout import page_collisions
 
@@ -40,7 +40,8 @@ class Diagrams(unittest.TestCase):
         sha = make_repo(project / "repo", {"README.md": "one\ntwo\n"})
         wiki = make_wiki(project, project / "repo", {"intro": page("intro", sha, body=body)})
         result = build(wiki)
-        html = (wiki / "dist" / "intro.html").read_text() if result.returncode == 0 else ""
+        self.dist = wiki / "dist"
+        html = (self.dist / "intro.html").read_text() if result.returncode == 0 else ""
         return result, html
 
     def test_a_sequence_is_drawn_once_with_a_legend_and_told_in_order_as_text(self):
@@ -54,6 +55,35 @@ class Diagrams(unittest.TestCase):
             "system). Messages, in order: Agent to ghr: ghr call ghr, to itself: waits its turn ghr to GitHub: "
             "GET /search GitHub to ghr: 200 + headers (reply)"])
         self.assertEqual(page_collisions(html), [])
+
+    def test_a_sequence_maps_each_colour_it_paints_to_a_participant_or_message(self):
+        result, html = self.compile(SEQUENCE + "#sequence-figure(s)")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (keys, svg), = drawings(html)
+        self.assertEqual(keys["elements"], [["participant", "agent"], ["participant", "ghr"], ["participant", "gh"],
+                                            ["message", "1"], ["message", "2"], ["message", "3"], ["message", "4"]])
+        self.assertLessEqual(painted(svg), set(keys["keys"]))   # no colour that isn't a key
+        roles = {tuple(keys["keys"][c]) for c in painted(svg)}
+        self.assertLessEqual({(0, "fill"), (0, "ink"), (0, "line"), (3, "line"), (3, "ink"), (3, "plate"),
+                              (3, "badge"), (3, "badge-ink")}, roles)
+        self.assertIn('svg [fill="' + next(c for c, r in keys["keys"].items() if r == [0, "fill"]) + '"]', html)
+
+    def test_each_key_of_a_sequence_shows_its_palette_colour_in_either_theme(self):
+        result, html = self.compile(SEQUENCE + "#sequence-figure(s)")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        palette = colour_rules((self.dist / "typlore.css").read_text(), ".tl-diagram")
+        (keys, _), = drawings(html)
+        rules = colour_rules(html, "#tl-dia-1")
+        for key in keys["keys"]:   # participants and messages: lines, ink, plates, badges
+            with self.subTest(key=key):
+                light, dark = rules[("fill", key)]
+                self.assertEqual(rules[("stroke", key)], (light, dark))
+                self.assertEqual(palette[("fill", light)], (light, dark))
+
+    def test_a_participant_may_not_take_a_message_name(self):
+        result, _ = self.compile(SEQUENCE.replace("gh: (", "m2: (").replace('"gh"', '"m2"') + "#sequence-figure(s)")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("participant id m2 is reserved (m<n> names messages)", result.stderr)
 
     def test_explained_messages_keep_their_arrow_numbers_and_read_as_claims(self):
         result, html = self.compile(SEQUENCE + "#sequence-figure(s)")
