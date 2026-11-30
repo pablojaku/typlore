@@ -74,6 +74,9 @@ class Collisions(unittest.TestCase):
         self.assertEqual(found(outline, legend, node(40, 35)), [])
         self.assertEqual(found(outline, legend, node(40, 35), tag(130, 40)), ["a label crosses a phase outline"])
         self.assertEqual(found(outline, node(125, 35)), ["a box crosses a phase outline"])
+        # Only a label with its own plate may sit there: not loose text, not a box.
+        self.assertEqual(found(outline, text(30, 16.5)), ["a label crosses a phase outline"])
+        self.assertEqual(found(outline, node(25, 9.5)), ["a box crosses a phase outline"])
 
     def test_a_label_near_a_phase_edge_but_not_on_it_is_not_the_phases_label(self):
         outline = rect(20, 20, 120, 50, dashed=True)   # edges at y 20 and 70; a tag is 9 tall
@@ -81,6 +84,12 @@ class Collisions(unittest.TestCase):
         for y in (14.7, 14.9, 64.7, 66.3):
             with self.subTest(middle=y + 4.5):
                 self.assertEqual(found(outline, tag(37, y)), ["a label crosses a phase outline"])
+
+    def test_a_phase_label_may_sit_on_its_own_outline_only(self):
+        upper, lower = rect(20, 10, 120, 40, dashed=True), rect(20, 52, 120, 40, dashed=True)
+        label = tag(30, 47.5)                      # the lower phase's label, reaching 2.5 into the upper phase
+        self.assertEqual(found(upper, lower, label), ["a label crosses a phase outline"])
+        self.assertEqual(found(lower, label), [])
 
     def test_anything_past_the_drawing_edge_sticks_out(self):
         self.assertEqual(found(node(10, 10), w=40), ["a box sticks out of the drawing"])
@@ -162,6 +171,18 @@ EVERY_WAY = '''#let d = flow(
 #compare(d, caption: [Cases], cases: ((title: [Yes], route: ("a", "b"), body: [A.]), (title: [No], node: "c", body: [B.])))
 '''
 
+# Two phases, one above the other, both labelled at the top: the lower label sits on the edge
+# the two phases face each other with.
+STACKED = '''#let d = flow(
+  nodes: (a: (pos: (0, 0), label: [Read the list]), b: (pos: (1, 0), label: [Rank them]),
+          c: (pos: (0, 1), label: [Fetch details]), e: (pos: (1, 1), label: [Print])),
+  edges: (("a", "b"), ("b", "c"), ("c", "e")),
+  phases: ((label: [First board], nodes: ("a", "b")), (label: [Last board], nodes: ("c", "e"))),
+  spacing: SPACING,
+)
+#diagram-figure(d, caption: [Stacked])
+'''
+
 
 class RealDiagrams(unittest.TestCase):
     """The kit's own drawings, compiled by Typst."""
@@ -209,6 +230,16 @@ class RealDiagrams(unittest.TestCase):
         html = (wiki / "dist" / "intro.html").read_text()
         self.assertGreaterEqual(len(re.findall(r"<svg", html)), 3)
         self.assertEqual(page_collisions(html), [])
+
+    def test_stacked_phases_whose_label_meets_the_other_phase_are_found_and_room_clears_them(self):
+        close = self.wiki("(17mm, 9mm)", STACKED)   # the default spacing
+        self.assertEqual(build(close).returncode, 0)
+        lines = page_collisions((close / "dist" / "intro.html").read_text())
+        self.assertTrue(lines and all(line.startswith('"Figure 1: Stacked": a label crosses a phase outline')
+                                      for line in lines), lines)
+        roomy = self.wiki("(17mm, 16mm)", STACKED)
+        self.assertEqual(build(roomy).returncode, 0)
+        self.assertEqual(page_collisions((roomy / "dist" / "intro.html").read_text()), [])
 
     def test_a_phase_label_wider_than_its_phase_is_found(self):
         wiki = self.wiki("", WIDE_LABEL)

@@ -217,7 +217,6 @@ def collisions(svg: str) -> list[tuple[str, Box]]:
     backings = [p for p in plates if _backing(p, labels)]
     bare = [t for t in labels if not any(p.holds(t) for p in backings)]
     loose = [t for t in bare if not any(p.holds(t) for p in plates)]   # text in no box at all
-    legends = [p for p in backings if any(_legend(o, p) and _crosses(o, p) for o in outlines)]
 
     def name(b: Box) -> str:
         return "a box" if b in plates and b not in backings else "a label"
@@ -241,9 +240,9 @@ def collisions(svg: str) -> list[tuple[str, Box]]:
                 pair = sorted([name(a), name(b)])
                 what = {("a box", "a box"): "two boxes overlap", ("a label", "a label"): "two labels overlap"}
                 out.append((what.get(tuple(pair), "a label overlaps a box"), a if a in backings else b))
-    for o in outlines:
-        for b in [p for p in plates if p not in legends] + loose:
-            if _crosses(o, b):
+    for o in outlines:   # a phase's own label may sit on its outline, and only on its own
+        for b in plates + loose:
+            if _crosses(o, b) and not (b in backings and _legend(o, b)):
                 out.append((f"{name(b)} crosses a phase outline", b))
     for b in plates + loose:
         if not frame.holds(b):
