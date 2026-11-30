@@ -147,6 +147,15 @@ WIDE_LABEL = '''#let d = flow(
 #diagram-figure(d, caption: [Wide])
 '''
 
+# The same, on the rightmost phase: the label runs past the drawing's right edge.
+WIDE_LAST = '''#let d = flow(
+  nodes: (a: (pos: (0, 0), label: [Agent]), b: (pos: (1, 0), label: [Lock])),
+  edges: (("a", "b"),),
+  phases: ((label: [A label much wider than the box], nodes: ("b",)),),
+)
+#diagram-figure(d, caption: [Wide])
+'''
+
 # Phase labels whose letters reach past the usual text box: an accent above É, the tails of g, p,
 # q and y below the line the text sits on.
 DESCENDERS = '''#let d = flow(
@@ -219,6 +228,16 @@ class RealDiagrams(unittest.TestCase):
             self.assertLess(abs((top + bottom) / 2 - y), 0.5, "the text, not only its plate, is centred on the edge")
             self.assertTrue(all(0.5 < pad < 1.5 for pad in (top - plate.y0, plate.y1 - bottom)), "a 1 pt pad around the text")
 
+    def test_a_phase_label_adds_no_blank_space_beside_the_drawing(self):
+        wiki = self.wiki("", PHASES)   # its leftmost and rightmost parts are phases
+        self.assertEqual(build(wiki).returncode, 0)
+        drawing = re.search(r"<svg[\s\S]*?</svg>", (wiki / "dist" / "intro.html").read_text())
+        assert drawing is not None
+        frame, found = items(drawing.group(0))
+        outlines = [i.box for i in found if i.kind == "outline"]
+        self.assertLess(min(o.x0 for o in outlines) - frame.x0, 1, (frame, outlines))
+        self.assertLess(frame.x1 - max(o.x1 for o in outlines), 1, (frame, outlines))
+
     def test_a_phase_label_with_accents_or_descenders_is_its_phases_own_label(self):
         wiki = self.wiki("", DESCENDERS)
         self.assertEqual(build(wiki).returncode, 0)
@@ -247,6 +266,18 @@ class RealDiagrams(unittest.TestCase):
         lines = page_collisions((wiki / "dist" / "intro.html").read_text())
         self.assertTrue(lines and all(line.startswith('"Figure 1: Wide": a label crosses a phase outline') for line in lines),
                         lines)
+
+    def test_a_phase_label_wider_than_the_last_phase_sticks_out_of_the_drawing(self):
+        wiki = self.wiki("", WIDE_LAST)
+        self.assertEqual(build(wiki).returncode, 0)
+        lines = page_collisions((wiki / "dist" / "intro.html").read_text())
+        self.assertEqual({line.split('": ', 1)[1].split(" at ")[0] for line in lines},
+                         {"a label crosses a phase outline", "a label sticks out of the drawing"}, lines)
+
+    def test_a_phase_label_starts_9_pt_in_with_right_to_left_text_too(self):
+        wiki = self.wiki("", '#set text(lang: "ar")\n' + PHASES)
+        self.assertEqual(build(wiki).returncode, 0)
+        self.assertEqual(page_collisions((wiki / "dist" / "intro.html").read_text()), [])
 
     def test_a_label_longer_than_the_gap_is_found_and_room_clears_it(self):
         tight = self.wiki("(6mm, 9mm)")

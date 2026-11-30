@@ -250,7 +250,13 @@
     // lie on the rounded corner, further above the edge the taller the box is.
     let side = if p.at("at", default: "top") == "top" { ".north" } else { ".south" }
     let corner = (label("tl-phase-" + str(j) + ".west"), "|-", label("tl-phase-" + str(j) + side))
-    items.push(fletcher.node(corner, context move(dx: measure(tag).width / 2 + 9pt, tag), stroke: none, inset: 0pt))
+    // The node has no width, so the label does not widen the drawing: it hangs 9 pt in from the
+    // corner (past the 7 pt rounding), placed rather than moved. `left`, not the default `start`,
+    // which is the right side when the page's text runs right to left.
+    items.push(fletcher.node(corner, context {
+      let size = measure(tag)
+      box(width: 0pt, height: size.height, place(left, dx: 9pt, box(width: size.width, tag)))
+    }, stroke: none, inset: 0pt))
   }
   fletcher.diagram(spacing: d.spacing, edge-corner-radius: 4pt, crossing-fill: _surface.light, ..items)
 }
