@@ -70,26 +70,44 @@ class Collisions(unittest.TestCase):
 
     def test_only_a_phase_label_may_sit_on_a_phase_outline(self):
         outline = rect(20, 20, 120, 50, dashed=True)
-        legend = tag(30, 16)                       # set into the top edge, near the left end
+        legend = tag(29, 16)                       # set into the top edge, 9 in, where the kit puts it
         self.assertEqual(found(outline, legend, node(40, 35)), [])
         self.assertEqual(found(outline, legend, node(40, 35), tag(130, 40)), ["a label crosses a phase outline"])
         self.assertEqual(found(outline, node(125, 35)), ["a box crosses a phase outline"])
-        # Only a label with its own plate may sit there: not loose text, not a box.
-        self.assertEqual(found(outline, text(30, 16.5)), ["a label crosses a phase outline"])
-        self.assertEqual(found(outline, node(25, 9.5)), ["a box crosses a phase outline"])
+        # Only a label with its own plate may sit there, 9 in on the edge: not loose text, not a box.
+        self.assertEqual(found(outline, text(29, 16.5)), ["a label crosses a phase outline"])
+        self.assertEqual(found(outline, node(29, 9.5)), ["a box crosses a phase outline"])
 
     def test_a_label_near_a_phase_edge_but_not_on_it_is_not_the_phases_label(self):
         outline = rect(20, 20, 120, 50, dashed=True)   # edges at y 20 and 70; a tag is 9 tall
-        # An edge label, 17 in, its middle 0.8 or 0.6 above the top edge, or 0.8 above or below the bottom one.
+        # A label 9 in, where a phase label starts, its middle 0.8 or 0.6 above the top edge, or 0.8 above or
+        # below the bottom one: off the edge by more than 0.5, so not the phase's own.
         for y in (14.7, 14.9, 64.7, 66.3):
             with self.subTest(middle=y + 4.5):
-                self.assertEqual(found(outline, tag(37, y)), ["a label crosses a phase outline"])
+                self.assertEqual(found(outline, tag(29, y)), ["a label crosses a phase outline"])
 
     def test_a_phase_label_may_sit_on_its_own_outline_only(self):
         upper, lower = rect(20, 10, 120, 40, dashed=True), rect(20, 52, 120, 40, dashed=True)
-        label = tag(30, 47.5)                      # the lower phase's label, reaching 2.5 into the upper phase
+        label = tag(29, 47.5)                      # the lower phase's label, reaching 2.5 into the upper phase
         self.assertEqual(found(upper, lower, label), ["a label crosses a phase outline"])
         self.assertEqual(found(lower, label), [])
+
+    def test_a_phase_label_is_known_by_its_place_9_in_and_one_to_a_phase(self):
+        outline = rect(20, 20, 120, 50, dashed=True)   # its own label would start 9 in, at x 29
+        for x in (24, 37, 60, 28.4, 29.6):             # a label centred on the top edge, off the place by over 0.5
+            with self.subTest(x=x):
+                self.assertEqual(found(outline, tag(x, 15.5)), ["a label crosses a phase outline"])
+        for x in (28.6, 29.4):                         # within 0.5 of the place: the phase's own
+            with self.subTest(x=x):
+                self.assertEqual(found(outline, tag(x, 15.5)), [])
+        # It must end before the outline's 7 pt right corner (x 133): 16 glyphs end at 128, 17 at 134.
+        self.assertEqual(found(outline, tag(29, 15.5, 16)), [])
+        self.assertEqual(found(outline, tag(29, 15.5, 17)), ["a label crosses a phase outline"])
+        # Two labels where a phase's own label goes, one on each edge: neither is known to be the phase's.
+        self.assertEqual(found(outline, tag(29, 15.5), tag(29, 65.5)), ["a label crosses a phase outline"] * 2)
+        # Two stacked outlines 0.4 apart: a label on both their edges belongs to neither.
+        upper, lower = rect(20, 10, 120, 40, dashed=True), rect(20, 50.4, 120, 40, dashed=True)
+        self.assertEqual(found(upper, lower, tag(29, 45.9)), ["a label crosses a phase outline"] * 2)
 
     def test_anything_past_the_drawing_edge_sticks_out(self):
         self.assertEqual(found(node(10, 10), w=40), ["a box sticks out of the drawing"])

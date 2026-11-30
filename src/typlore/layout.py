@@ -178,16 +178,17 @@ def _crosses(outline: Box, b: Box) -> bool:
 
 
 CORNER = 7.0  # pt: a phase outline's corner radius (`corner-radius: 7pt` in typlore-diagram.typ)
+INSET = 9.0   # pt: a phase label starts this far in from its outline (`place(left, dx: 9pt)` there)
 
 
 def _legend(outline: Box, b: Box) -> bool:
-    """A phase's own label: set into the outline's top or bottom edge, near its left end, and
-    ending before the right corner. A longer label runs out of its phase and is reported.
-    The kit centres a phase label exactly on its edge, so a plate off it by more than TOL is
-    some other label lying across the outline."""
+    """Where a phase's own label goes: centred on the outline's top or bottom edge, starting INSET
+    in from its left side, and ending before its right corner. The kit puts it exactly there, so
+    a plate off that place by more than TOL is some other label lying across the outline, and a
+    label too long for its phase runs out of it and is reported."""
     mid = (b.y0 + b.y1) / 2
     on_edge = abs(mid - outline.y0) <= TOL or abs(mid - outline.y1) <= TOL
-    return on_edge and outline.x0 - TOL <= b.x0 <= outline.x0 + 24 and b.x1 <= outline.x1 - CORNER + TOL
+    return on_edge and abs(b.x0 - (outline.x0 + INSET)) <= TOL and b.x1 <= outline.x1 - CORNER + TOL
 
 
 PAD = 11.0  # pt: a filled shape that pads its text by less than this, both ways, is the text's backing
@@ -217,6 +218,13 @@ def collisions(svg: str) -> list[tuple[str, Box]]:
     backings = [p for p in plates if _backing(p, labels)]
     bare = [t for t in labels if not any(p.holds(t) for p in backings)]
     loose = [t for t in bare if not any(p.holds(t) for p in plates)]   # text in no box at all
+    # Each outline's own label: the one plate in its place, and in no other outline's place.
+    # Two candidates for one outline, or one for two outlines, and no one's label is known.
+    own: dict[Box, Box] = {}
+    for o in outlines:
+        mine = [p for p in backings if _legend(o, p)]
+        if len(mine) == 1 and [q for q in outlines if _legend(q, mine[0])] == [o]:
+            own[o] = mine[0]
 
     def name(b: Box) -> str:
         return "a box" if b in plates and b not in backings else "a label"
@@ -242,7 +250,7 @@ def collisions(svg: str) -> list[tuple[str, Box]]:
                 out.append((what.get(tuple(pair), "a label overlaps a box"), a if a in backings else b))
     for o in outlines:   # a phase's own label may sit on its outline, and only on its own
         for b in plates + loose:
-            if _crosses(o, b) and not (b in backings and _legend(o, b)):
+            if _crosses(o, b) and own.get(o) != b:
                 out.append((f"{name(b)} crosses a phase outline", b))
     for b in plates + loose:
         if not frame.holds(b):
