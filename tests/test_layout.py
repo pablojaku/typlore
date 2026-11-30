@@ -122,14 +122,24 @@ PHASES = '''#let d = flow(
 #diagram-figure(d, caption: [Phases])
 '''
 
-# A phase around one small node, with a label that runs past the box's right end. The label has
-# no g, j, p, q or y, whose descenders the check misreads as a collision of their own.
+# A phase around one small node, with a label that runs past the box's right end.
 WIDE_LABEL = '''#let d = flow(
   nodes: (a: (pos: (0, 0), label: [Agent]), b: (pos: (0, 1), label: [Lock]), c: (pos: (3, 1), label: [Read])),
   edges: (("a", "b"), ("b", "c")),
   phases: ((label: [A label much wider than the box], nodes: ("b",), at: "bottom"),),
 )
 #diagram-figure(d, caption: [Wide])
+'''
+
+# Phase labels whose letters reach past the usual text box: an accent above É, the tails of g, p,
+# q and y below the line the text sits on.
+DESCENDERS = '''#let d = flow(
+  nodes: (a: (pos: (0, 0), label: [Agent]), b: (pos: (1, 0), label: [Lock]), c: (pos: (2, 0), label: [Gap]),
+          d: (pos: (4, 0), label: [Send]), e: (pos: (5, 0), label: [Answer])),
+  edges: (("a", "b"), ("b", "c"), ("c", "d"), ("d", "e")),
+  phases: ((label: [Prepare query], nodes: ("a", "b", "c"), at: "bottom"), (label: [Étape, typing], nodes: ("d", "e"))),
+)
+#diagram-figure(d, caption: [Descenders])
 '''
 
 
@@ -160,9 +170,18 @@ class RealDiagrams(unittest.TestCase):
             label = [p for p in plates if o.x0 <= p.x0 <= o.x0 + 24 and p.y0 < max(o.y0, o.y1) and p.y1 > min(o.y0, o.y1)
                      and min(abs((p.y0 + p.y1) / 2 - o.y0), abs((p.y0 + p.y1) / 2 - o.y1)) < 5]
             self.assertEqual(len(label), 1, o)
-            mid = (label[0].y0 + label[0].y1) / 2
-            self.assertLess(abs(mid - (o.y1 if edge == "bottom" else o.y0)), 0.5, (edge, o, label[0]))
-            self.assertAlmostEqual(label[0].x0 - o.x0, 9.0, delta=0.5, msg="9 pt in: clear of the 7 pt corner")
+            plate, y = label[0], o.y1 if edge == "bottom" else o.y0
+            self.assertLess(abs((plate.y0 + plate.y1) / 2 - y), 0.5, (edge, o, plate))
+            self.assertAlmostEqual(plate.x0 - o.x0, 9.0, delta=0.5, msg="9 pt in: clear of the 7 pt corner")
+            text = [i.box for i in found if i.kind == "label" and plate.holds(i.box)]
+            top, bottom = min(t.y0 for t in text), max(t.y1 for t in text)
+            self.assertLess(abs((top + bottom) / 2 - y), 0.5, "the text, not only its plate, is centred on the edge")
+            self.assertTrue(all(0.5 < pad < 1.5 for pad in (top - plate.y0, plate.y1 - bottom)), "a 1 pt pad around the text")
+
+    def test_a_phase_label_with_accents_or_descenders_is_its_phases_own_label(self):
+        wiki = self.wiki("", DESCENDERS)
+        self.assertEqual(build(wiki).returncode, 0)
+        self.assertEqual(page_collisions((wiki / "dist" / "intro.html").read_text()), [])
 
     def test_a_phase_label_wider_than_its_phase_is_found(self):
         wiki = self.wiki("", WIDE_LABEL)

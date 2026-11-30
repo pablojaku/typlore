@@ -242,8 +242,10 @@
     let inset = if p.nodes.any(n => d.nodes.at(n).kind == "decision" and d.nodes.at(n).shape == auto) { 24pt } else { 12pt }
     items.push(fletcher.node(enclose: p.nodes.map(label), name: box-name, inset: inset, corner-radius: 7pt,
       stroke: (paint: paint(id, "line", _phase-line), thickness: 0.8pt, dash: "dashed")))
+    // "bounds": the plate fits the letters themselves, so it covers an accent above É and the tails of
+    // g, j, p, q and y below, and the text is centred on the edge as the plate is.
     let tag = box(fill: _surface.light, inset: (x: 3pt, y: 1pt),
-      text(size: 0.78em, weight: "bold", fill: paint(id, "ink", _phase-ink), p.label))
+      text(size: 0.78em, weight: "bold", top-edge: "bounds", bottom-edge: "bounds", fill: paint(id, "ink", _phase-ink), p.label))
     // The box's true corner: x of its west side, y of its top or bottom side. Its own corner anchors
     // lie on the rounded corner, further above the edge the taller the box is.
     let side = if p.at("at", default: "top") == "top" { ".north" } else { ".south" }
