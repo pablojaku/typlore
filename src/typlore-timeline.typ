@@ -21,13 +21,18 @@
   e
 }
 
-#let timeline(caption: none, events: ()) = {
+// A timeline's scene (typlore-diagram.typ): its events, checked, in the order given.
+#let timeline-scene(events) = {
   assert(events.len() >= 2, message: "typlore: timeline() needs two or more events")
+  (events: events.map(event))
+}
+
+#let timeline(caption: none, events: ()) = {
   let dot(e) = html.elem("span", attrs: (class: "tl-timeline-dot" + if e.kind != none { " tl-k-" + e.kind } else { "" },
     "aria-hidden": "true"))
   // The parts are joined with no space between them: a space would be a grid cell too.
   // The claim review reads an event as: At v1.0, "No cache": Every call asks GitHub.
-  html.elem("div", attrs: (class: "tl-timeline"), _kit.numbered-figure(html.elem("ol", events.map(event).map(e => html.elem("li",
+  html.elem("div", attrs: (class: "tl-timeline"), _kit.numbered-figure(html.elem("ol", timeline-scene(events).events.map(e => html.elem("li",
     attrs: (class: "tl-timeline-event"),
     html.elem("span", attrs: (class: "tl-timeline-at"), e.at)
     + html.elem("span", attrs: (class: "tl-timeline-mark"), dot(e))

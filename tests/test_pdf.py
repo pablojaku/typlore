@@ -125,6 +125,7 @@ class PdfBuild(unittest.TestCase):
         self.assertIn(" Read ", flat[flat.index("Reader[7]"):flat.index("1 Ask The reader asks.")])
         self.assertIn("1 Ask The reader asks. [8] 2 Read The wiki answers.", flat)
         self.assertIn("Reads Stored", flat)
+        self.assertIn("1 asks The reader asks. [11]", flat)   # an explained message's line has its arrow's number
 
 
 class LeftOut(unittest.TestCase):

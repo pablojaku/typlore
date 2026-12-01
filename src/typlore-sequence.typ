@@ -121,10 +121,13 @@
   #html.elem("ol", s.messages.map(m => html.elem("li", message-text(s, m))).join())
 ]
 
-// The messages that have a body, numbered like their arrows.
-#let explained(s) = s.messages.enumerate().filter(((n, m)) => m.body != none)
+// A sequence's scene (typlore-diagram.typ): its legend, and steps, the messages that have a
+// body, each (n:, title:, body:), numbered like their arrows.
+#let sequence-scene(s) = _kit.diagram-scene(s) + (steps: s.messages.enumerate()
+  .filter(((n, m)) => m.body != none).map(((n, m)) => (n: n + 1, title: m.label, body: m.body)))
 
 #let sequence-figure(s, caption: none, legend: true) = {
+  let scene = sequence-scene(s)
   let keys = _kit._keys(_elements(s))
   _kit._ids.step()
   context {
@@ -135,10 +138,10 @@
         #key-drawing(keys, paint => render-sequence(s, paint: paint))
         #_text-version(s)
       ], caption)
-      #if legend { _kit._legend(_kit.diagram-scene(s)) }
-      #if explained(s).len() > 0 {
-        html.elem("ol", attrs: (class: "tl-seq-steps"), explained(s).map(((n, m)) => html.elem("li", attrs: ("data-message": str(n + 1)))[
-          #if m.label != none { html.elem("strong", m.label) }
+      #if legend { _kit._legend(scene) }
+      #if scene.steps.len() > 0 {
+        html.elem("ol", attrs: (class: "tl-seq-steps"), scene.steps.map(m => html.elem("li", attrs: ("data-message": str(m.n)))[
+          #if m.title != none { html.elem("strong", m.title) }
           #m.body
         ]).join())
       }

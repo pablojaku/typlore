@@ -1,9 +1,12 @@
 """Tests for sequence diagrams (src/typlore-sequence.typ) and timelines (src/typlore-timeline.typ)."""
 
+import json
 import re
+import subprocess
 import unittest
+from typing import Any
 
-from helpers import build, colour_rules, drawings, make_repo, make_wiki, page, painted, temp_dir, text_versions
+from helpers import ROOT, build, colour_rules, drawings, make_repo, make_wiki, page, painted, temp_dir, text_versions
 from typlore.claims import extract_claims
 from typlore.layout import page_collisions
 
@@ -27,6 +30,32 @@ TIMELINE = '''#timeline(caption: [Its history.], events: (
   (at: [v1.4], title: [Disk cache], kind: "store", body: [Answers are kept.#src("README.md", lines: 2)]),
   (at: [2026-11-20], title: [Budgets]),
 ))'''
+
+
+def ask(code: str) -> Any:
+    """Evaluate Typst `code` with the sequence and timeline files in scope."""
+    res = subprocess.run(["typst", "eval", 'import "/typlore-sequence.typ": *\nimport "/typlore-timeline.typ": *\n' + code,
+                          "--root", str(ROOT / "src"), "--features", "html"], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+class Scenes(unittest.TestCase):
+    """A scene is what a figure shows, worked out once; the site and the print twin both draw it."""
+
+    def test_a_sequence_lists_each_message_that_has_a_body_under_its_arrows_number(self):
+        got = ask('let s = sequence(participants: (b: (label: "B", kind: "store"), a: (label: "A", kind: "actor")),\n'
+                  '  messages: (("a", "b", "plain"), (from: "b", to: "a", label: "told", body: "Why."),\n'
+                  '             (from: "a", to: "a", body: "Bare.")))\n'
+                  'sequence-scene(s)')
+        # messages 2 and 3 have a body; the legend is in the kit's order, not the participants'
+        self.assertEqual(got, {"legend": ["actor", "store"], "sourced": [],
+                               "steps": [{"n": 2, "title": "told", "body": "Why."}, {"n": 3, "title": None, "body": "Bare."}]})
+
+    def test_a_timeline_keeps_its_events_in_the_order_given_and_fills_in_kind_and_body(self):
+        got = ask('timeline-scene(((at: "v2", title: "Later", kind: "store", body: "Kept."), (at: "v1", title: "First")))')
+        self.assertEqual(got, {"events": [{"kind": "store", "body": "Kept.", "at": "v2", "title": "Later"},
+                                          {"kind": None, "body": None, "at": "v1", "title": "First"}]})
 
 
 class Diagrams(unittest.TestCase):
