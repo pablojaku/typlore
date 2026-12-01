@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from typlore.claims import ANSWER, EXAMPLE, EXAMPLE_LABEL, EXAMPLE_SIDE, SCOPE, Node, parse, walk
+from typlore.built_page import ANSWER, EXAMPLE, EXAMPLE_LABEL, EXAMPLE_SIDE, SCOPE, Node, parse, walk
 from typlore.command import Parser, guarded
 from typlore.config import Config, load_config
 from typlore.findings import CheckError

@@ -180,7 +180,7 @@ def in_terminal(argv: list[str], *, answer: str, prompt: bytes, timeout: float) 
 
 def text_versions(html: str) -> list[str]:
     """What a screen reader gets in place of each drawing, highlight and all, in page order."""
-    from typlore.claims import TEXT_VERSION, all_text, parse, walk
+    from typlore.built_page import TEXT_VERSION, all_text, parse, walk
     return [all_text(n) for n in walk(parse(html)) if TEXT_VERSION in n.classes]
 
 

@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from typlore.claims import CALLOUT, CALLOUT_TITLE, HEADINGS, PANEL, SITE, SOURCES, Node, all_text, parse, walk
+from typlore.built_page import CALLOUT, CALLOUT_TITLE, HEADINGS, PANEL, SITE, SOURCES, Node, all_text, parse, walk
 
 INDEX = "search-index.js"
 _OWN_SECTION = {PANEL, CALLOUT}

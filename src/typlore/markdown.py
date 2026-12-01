@@ -1,7 +1,7 @@
 """A built wiki page's HTML as GitHub Markdown: what the page template writes inside an
 answer and an example (paragraphs, lists, inline code, code blocks, strong, emphasis, links).
 
-What a reader never sees stays out (claims.hidden). A citation marker becomes a footnote
+What a reader never sees stays out (built_page.hidden). A citation marker becomes a footnote
 reference when there are Notes to number it, and is dropped when there are none.
 """
 from __future__ import annotations
@@ -9,8 +9,8 @@ from __future__ import annotations
 import re
 from urllib.parse import quote
 
+from typlore.built_page import Node, all_text, hidden, is_marker, marker_number
 from typlore.cites import Citation, Citations
-from typlore.claims import CITE_MARKER, Node, all_text, hidden
 
 _ESCAPED = re.compile(r"([\\`*_\[\]<>])")
 _TIDY = re.compile(r"(?P<code>`+[^`\n]*`+)|(?P<gap>\s+)(?=[.,;:!?)])|(?P<runs>\s{2,})")
@@ -136,12 +136,8 @@ class Converter:
         for child in node.children:
             if isinstance(child, str):
                 yield child
-            elif not hidden(child) and not self._marker(child):
+            elif not hidden(child) and not is_marker(child):
                 yield from self._raw(child)
-
-    @staticmethod
-    def _marker(node: Node) -> bool:
-        return node.tag == "sup" and CITE_MARKER in node.classes
 
     def inline(self, nodes: list) -> str:
         out: list[str] = []
@@ -150,7 +146,7 @@ class Converter:
                 out.append(escape(re.sub(r"\s+", " ", node)))
             elif hidden(node):
                 continue
-            elif self._marker(node):
+            elif is_marker(node):
                 ref = self._footnote(node)
                 if ref:
                     if out:
@@ -191,11 +187,6 @@ class Converter:
     def _footnote(self, marker: Node) -> str:
         if self.notes is None:
             return ""
-        label = next((c.attrs.get("aria-label") or "" for c in _anchors(marker)), "")
-        n = re.search(r"(\d+)\s*$", label)
-        cite = next((c for c in self.cites.on(self.page) if n and c.n == int(n[1])), None)
+        n = marker_number(marker)
+        cite = next((c for c in self.cites.on(self.page) if c.n == n), None)
         return f"[^{self.notes.ref(cite)}]" if cite else ""
-
-
-def _anchors(node: Node):
-    return (c for c in node.children if isinstance(c, Node) and c.tag == "a")
