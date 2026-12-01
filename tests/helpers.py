@@ -203,3 +203,84 @@ def painted(svg: str) -> set[str]:
     """Every colour a drawing paints with: its fill and stroke attributes."""
     import re
     return set(re.findall(r'(?:fill|stroke)="(#[0-9a-f]{6})"', svg))
+
+
+GLYPH = '<symbol id="g" overflow="visible"><path d="M 0 0m 0 0h 5v 7h -5Z"/></symbol>'
+
+
+def svg(*body: str, w: float = 200, h: float = 100) -> str:
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+            f'viewBox="0 0 {w} {h}"><defs>{GLYPH}</defs><g>{"".join(body)}</g></svg>')
+
+
+def text(x: float, top: float, n: int = 4, fill: str = "#000000") -> str:
+    """A run of n glyphs, each 5 wide and 7 tall, set the way Typst sets text (y flipped, a fill
+    on each glyph). It covers x to x + 6n - 1, and top to top + 7."""
+    uses = "".join(f'<use xlink:href="#g" x="{6 * i}" y="0" fill="{fill}"/>' for i in range(n))
+    return f'<g transform="matrix(1 0 0 -1 {x} {top + 7})">{uses}</g>'
+
+
+def rect(x: float, y: float, w: float, h: float, fill: str = "none", stroke: str = "#9aa5b1") -> str:
+    dash = ' stroke-dasharray="3 3"' if fill == "none" else ""
+    return f'<path fill="{fill}" stroke="{stroke}"{dash} transform="translate({x} {y})" d="M 0 0h {w}v {h}h -{w}Z"/>'
+
+
+class Drawing:
+    """A drawing written by hand the way the kit draws: each element paints colours of its own,
+    and the map names them (what typlore-keys.typ writes in data-tl-key-map)."""
+
+    def __init__(self, w: float = 200, h: float = 100):
+        self.w, self.h, self.body, self.elements, self.keys = w, h, [], [], {}
+
+    def element(self, kind: str, name: str) -> int:
+        self.elements.append([kind, name])
+        return len(self.elements) - 1
+
+    def paint(self, owner: int, role: str) -> str:
+        colour = f"#{len(self.keys) + 1:06x}"
+        self.keys[colour] = [owner, role]
+        return colour
+
+    def node(self, x: float, y: float, n: int = 4, name: str = "a", width: float | None = None) -> "Drawing":
+        """A box with its label inside, padded 7 on every side like the kit's nodes."""
+        el = self.element("node", name)
+        self.body += [rect(x, y, width or 6 * n - 1 + 14, 21, fill=self.paint(el, "fill")),
+                      text(x + 7, y + 7, n, fill=self.paint(el, "ink"))]
+        return self
+
+    def tag(self, x: float, y: float, n: int = 4, kind: str = "edge", name: str = "a → b", drop: float = 1) -> "Drawing":
+        """A label on its own plate, 9 tall: an edge's, or with kind="phase" a phase's.
+        drop: how far below the plate's top the text starts (1 centres it)."""
+        el = self.element(kind, name) if kind == "edge" else self.elements.index([kind, name])
+        self.body += [rect(x, y, 6 * n - 1 + 4, 9, fill=self.paint(el, "plate")),
+                      text(x + 2, y + drop, n, fill=self.paint(el, "ink"))]
+        return self
+
+    def phase(self, x: float, y: float, w: float, h: float, name: str = "Prepare") -> "Drawing":
+        """A phase's dashed outline. Its own label: tag(..., kind="phase", name=name)."""
+        el = self.element("phase", name)
+        self.body.append(rect(x, y, w, h, stroke=self.paint(el, "line")))
+        return self
+
+    def add(self, *body: str) -> "Drawing":
+        """Anything in no element's colours: text or shapes drawn by hand."""
+        self.body += body
+        return self
+
+    def key_map(self) -> dict:
+        return {"elements": self.elements, "keys": self.keys}
+
+    def svg(self) -> str:
+        return svg(*self.body, w=self.w, h=self.h)
+
+    def measured(self):
+        """The drawing as the layout check reads it (typlore.layout.Measured)."""
+        from typlore import built_page, layout
+        return layout.measure(built_page.Drawing(self.svg(), self.key_map(), None))
+
+    def collisions(self) -> list:
+        from typlore import layout
+        return layout.collisions(self.measured())
+
+    def found(self) -> list[str]:
+        return [what for what, _, _ in self.collisions()]

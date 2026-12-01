@@ -6,99 +6,63 @@ import re
 import unittest
 from pathlib import Path
 
-from helpers import build, captured, drawings, make_repo, make_wiki, page, temp_dir
+from helpers import Drawing, build, captured, make_repo, make_wiki, page, rect, svg, temp_dir, text
+from typlore import built_page
 from typlore.run import main as check
-from typlore.layout import Box, collisions, items, page_collisions
-
-GLYPH = '<symbol id="g" overflow="visible"><path d="M 0 0m 0 0h 5v 7h -5Z"/></symbol>'
-
-
-def svg(*body: str, w: float = 200, h: float = 100) -> str:
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-            f'viewBox="0 0 {w} {h}"><defs>{GLYPH}</defs><g>{"".join(body)}</g></svg>')
-
-
-def text(x: float, top: float, n: int = 4, fill: str = "#000000") -> str:
-    """A run of n glyphs, each 5 wide and 7 tall, set the way Typst sets text (y flipped, a fill
-    on each glyph). It covers x to x + 6n - 1, and top to top + 7."""
-    uses = "".join(f'<use xlink:href="#g" x="{6 * i}" y="0" fill="{fill}"/>' for i in range(n))
-    return f'<g transform="matrix(1 0 0 -1 {x} {top + 7})">{uses}</g>'
-
-
-def rect(x: float, y: float, w: float, h: float, fill: str = "none", stroke: str = "#9aa5b1") -> str:
-    dash = ' stroke-dasharray="3 3"' if fill == "none" else ""
-    return f'<path fill="{fill}" stroke="{stroke}"{dash} transform="translate({x} {y})" d="M 0 0h {w}v {h}h -{w}Z"/>'
-
-
-class Drawing:
-    """A drawing written by hand the way the kit draws: each element paints colours of its own,
-    and the map names them (what typlore-keys.typ writes in data-tl-key-map)."""
-
-    def __init__(self, w: float = 200, h: float = 100):
-        self.w, self.h, self.body, self.elements, self.keys = w, h, [], [], {}
-
-    def element(self, kind: str, name: str) -> int:
-        self.elements.append([kind, name])
-        return len(self.elements) - 1
-
-    def paint(self, owner: int, role: str) -> str:
-        colour = f"#{len(self.keys) + 1:06x}"
-        self.keys[colour] = [owner, role]
-        return colour
-
-    def node(self, x: float, y: float, n: int = 4, name: str = "a", width: float | None = None) -> "Drawing":
-        """A box with its label inside, padded 7 on every side like the kit's nodes."""
-        el = self.element("node", name)
-        self.body += [rect(x, y, width or 6 * n - 1 + 14, 21, fill=self.paint(el, "fill")),
-                      text(x + 7, y + 7, n, fill=self.paint(el, "ink"))]
-        return self
-
-    def tag(self, x: float, y: float, n: int = 4, kind: str = "edge", name: str = "a → b", drop: float = 1) -> "Drawing":
-        """A label on its own plate, 9 tall: an edge's, or with kind="phase" a phase's.
-        drop: how far below the plate's top the text starts (1 centres it)."""
-        el = self.element(kind, name) if kind == "edge" else self.elements.index([kind, name])
-        self.body += [rect(x, y, 6 * n - 1 + 4, 9, fill=self.paint(el, "plate")),
-                      text(x + 2, y + drop, n, fill=self.paint(el, "ink"))]
-        return self
-
-    def phase(self, x: float, y: float, w: float, h: float, name: str = "Prepare") -> "Drawing":
-        """A phase's dashed outline. Its own label: tag(..., kind="phase", name=name)."""
-        el = self.element("phase", name)
-        self.body.append(rect(x, y, w, h, stroke=self.paint(el, "line")))
-        return self
-
-    def add(self, *body: str) -> "Drawing":
-        """Anything in no element's colours: text or shapes drawn by hand."""
-        self.body += body
-        return self
-
-    def collisions(self) -> list[tuple[str, Box, list[str]]]:
-        return collisions(svg(*self.body, w=self.w, h=self.h), {"elements": self.elements, "keys": self.keys})
-
-    def found(self) -> list[str]:
-        return [what for what, _, _ in self.collisions()]
+from typlore.layout import Box, Element, Measured, collisions, measure, page_collisions
 
 
 class Geometry(unittest.TestCase):
     def test_boxes_are_exact_for_curves_and_arcs_and_follow_every_transform(self):
         arch = '<path fill="#dbeafe" d="M 0 50 C 0 -10 60 -10 60 50 Z"/>'    # control points at y -10, top at 5
-        dome = '<path fill="#dbeafe" transform="translate(100 20)" d="M 0 0 A 10 10 0 0 1 20 0 Z"/>'
+        dome = '<path fill="#DBEAFF" transform="translate(100 20)" d="M 0 0 A 10 10 0 0 1 20 0 Z"/>'
         lean = '<path fill="none" stroke="#9AA5B1" transform="translate(150 60) skewX(45)" d="M 0 0h 10v 10h -10Z"/>'
-        frame, found = items(svg(arch, dome, lean, text(10, 70, fill="#1F2933")))
-        got = [(i.kind, tuple(round(v, 3) for v in (i.box.x0, i.box.y0, i.box.x1, i.box.y1)), i.fill, i.stroke)
-               for i in found]
-        self.assertEqual(frame, Box(0, 0, 200, 100))
-        self.assertEqual(got, [("shape", (0, 5, 60, 50), "#dbeafe", None), ("shape", (100, 10, 120, 20), "#dbeafe", None),
-                               ("shape", (150, 60, 170, 70), None, "#9aa5b1"), ("text", (10, 70, 33, 77), "#1f2933", None)])
+        key_map = {"elements": [["node", "a"], ["node", "b"], ["phase", "p"]],   # the map's colours are lower case
+                   "keys": {"#dbeafe": [0, "fill"], "#dbeaff": [1, "fill"], "#9aa5b1": [2, "line"], "#1f2933": [2, "ink"]}}
+        m = measure(built_page.Drawing(svg(arch, dome, lean, text(10, 70, fill="#1F2933")), key_map, None))
+
+        def near(b: Box) -> tuple:
+            return tuple(round(v, 3) for v in (b.x0, b.y0, b.x1, b.y1))
+        a, b, p = m.elements
+        self.assertEqual((m.frame, m.loose), (Box(0, 0, 200, 100), ()))
+        self.assertEqual([near(a.box), near(b.box), near(p.outline), near(p.text[0])],
+                         [(0, 5, 60, 50), (100, 10, 120, 20), (150, 60, 170, 70), (10, 70, 33, 77)])
 
     def test_a_view_box_that_starts_off_zero_is_measured_from_its_own_corner(self):
         # svgelements moves everything by the viewBox's origin, so the frame starts at 0 0 too
         drawing = Drawing().node(30, 20)
-        shifted = svg(*drawing.body).replace('viewBox="0 0 200 100"', 'viewBox="20 10 200 100"')
-        frame, found = items(shifted)
-        self.assertEqual(frame, Box(0, 0, 200, 100))
-        self.assertEqual(found[0].box, Box(10, 10, 47, 31))
-        self.assertEqual(collisions(shifted, {"elements": drawing.elements, "keys": drawing.keys}), [])
+        shifted = drawing.svg().replace('viewBox="0 0 200 100"', 'viewBox="20 10 200 100"')
+        m = measure(built_page.Drawing(shifted, drawing.key_map(), None))
+        self.assertEqual(m.frame, Box(0, 0, 200, 100))
+        self.assertEqual(m.elements[0].box, Box(10, 10, 47, 31))
+        self.assertEqual(collisions(m), [])
+
+    def test_a_drawing_is_read_into_its_elements_each_with_its_box_plate_outline_and_text(self):
+        drawing = Drawing().node(10, 40).tag(60, 44).phase(5, 30, 100, 40).tag(14, 25.5, kind="phase", name="Prepare")
+        line = drawing.paint(1, "line")
+        drawing.add(f'<path fill="{line}" transform="translate(50 46)" d="M 0 0l 5 2l -5 2Z"/>',   # an arrowhead
+                    rect(52, 42, 6, 6, stroke=line),                                               # a hollow mark
+                    rect(150, 5, 20, 10, fill="#dbeafe", stroke="#000005"),   # filled by hand, in the phase's line colour
+                    text(150, 80, 2))                                         # written by hand
+        self.assertEqual(drawing.measured(), Measured(Box(0, 0, 200, 100), (
+            Element("node", "a", box=Box(10, 40, 47, 61), text=(Box(17, 47, 40, 54),)),
+            Element("edge", "a → b", plate=Box(60, 44, 87, 53), text=(Box(62, 45, 85, 52),)),
+            Element("phase", "Prepare", plate=Box(14, 25.5, 41, 34.5), outline=Box(5, 30, 105, 70),
+                    text=(Box(16, 26.5, 39, 33.5),)),
+        ), loose=(Box(150, 80, 161, 87),)))
+
+    def test_a_drawing_with_no_map_is_read_as_text_in_no_elements_colour(self):
+        drawing = Drawing().node(10, 10)
+        for key_map in (None, {"elements": drawing.elements, "keys": {"#000001": [1, "fill"]}}):   # no map; an owner past the list
+            with self.subTest(key_map):
+                self.assertEqual(measure(built_page.Drawing(drawing.svg(), key_map, None)),
+                                 Measured(Box(0, 0, 200, 100), (), loose=(Box(17, 17, 40, 24),)))
+
+    def test_a_view_box_whose_size_is_not_numbers_cannot_be_measured(self):
+        junk = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 a b"></svg>'
+        with self.assertRaises(ValueError):
+            measure(built_page.Drawing(junk, None, None))
+        self.assertEqual(page_collisions(junk), [])   # the check skips it
 
 
 class Collisions(unittest.TestCase):
@@ -111,6 +75,17 @@ class Collisions(unittest.TestCase):
         self.assertEqual([(what, who) for what, _, who in found],
                          [("a label overlaps a box", ["edge a → b", "node a"]),
                           ("a label overlaps a box", ["edge a → b", "node b"])])
+
+    def test_collisions_come_in_the_maps_order_whatever_order_the_drawing_paints_in(self):
+        drawing = Drawing().node(10, 10).node(60, 10, name="b").tag(45, 2)
+        drawing.body.reverse()   # the kit's order: an edge's label is painted before the nodes
+        self.assertEqual([who for _, _, who in drawing.collisions()],
+                         [["edge a → b", "node a"], ["edge a → b", "node b"]])
+
+    def test_two_boxes_painted_against_the_maps_order_are_named_in_its_order_at_the_first_ones_place(self):
+        drawing = Drawing().node(10, 10).node(30, 20, name="b")
+        drawing.body.reverse()   # node b is painted first
+        self.assertEqual(drawing.collisions(), [("two boxes overlap", Box(10, 10, 47, 31), ["node a", "node b"])])
 
     def test_labels_that_overlap_and_boxes_that_overlap_are_reported(self):
         self.assertEqual(Drawing().tag(10, 10).tag(25, 12, name="b → c").found(), ["two labels overlap"])
@@ -141,10 +116,13 @@ class Collisions(unittest.TestCase):
 
     def test_a_phase_label_must_end_before_its_outlines_right_corner(self):
         # the outline ends at x 140, its 7 pt corner starts at 133: 16 glyphs end at 128, 17 at 134
-        def found(n: int) -> list[str]:
-            return Drawing().phase(20, 20, 120, 50).tag(29, 15.5, n, kind="phase", name="Prepare").found()
+        def found(n: int, x: float = 29) -> list[str]:
+            return Drawing().phase(20, 20, 120, 50).tag(x, 15.5, n, kind="phase", name="Prepare").found()
         self.assertEqual(found(16), [])
         self.assertEqual(found(17), ["a label crosses a phase outline"])
+        # its plate may end up to TOL (0.5) past where the corner starts: 16 glyphs from 34.4 end at 133.4
+        self.assertEqual(found(16, 34.4), [])
+        self.assertEqual(found(16, 34.6), ["a label crosses a phase outline"])
         late = Drawing().phase(20, 20, 120, 50).tag(29, 15.5, 17, kind="phase", name="Prepare").collisions()
         self.assertEqual(late[0][2], ["phase Prepare"])   # its own outline: the phase is named once
 
@@ -152,6 +130,8 @@ class Collisions(unittest.TestCase):
         drawing = Drawing().node(10, 10, width=50)
         drawing.add(rect(40, 13, 10, 8, fill=drawing.paint(0, "badge")), text(42, 13.5, 1, fill=drawing.paint(0, "badge-ink")))
         self.assertEqual(drawing.found(), [])
+        self.assertEqual(drawing.measured().elements[0].text,
+                         (Box(17, 17, 40, 24), Box(40, 13, 50, 21), Box(42, 13.5, 47, 20.5)))   # label, pill, number
         # a pill that pokes past its node's edge (at 60), though its number stays inside
         drawing = Drawing().node(10, 10, width=50)
         drawing.add(rect(52, 13, 10, 8, fill=drawing.paint(0, "badge")), text(53, 13.5, 1, fill=drawing.paint(0, "badge-ink")))
@@ -196,7 +176,25 @@ class Collisions(unittest.TestCase):
         # a cylinder draws its top as a second, smaller shape in the same fill
         drawing = Drawing().node(10, 10, width=60)
         drawing.body.insert(0, rect(10, 10, 10, 5, fill=drawing.paint(0, "fill")))
+        drawing.add(rect(60, 26, 10, 5, fill=drawing.paint(0, "fill")))   # and a smaller one drawn after it
         self.assertEqual(drawing.found(), [])
+        self.assertEqual(drawing.measured().elements[0].box, Box(10, 10, 70, 31))
+
+    def test_an_element_with_a_box_and_a_plate_collides_as_its_box(self):
+        drawing = Drawing().node(10, 10)
+        drawing.add(rect(5, 5, 60, 40, fill=drawing.paint(0, "plate")))   # no kit element has both
+        self.assertEqual(drawing.node(30, 20, name="b").found(), ["two boxes overlap"])
+
+    def test_an_elements_largest_shape_in_its_plate_is_its_plate(self):
+        drawing = Drawing().tag(10, 10)
+        drawing.add(rect(12, 12, 10, 5, fill=drawing.paint(0, "plate")))   # a smaller one drawn after it
+        self.assertEqual(drawing.found(), [])
+        self.assertEqual(drawing.measured().elements[0].plate, Box(10, 10, 37, 19))
+
+    def test_of_two_equal_shapes_in_an_elements_fill_the_first_painted_is_its_box(self):
+        drawing = Drawing().node(10, 10)
+        drawing.add(rect(100, 50, 37, 21, fill=drawing.paint(0, "fill")))   # as large as the node's, drawn after it
+        self.assertEqual(drawing.measured().elements[0].box, Box(10, 10, 47, 31))
 
     def test_text_in_no_elements_colour_is_checked_only_against_other_such_text_and_the_drawing(self):
         styled = Drawing().node(10, 10, width=60).add(text(30, 17, 2))   # a word styled apart, in a node's label
@@ -236,7 +234,7 @@ class PageCollisions(unittest.TestCase):
     def test_an_svg_the_parser_cannot_measure_is_skipped(self):
         word = text(1, 1)
         broken = {
-            "junk viewBox": svg(word).replace('viewBox="0 0 200 100"', 'viewBox="a b c d"'),   # TypeError
+            "junk viewBox": svg(word).replace('viewBox="0 0 200 100"', 'viewBox="a b c d"'),   # ValueError
             "short viewBox": svg(word).replace('viewBox="0 0 200 100"', 'viewBox="0 0 200"'),
             "short matrix": svg(word.replace("matrix(1 0 0 -1 1 8)", "matrix(1 0 0)")),           # IndexError
             "use of itself": svg('<g id="a"><use xlink:href="#a"/></g>'),                         # RecursionError
@@ -367,17 +365,18 @@ class RealDiagrams(unittest.TestCase):
         body = 'Agents call GitHub.#src("README.md", lines: 1)\n' + figure.replace("SPACING", spacing)
         return make_wiki(project, project / "repo", {"intro": page("intro", sha, body=body)})
 
-    def phases(self, html: str) -> tuple[Box, list[dict[str, list[Box]]]]:
-        """The drawing's frame, and what each phase paints in it: its outline, plate and text."""
-        (key_map, drawing), = drawings(html)
-        frame, found = items(drawing)
-        out = []
-        for n, (kind, _) in enumerate(key_map["elements"]):
+    def phases(self, html: str) -> tuple[Box, list[Element]]:
+        """The drawing's frame, and each of its phases as the layout check reads it. The kit must draw
+        one outline and one plate for each phase: of several, the reader would keep only one."""
+        (drawing,) = built_page.drawings(html)
+        listed, keys = drawing.key_map["elements"], drawing.key_map["keys"]
+        for n, (kind, name) in enumerate(listed):
             if kind == "phase":
-                role = {colour: r for colour, (owner, r) in key_map["keys"].items() if owner == n}
-                out.append({r: [i.box for i in found if role.get(i.stroke if r == "line" else i.fill) == r]
-                            for r in ("line", "plate", "ink")})
-        return frame, out
+                colour = {role: c for c, (owner, role) in keys.items() if owner == n}
+                drawn = drawing.svg.count(f'stroke="{colour["line"]}"'), drawing.svg.count(f'fill="{colour["plate"]}"')
+                self.assertEqual(drawn, (1, 1), f"phase {name}: its outlines and plates")
+        m = measure(drawing)
+        return m.frame, [e for e in m.elements if e.kind == "phase"]
 
     def test_every_phase_label_sits_on_its_outline_however_tall_the_phase(self):
         wiki = self.wiki("", PHASES)
@@ -387,7 +386,7 @@ class RealDiagrams(unittest.TestCase):
         _, phases = self.phases(html)
         self.assertEqual(len(phases), 3)
         for phase, edge in zip(phases, ("bottom", "bottom", "top")):   # PHASES' `at:`, in order
-            (o,), (plate,), text = phase["line"], phase["plate"], phase["ink"]
+            o, plate, text = phase.outline, phase.plate, phase.text
             y = o.y1 if edge == "bottom" else o.y0
             self.assertLess(abs((plate.y0 + plate.y1) / 2 - y), 0.5, (edge, o, plate))
             self.assertAlmostEqual(plate.x0 - o.x0, 9.0, delta=0.5, msg="9 pt in: clear of the 7 pt corner")
@@ -399,7 +398,7 @@ class RealDiagrams(unittest.TestCase):
         wiki = self.wiki("", PHASES)   # its leftmost and rightmost parts are phases
         self.assertEqual(build(wiki).returncode, 0)
         frame, phases = self.phases((wiki / "dist" / "intro.html").read_text())
-        outlines = [p["line"][0] for p in phases]
+        outlines = [p.outline for p in phases]
         self.assertLess(min(o.x0 for o in outlines) - frame.x0, 1, (frame, outlines))
         self.assertLess(frame.x1 - max(o.x1 for o in outlines), 1, (frame, outlines))
 

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 
 from svgelements import SVG, Close, Group, Path, Use
 
-from typlore.built_page import drawings
+from typlore.built_page import Drawing, drawings
 
 TOL = 0.5      # pt of overlap ignored: anti-aliasing, hairline strokes, rounding
 CORNER = 7.0   # pt: a phase outline's corner radius (`corner-radius: 7pt` in typlore-diagram.typ)
@@ -54,7 +54,7 @@ class Box:
 
 
 @dataclass(frozen=True)
-class Item:
+class _Item:
     kind: str                   # "text" (one run of glyphs) or "shape" (a closed path)
     box: Box
     fill: str | None            # its colour, "#rrggbb", or None when it has none
@@ -71,21 +71,23 @@ def _colour(value: str | None) -> str | None:
 _SIZE = re.compile(r'\s(?:style|width|height)="[^"]*"')
 
 
-def items(svg: str) -> tuple[Box, list[Item]]:
+def _items(svg: str) -> tuple[Box, list[_Item]]:
     """The drawing's own box (its viewBox, from 0 0), and every run of text and closed shape in it."""
     end = svg.index(">")
     doc = SVG.parse(io.StringIO(_SIZE.sub("", svg[:end]) + svg[end:]))
     vb = doc.viewbox
+    if vb is not None and not all(isinstance(v, (int, float)) for v in (vb.width, vb.height)):
+        raise ValueError("the viewBox's width or height is not a number")
     frame = Box(0, 0, vb.width, vb.height) if vb is not None else Box(0, 0, 0, 0)
-    found: list[Item] = []
+    found: list[_Item] = []
 
     def walk(group: Group) -> None:
         uses = [u for u in group if isinstance(u, Use)]
         glyphs = [b for u in uses if (b := u.bbox()) is not None]
         if glyphs:  # one run of text: the glyphs it places, in one colour
-            found.append(Item("text", Box(min(b[0] for b in glyphs), min(b[1] for b in glyphs),
-                                          max(b[2] for b in glyphs), max(b[3] for b in glyphs)),
-                              _colour(uses[0].values.get("fill", "black"))))
+            found.append(_Item("text", Box(min(b[0] for b in glyphs), min(b[1] for b in glyphs),
+                                           max(b[2] for b in glyphs), max(b[3] for b in glyphs)),
+                               _colour(uses[0].values.get("fill", "black"))))
         for child in group:
             if isinstance(child, Group):
                 walk(child)
@@ -96,8 +98,8 @@ def items(svg: str) -> tuple[Box, list[Item]]:
         b = path.bbox(with_stroke=False)
         if b is None or not any(isinstance(s, Close) for s in path):
             return  # edges and their lines may cross anything
-        found.append(Item("shape", Box(*b), _colour(path.values.get("fill", "black")),
-                          _colour(path.values.get("stroke"))))
+        found.append(_Item("shape", Box(*b), _colour(path.values.get("fill", "black")),
+                           _colour(path.values.get("stroke"))))
 
     walk(doc)
     return frame, found
@@ -109,17 +111,11 @@ def _crosses(outline: Box, b: Box) -> bool:
 
 
 @dataclass(frozen=True)
-class Part:
+class _Part:
     """A label or box that may collide with another: what it is, where, and whose."""
     what: str     # "a label" or "a box"
     box: Box
     owner: int    # its element, by place in the map's list
-
-
-def collisions(svg: str, key_map: dict | None = None) -> list[tuple[str, Box, list[str]]]:
-    """Each collision in one diagram: what collides, where, and the elements involved
-    ("node fetch", "edge fetch → cache"). `key_map` is the drawing's data-tl-key-map."""
-    return _collide(*items(svg), key_map)
 
 
 def _fits(key_map: object) -> bool:
@@ -134,34 +130,76 @@ def _fits(key_map: object) -> bool:
                     and isinstance(v[1], str) for v in keys.values()))
 
 
-def _collide(frame: Box, found: list[Item], key_map: object) -> list[tuple[str, Box, list[str]]]:
-    if not _fits(key_map):
-        key_map = {}   # checked as a drawing with no map
-    elements = key_map.get("elements", [])
-    names = [f"{kind} {name}" for kind, name in elements]
-    keys = key_map.get("keys", {})
-    bodies: dict[int, Part] = {}          # an element's box, or the plate under its label
-    texts: list[tuple[int, Box]] = []     # each element's text and step numbers
-    outlines: dict[int, Box] = {}         # each phase's outline
-    loose: list[Box] = []                 # text in no element's colour: drawn by hand, or styled apart
+@dataclass(frozen=True)
+class Element:
+    """One element of a keyed drawing, measured: what its key map calls it, and where each
+    thing it painted sits."""
+    kind: str                       # "node", "edge", "phase", "participant" or "message"
+    name: str                       # "fetch", "fetch → cache", "Prepare"
+    box: Box | None = None          # a node's or participant's box: the largest shape in its fill
+    plate: Box | None = None        # the plate under an edge's, message's or phase's label: the largest
+    outline: Box | None = None      # a phase's dashed outline
+    text: tuple[Box, ...] = ()      # each run of its text, and each step-number badge
+
+
+@dataclass(frozen=True)
+class Measured:
+    """A drawing as the layout check sees it: its elements, and where each sits."""
+    frame: Box                      # the drawing's own box: its viewBox, from 0 0
+    elements: tuple[Element, ...]   # in the key map's order; none without a map the kit wrote
+    loose: tuple[Box, ...]          # each run of text in no element's colour: drawn by hand, or styled apart
+
+
+def _larger(a: Box | None, b: Box) -> Box:
+    return b if a is None or a.area() < b.area() else a
+
+
+def measure(drawing: Drawing) -> Measured:
+    """Read a drawing into its elements, by the colours its key map names. An arrowhead, a line
+    and a shape in no element's colour belong to no element. A map that isn't one
+    typlore-keys.typ writes is ignored: the drawing is read as one with no map.
+
+    Raises ET.ParseError, ValueError, LookupError, TypeError or RecursionError for an SVG that
+    can't be measured (not one Typst drew): one that isn't well-formed XML, whose viewBox or
+    transforms are junk, or whose <use> refers back to itself."""
+    frame, found = _items(drawing.svg)
+    listed, keys = (drawing.key_map["elements"], drawing.key_map["keys"]) if _fits(drawing.key_map) else ([], {})
+    box: dict[int, Box] = {}
+    plate: dict[int, Box] = {}
+    outline: dict[int, Box] = {}
+    text: dict[int, list[Box]] = {}
+    loose: list[Box] = []
     for it in found:
         owner, role = keys.get(it.fill or "", (None, None))
         if it.kind == "text" and owner is None:
             loose.append(it.box)
         elif it.kind == "text" or role == "badge":
-            texts.append((owner, it.box))
-        elif role in ("fill", "plate") and (owner not in bodies or bodies[owner].box.area() < it.box.area()):
-            bodies[owner] = Part("a box" if role == "fill" else "a label", it.box, owner)
-        elif it.fill is None and it.stroke in keys and elements[keys[it.stroke][0]][0] == "phase":
-            outlines[keys[it.stroke][0]] = it.box
+            text.setdefault(owner, []).append(it.box)
+        elif role == "fill":
+            box[owner] = _larger(box.get(owner), it.box)
+        elif role == "plate":
+            plate[owner] = _larger(plate.get(owner), it.box)
+        elif it.fill is None and it.stroke in keys and listed[keys[it.stroke][0]][0] == "phase":
+            outline[keys[it.stroke][0]] = it.box
+    return Measured(frame, tuple(Element(kind, name, box.get(n), plate.get(n), outline.get(n), tuple(text.get(n, ())))
+                                 for n, (kind, name) in enumerate(listed)), tuple(loose))
 
+
+def collisions(m: Measured) -> list[tuple[str, Box, list[str]]]:
+    """Each collision in one measured drawing, in the order of its elements: what collides,
+    where, and the elements involved ("node fetch", "edge fetch → cache")."""
+    names = [f"{e.kind} {e.name}" for e in m.elements]
+    # an element's box, or the plate under its label; a label with neither is checked as it is
+    bodies = {n: _Part("a box" if e.box else "a label", e.box or e.plate, n)
+              for n, e in enumerate(m.elements) if e.box or e.plate}
     out: list[tuple[str, Box, list[str]]] = []
     parts = list(bodies.values())
-    for owner, box in texts:   # a label stays in its box, or on its plate; one with neither is checked as it is
-        if owner not in bodies:
-            parts.append(Part("a label", box, owner))
-        elif not bodies[owner].box.holds(box):
-            out.append(("a label runs over the edge of a box", box, [names[owner]]))
+    for n, e in enumerate(m.elements):
+        for box in e.text:
+            if n not in bodies:
+                parts.append(_Part("a label", box, n))
+            elif not bodies[n].box.holds(box):
+                out.append(("a label runs over the edge of a box", box, [names[n]]))
     for n, a in enumerate(parts):
         for b in parts[n + 1:]:
             if a.owner != b.owner and a.box.overlap(b.box):
@@ -169,22 +207,22 @@ def _collide(frame: Box, found: list[Item], key_map: object) -> list[tuple[str, 
                 what = ("a label overlaps a box" if a.what != b.what
                         else "two boxes overlap" if a.what == "a box" else "two labels overlap")
                 out.append((what, first.box, [names[first.owner], names[other.owner]]))
-    for phase, o in outlines.items():   # a phase's own label may sit on its outline, before its right corner
-        for p in parts:
-            if _crosses(o, p.box) and not (p.owner == phase and p.box.x1 <= o.x1 - CORNER + TOL):
+    for phase, e in enumerate(m.elements):   # a phase's own label may sit on its outline, before its right corner
+        for p in parts if e.outline else ():
+            if _crosses(e.outline, p.box) and not (p.owner == phase and p.box.x1 <= e.outline.x1 - CORNER + TOL):
                 who = list(dict.fromkeys([names[p.owner], names[phase]]))
                 out.append((f"{p.what} crosses a phase outline", p.box, who))
     for p in parts:
-        if not frame.holds(p.box):
+        if not m.frame.holds(p.box):
             out.append((f"{p.what} sticks out of the drawing", p.box, [names[p.owner]]))
-    for n, a in enumerate(loose):
-        out += [("two labels overlap", a, []) for b in loose[n + 1:] if a.overlap(b)]
-        if not frame.holds(a):
+    for n, a in enumerate(m.loose):
+        out += [("two labels overlap", a, []) for b in m.loose[n + 1:] if a.overlap(b)]
+        if not m.frame.holds(a):
             out.append(("a label sticks out of the drawing", a, []))
     return out
 
 
-def where(b: Box, frame: Box) -> str:
+def _where(b: Box, frame: Box) -> str:
     """A position a reader can find: "38% across, 12% down"."""
     w, h = max(frame.x1 - frame.x0, 1e-9), max(frame.y1 - frame.y0, 1e-9)
     cx, cy = ((b.x0 + b.x1) / 2 - frame.x0) / w, ((b.y0 + b.y1) / 2 - frame.y0) / h
@@ -209,13 +247,13 @@ def page_collisions(page_html: str) -> list[str]:
     lines: list[str] = []
     for n, d in enumerate(drawn, 1):
         try:
-            frame, shapes = items(d.svg)
-            found = _collide(frame, shapes, d.key_map)
+            m = measure(d)
+            found = collisions(m)
         except (ET.ParseError, ValueError, LookupError, TypeError, RecursionError):
             continue
         name = _name(captions.get(d.svg)) or f"diagram {n}"
         for what, box, who in found:
-            line = f"{name}: {what} at {where(box, frame)}" + (f" ({', '.join(who)})" if who else "")
+            line = f"{name}: {what} at {_where(box, m.frame)}" + (f" ({', '.join(who)})" if who else "")
             if line not in lines:
                 lines.append(line)
     return lines
