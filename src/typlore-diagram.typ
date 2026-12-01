@@ -29,7 +29,7 @@
 // diagram's own CSS recolours them, so a diagram is recoloured, never inverted.
 
 #import "@preview/fletcher:0.5.8" as fletcher
-#import "typlore-keys.typ": _key-css, _key-map, _key-table, _plain
+#import "typlore-keys.typ": colour-keys, key-css, key-dim, key-drawing, key-light, key-sel, keys-of, paper-paint, _plain
 
 #let _c(light, dark) = (light: rgb(light), dark: rgb(dark))
 
@@ -151,7 +151,8 @@
   }
 }
 
-// The keyed elements a focus lights: its nodes, the edges between them, and their phases.
+// What a focus lights (`lit` in typlore-keys.typ): its nodes, the edges between them and their
+// phases, with each node's stroke and each edge's line drawn wider.
 #let _lit(d, f) = {
   let edges = d.edges.enumerate()
     .filter(((j, e)) => f.edges.any(p => p == (e.from, e.to) or p == (e.to, e.from)))
@@ -159,7 +160,7 @@
   let phases = d.phases.enumerate()
     .filter(((j, p)) => f.nodes.any(id => id in p.nodes))
     .map(((j, p)) => "p" + str(j))
-  (nodes: f.nodes, edges: edges, phases: phases)
+  (ids: f.nodes + edges + phases, wide: f.nodes.map(id => (id, "stroke")) + edges.map(id => (id, "line")))
 }
 
 // ---- drawing ----
@@ -184,39 +185,40 @@
   }
   out
 }
-#let _keys(d) = _key-table(_elements(d), _palette())
+#let _keys(elements) = colour-keys(elements, _palette(), _surface)
 
 #let _badge-box(n, fill, ink) = box(
   fill: fill, radius: 99pt, inset: (x: 3.4pt, y: 1.8pt), baseline: 18%,
   text(fill: ink, size: 0.78em, weight: "bold", str(n)),
 )
 
-// Draw the diagram. keys: from _keys(d) on the site; none in print, for plain palette colours.
+// Draw the diagram. paint: from the colour keys on the site; none on paper, for plain palette
+// colours, with everything `lit` (from _lit) leaves out faded.
 // badges: node id -> step numbers shown on that node.
-#let render(d, keys: none, badges: (:)) = {
+#let render(d, paint: none, badges: (:), lit: none) = {
   set text(font: ("Helvetica Neue", "Helvetica", "Arial", "Libertinus Serif"), size: 11pt, fill: _ink.light)
-  let paint(id, role, base) = if keys == none { base.light } else { keys.at(id).at(role).paint }
+  let paint = if paint == none { paper-paint(_elements(d), lit: lit) } else { paint }
   let items = ()
   for (id, n) in d.nodes {
     let k = kinds.at(n.kind)
     let nums = badges.at(id, default: ())
-    let body = text(fill: paint(id, "ink", _ink), n.label)
+    let body = text(fill: paint(id, "ink"), n.label)
     if nums.len() > 0 {
-      let pill = nums.map(x => _badge-box(x, paint(id, "badge", _badge), paint(id, "badge-ink", _badge-ink)))
+      let pill = nums.map(x => _badge-box(x, paint(id, "badge"), paint(id, "badge-ink")))
       body = [#pill.join(h(2pt)) #body]
     }
     let shape = if n.shape != auto { n.shape } else if n.kind == "decision" {
       fletcher.shapes.diamond
     } else { fletcher.shapes.rect }
     items.push(fletcher.node(n.pos, body, name: label(id), shape: shape,
-      fill: paint(id, "fill", k.fill), stroke: paint(id, "stroke", k.stroke) + 0.8pt,
+      fill: paint(id, "fill"), stroke: paint(id, "stroke") + 0.8pt,
       corner-radius: 5pt, inset: 7pt))
   }
   for (j, e) in d.edges.enumerate() {
     let id = "e" + str(j)
-    let lab = if e.label == none { none } else { text(size: 0.85em, fill: paint(id, "ink", _ink), e.label) }
-    let args = (label: lab, label-fill: paint(id, "plate", _surface), bend: e.bend, label-side: e.side,
-      stroke: (paint: paint(id, "line", _line), thickness: 0.9pt, dash: if e.dashed { "dashed" } else { none }))
+    let lab = if e.label == none { none } else { text(size: 0.85em, fill: paint(id, "ink"), e.label) }
+    let args = (label: lab, label-fill: paint(id, "plate"), bend: e.bend, label-side: e.side,
+      stroke: (paint: paint(id, "line"), thickness: 0.9pt, dash: if e.dashed { "dashed" } else { none }))
     if e.corner != none { args.insert("corner", e.corner) }
     items.push(fletcher.edge(label(e.from), label(e.to), e.marks, ..args))
   }
@@ -227,11 +229,11 @@
     // fletcher sizes the box from each node's label, and a diamond is drawn wider than that.
     let inset = if p.nodes.any(n => d.nodes.at(n).kind == "decision" and d.nodes.at(n).shape == auto) { 24pt } else { 12pt }
     items.push(fletcher.node(enclose: p.nodes.map(label), name: box-name, inset: inset, corner-radius: 7pt,
-      stroke: (paint: paint(id, "line", _phase-line), thickness: 0.8pt, dash: "dashed")))
+      stroke: (paint: paint(id, "line"), thickness: 0.8pt, dash: "dashed")))
     // "bounds": the plate fits the letters themselves, so it covers an accent above É and the tails of
     // g, j, p, q and y below, and the text is centred on the edge as the plate is.
-    let tag = box(fill: paint(id, "plate", _surface), inset: (x: 3pt, y: 1pt),
-      text(size: 0.78em, weight: "bold", top-edge: "bounds", bottom-edge: "bounds", fill: paint(id, "ink", _phase-ink), p.label))
+    let tag = box(fill: paint(id, "plate"), inset: (x: 3pt, y: 1pt),
+      text(size: 0.78em, weight: "bold", top-edge: "bounds", bottom-edge: "bounds", fill: paint(id, "ink"), p.label))
     // The box's true corner: x of its west side, y of its top or bottom side. Its own corner anchors
     // lie on the rounded corner, further above the edge the taller the box is.
     let side = if p.at("at", default: "top") == "top" { ".north" } else { ".south" }
@@ -266,9 +268,7 @@
 // text version (class tl-sr) is hidden from sight. It repeats the diagram, so the claim
 // review and search skip it.
 #let _sr(tag, body) = html.elem(tag, attrs: (class: "tl-sr"), body)
-#let _drawing(d, keys, ..args) = html.elem("div",
-  attrs: (class: "tl-drawing", "aria-hidden": "true") + _key-map(_elements(d), keys),
-  html.frame(render(d, keys: keys, ..args)))
+#let _drawing(d, keys, ..args) = key-drawing(keys, paint => render(d, paint: paint, ..args))
 
 #let _connection(d, e) = {
   let (a, b) = (d.nodes.at(e.from).label, d.nodes.at(e.to).label)
@@ -305,43 +305,17 @@
 // Every keyed diagram needs its own element id, for its own CSS.
 #let _ids = counter("typlore-diagram-id")
 
-#let _paints(keys, id) = keys.at(id).values().map(c => c.paint.to-hex())
-// Shapes to dim: drawn paths and glyph copies (use), but not the plates under labels, which
-// keep hiding what they cover, nor the glyph outlines in <defs>. Those have no fill to
-// re-light by, and Safari applies a rule on them to every copy, so a lit node's label would
-// stay dim.
-#let _shapes(keys) = {
-  let plates = keys.values().filter(r => "plate" in r).map(r => r.plate.paint) + (_surface.light,)
-  " svg :is(path, use):not(defs *):not(" + plates.map(c => "[fill=\"" + c.to-hex() + "\"]").join(", ") + ")"
-}
-
-// Under `scope`, re-light what focus f names. The caller dims everything first, with a
-// rule of lower specificity (see walkthrough and compare).
-#let _light-css(scope, d, keys, f) = {
-  let lit = _lit(d, f)
-  let match = (lit.nodes + lit.edges + lit.phases).map(id => _paints(keys, id)).flatten()
-    .map(h => "[fill=\"" + h + "\"], [stroke=\"" + h + "\"]").join(", ")
-  let outlines = lit.nodes.map(id => keys.at(id).stroke) + lit.edges.map(id => keys.at(id).line)
-  let strokes = outlines.map(c => "[stroke=\"" + c.paint.to-hex() + "\"]").join(", ")
-  (
-    scope + _shapes(keys) + ":is(" + match + ") { opacity: 1; }",
-    scope + _shapes(keys) + ":is(" + strokes + ") { stroke-width: 1.8px; }",
-  )
-}
-
 // Nodes with code behind them (src:). `cite` comes from the page template: it records
 // the citation, so the checker verifies it, and returns a hidden link carrying the node's
 // colour keys. typlore.js matches a click on the drawing to that link by colour.
 #let _sourced(d, cite) = if cite == none { () } else { d.nodes.pairs().filter(((id, n)) => n.src != none) }
-#let _src-css(sel, d, keys, cite) = _sourced(d, cite).map(((id, n)) => {
-  let match = _paints(keys, id).map(h => "[fill=\"" + h + "\"], [stroke=\"" + h + "\"]").join(", ")
-  ":root.tl-js:not(.tl-cites-off) " + sel + " svg :is(" + match + ") { cursor: pointer; }"
-})
+#let _src-css(sel, d, keys, cite) = _sourced(d, cite).map(((id, n)) =>
+  ":root.tl-js:not(.tl-cites-off) " + sel + " svg " + key-sel(keys, (id,)) + " { cursor: pointer; }")
 #let _src-links(d, keys, cite) = {
   let found = _sourced(d, cite)
   if found.len() > 0 {
     html.elem("span", attrs: (class: "tl-node-sources"),
-      found.map(((id, n)) => cite(n.src, _paints(keys, id), n.label)).join())
+      found.map(((id, n)) => cite(n.src, keys-of(keys, id), n.label)).join())
   }
 }
 
@@ -359,12 +333,12 @@
 
 // A still diagram with an optional legend, as a numbered figure.
 #let diagram-figure(d, caption: none, legend: true, cite: none) = {
-  let keys = _keys(d)
+  let keys = _keys(_elements(d))
   _ids.step()
   context {
     let id = "tl-dia-" + str(_ids.get().first())
     html.elem("div", attrs: (class: "tl-diagram", id: id))[
-      #html.elem("style", (_key-css("#" + id, keys) + _src-css("#" + id, d, keys, cite)).join("\n"))
+      #html.elem("style", (key-css("#" + id, keys) + _src-css("#" + id, d, keys, cite)).join("\n"))
       #_figure([#_drawing(d, keys) #_text-version(d)], caption)
       #if legend { _legend(d, hint: _sourced(d, cite).len() > 0) }
       #_src-links(d, keys, cite)
@@ -383,7 +357,7 @@
   let focuses = steps.map(s => _focus(d, s))
   let badges = _badges(focuses)
   let layout = if layout != auto { layout } else if _wide(d) { "stack" } else { "side" }
-  let keys = _keys(d)
+  let keys = _keys(_elements(d))
   let rows = ()
   let current = none
   for (i, s) in steps.enumerate() {
@@ -403,9 +377,10 @@
     let id = "tl-walk-" + str(_ids.get().first())
     let sel = "#" + id
     let on = sel + "[data-step=\"{n}\"]:not([data-step=\"0\"])"
-    let css = _key-css(sel, keys) + _src-css(sel, d, keys, cite)
-    css.push(sel + "[data-step]:not([data-step=\"0\"])" + _shapes(keys) + " { opacity: 0.18; }")
-    for (i, f) in focuses.enumerate() { css += _light-css(on.replace("{n}", str(i + 1)), d, keys, f) }
+    let css = key-css(sel, keys) + _src-css(sel, d, keys, cite)
+    // Dim everything, then re-light each step's part under a selector that outweighs the dimming.
+    css.push(key-dim(sel + "[data-step]:not([data-step=\"0\"])", keys, "0.18"))
+    for (i, f) in focuses.enumerate() { css += key-light(on.replace("{n}", str(i + 1)), keys, _lit(d, f)) }
     html.elem("div", attrs: (class: "tl-diagram tl-walk tl-walk-" + layout, id: id, "data-step": "0"))[
       #html.elem("style", css.join("\n"))
       #html.elem("div", attrs: (class: "tl-walk-figure"))[
@@ -438,14 +413,14 @@
   for c in cases { assert("title" in c, message: "typlore: every compare() case needs a title") }
   let focuses = cases.map(c => _focus(d, c))
   let layout = if layout != auto { layout } else if _wide(d) { "stack" } else { "side" }
-  let keys = _keys(d)
+  let keys = _keys(_elements(d))
   _ids.step()
   context {
     let id = "tl-cmp-" + str(_ids.get().first())
     let sel = "#" + id
-    let css = _key-css(sel, keys) + _src-css(sel, d, keys, cite)
-    css.push(sel + " .tl-compare-case" + _shapes(keys) + " { opacity: 0.22; }")
-    for (i, f) in focuses.enumerate() { css += _light-css(sel + "-" + str(i + 1) + ".tl-compare-case", d, keys, f) }
+    let css = key-css(sel, keys) + _src-css(sel, d, keys, cite)
+    css.push(key-dim(sel + " .tl-compare-case", keys, "0.22"))
+    for (i, f) in focuses.enumerate() { css += key-light(sel + "-" + str(i + 1) + ".tl-compare-case", keys, _lit(d, f)) }
     html.elem("div", attrs: (class: "tl-diagram tl-compare tl-compare-" + layout, id: id))[
       #html.elem("style", css.join("\n"))
       #_figure([#_text-version(d) #html.elem("div", attrs: (class: "tl-compare-cases"), cases.enumerate().map(((i, c)) => {

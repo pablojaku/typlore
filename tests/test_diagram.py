@@ -264,6 +264,18 @@ class DiagramKit(unittest.TestCase):
                 self.assertIn(part, lit)
             self.assertNotIn(key[1, "fill"], lit)   # node b stays dim
 
+    def test_a_step_widens_the_line_of_each_edge_it_lights_not_its_plate(self):
+        result, dist = self.compile(f"#walkthrough(d, {STEPS})")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (dist / "intro.html").read_text()
+        wider = re.findall(r'#tl-walk-1\[data-step="2"\][^{}]*\{ stroke-width: [^}]*\}', html)
+        # the route a -> b widens a's and b's outlines and edge 0's line: #3b7fc4, #7a55b8 and
+        # #5f7183 nudged by elements 0, 1 and 2. Edge 0's plate (#fffffe nudged down to #fffffb) only
+        # hides what its label covers, so it is spared, never widened.
+        self.assertEqual(wider, ['#tl-walk-1[data-step="2"]:not([data-step="0"]) svg :is(path, use):not(defs *)'
+                                 ':not([fill="#fffffb"], [fill="#fffffe"])'
+                                 ':is([stroke="#3b7fc5"], [stroke="#7a55ba"], [stroke="#5f7186"]) { stroke-width: 1.8px; }'])
+
     def test_a_drawing_has_at_most_255_parts(self):
         # each part paints its own copy of each colour, a step apart in one channel: 255 fit
         def flow(edges: int) -> str:
@@ -284,9 +296,9 @@ class DiagramKit(unittest.TestCase):
         # the kit's palette can't collide (each colour has its own red and green, and only blue
         # moves): two colours that differ in blue alone show the check is there
         result, _ = self.compile(
-            '#import "../../src/typlore-keys.typ": _key-table\n'
+            '#import "../../src/typlore-keys.typ": colour-keys\n'
             '#let (one, two) = ((light: rgb("#102030"), dark: black), (light: rgb("#102031"), dark: black))\n'
-            '#_key-table(((id: "a", kind: "node", name: "a", roles: (fill: one)),), (one, two))')
+            '#colour-keys(((id: "a", kind: "node", name: "a", roles: (fill: one)),), (one, two), one)')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("typlore: diagram colour keys collide", result.stderr)
 

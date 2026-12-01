@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from helpers import make_repo, make_wiki, page, script
+from helpers import SHA, make_repo, make_wiki, page, script
 from typlore.config import Config, load_config
 from typlore.typst import Typst
 
@@ -138,6 +138,26 @@ class LeftOut(unittest.TestCase):
         self.assertEqual(named("ghr"), "ghr-wiki.pdf")
         self.assertEqual(named("My App 2!"), "my-app-2-wiki.pdf")
         self.assertEqual(named("…"), "wiki.pdf")
+
+
+class PaperCompare(unittest.TestCase):
+    def test_on_paper_each_case_shows_its_part_in_full_colour_and_the_rest_faded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            body = ('#let d = flow(nodes: (a: (pos: (0, 0), label: [A], kind: "actor"), b: (pos: (1, 0), label: [B], kind: "store")),\n'
+                    '  edges: (("a", "b"),))\n'
+                    '#compare(d, legend: false, cases: ((title: [One], node: "a"), (title: [Both], route: ("a", "b"))))')
+            wiki = make_wiki(project, project / "repo", {"intro": page("intro", SHA, body=body)})
+            res = subprocess.run(["typst", "compile", "wiki.typ", "sheet-{p}.svg", "-f", "svg", "--root", "..",
+                                  "--features", "bundle,html", "--input", "typlore-target=pdf"],
+                                 cwd=wiki, capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            sheets = "".join(p.read_text() for p in sorted(wiki.glob("sheet-*.svg")))
+        # two drawings, one per case. The actor is lit in both, so its fill is whole twice; the store
+        # is lit only in case Both, so in case One its fill and outline are mixed towards white
+        self.assertEqual(sheets.count('fill="#dbeafe"'), 2)
+        self.assertEqual(sheets.count('fill="#ece4fb"'), 1)
+        self.assertEqual(sheets.count('stroke="#7a55b8"'), 1)
 
 
 if __name__ == "__main__":

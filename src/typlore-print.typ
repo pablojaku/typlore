@@ -141,14 +141,6 @@
   if found.len() > 0 { _small[Code behind the boxes: #found.map(((id, n)) => cite(n.src, (), n.label)).join([, ])] }
 }
 
-// Colour keys with everything outside `lit` faded, for a case drawn with its part lit.
-#let _faded(keys, lit) = {
-  let on = lit.nodes + lit.edges + lit.phases
-  keys.pairs().map(((id, roles)) => (id, roles.pairs().map(((role, c)) => (role, (base: c.base,
-    paint: if id in on { c.base.light } else { color.mix((c.base.light, 25%), (white, 75%)) },
-  ))).to-dict())).to-dict()
-}
-
 // A numbered line under a figure: a walkthrough's step, a sequence's message.
 #let _step(n, title, body) = block(spacing: 0.75em, grid(columns: (1.8em, 1fr),
   _kit._badge-box(n, _kit._badge.light, _kit._badge-ink.light), [#if title != none [*#title* ]#body]))
@@ -177,11 +169,10 @@
 #let compare(d, caption: none, cases: (), legend: true, layout: auto, cite: none) = {
   assert(cases.len() >= 2, message: "typlore: compare() needs two or more cases")
   for c in cases { assert("title" in c, message: "typlore: every compare() case needs a title") }
-  let keys = _kit._keys(d)
   let side = layout == "side" or (layout == auto and not _kit._wide(d))
   let case(c) = block(width: 100%, breakable: false)[
     #text(weight: "bold", c.title)
-    #align(center, _fit(render(d, keys: _faded(keys, _kit._lit(d, _kit._focus(d, c))))))
+    #align(center, _fit(render(d, lit: _kit._lit(d, _kit._focus(d, c)))))
     #c.at("body", default: none)
   ]
   _kit._figure([
