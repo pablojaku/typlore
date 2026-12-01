@@ -2,12 +2,14 @@
 
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from helpers import make_repo, temp_dir
+from helpers import commit_files, make_repo, temp_dir
+from typlore.check import Outcome, Rule
 from typlore.cites import Citations
-from typlore.findings import CheckError
+from typlore.findings import CheckError, Finding
 from typlore.hosts import Built, Progress
-from typlore.run import SHARED_STEPS, run_check
+from typlore.run import run_check
 
 
 class FakeHost:
@@ -36,7 +38,7 @@ class FakeHost:
         return Built(self.pages, Citations(self.cites), self.examples, {"intro": "<p>Hello.</p>"})
 
 
-class RunCheck(unittest.TestCase):
+class Run(unittest.TestCase):
     def setUp(self):
         self.tmp = temp_dir(self)
         root = self.tmp
@@ -52,14 +54,142 @@ class RunCheck(unittest.TestCase):
     def host(self, **kw) -> FakeHost:
         return FakeHost(self.wiki, self.repo, self.sha, **kw)
 
-    def test_the_host_steps_and_the_shared_steps_are_numbered_as_one_plan(self):
+
+def stand_in(title: str, *findings: Finding, note: str = "ok: nothing found", error: Exception | None = None,
+             seen: list | None = None) -> Rule:
+    """A rule that finds what the test says. `seen` collects (title, what the rule was handed)."""
+    def find(checked) -> Outcome:
+        if seen is not None:
+            seen.append((title, checked))
+        if error:
+            raise error
+        return Outcome(list(findings), note)
+    return Rule(title, find)
+
+
+class StandInRules(Run):
+    """The check run with made-up rules: the plan, the order, the findings and how a run ends."""
+
+    def test_the_host_steps_and_the_rules_are_numbered_as_one_plan(self):
+        rules = (stand_in("One"), stand_in("Two", Finding("WARN", "intro", "from two"), note="1 findings"))
+        code, lines = self.run_host(self.host(), rules=rules)
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(lines, [
+            f"typlore check: {self.wiki}",
+            "Plan (read-only for the documented repo):",
+            "  1. Build the fake site",
+            "  2. One",
+            "  3. Two",
+            "",
+            "[1/3] Build the fake site",
+            "  ok: 1 page built",
+            "[2/3] One",
+            "  ok: nothing found",
+            "[3/3] Two",
+            "  1 findings",
+            "  WARN intro: from two",
+            "PASS (1 pages, 1 citations, 0 failures, 1 warnings)",
+        ])
+
+    def test_each_rule_is_handed_the_wiki_what_the_host_built_and_the_repo_in_list_order(self):
+        seen: list = []
+        host = self.host()
+        self.run_host(host, rules=(stand_in("One", seen=seen), stand_in("Two", seen=seen)))
+        self.assertEqual([title for title, _ in seen], ["One", "Two"])
+        for title, checked in seen:
+            self.assertEqual(
+                (checked.wiki, checked.git.repo, checked.built.pages, checked.built.html),
+                (self.wiki, self.repo, host.pages, {"intro": "<p>Hello.</p>"}), title)
+
+    def test_findings_of_every_rule_are_reported_failures_first_and_counted(self):
+        rules = (stand_in("One", Finding("WARN", "intro", "warned by one")),
+                 stand_in("Two", Finding("FAIL", "intro", "failed by two"), Finding("WARN", "intro", "warned by two")))
+        code, lines = self.run_host(self.host(), rules=rules)
+        self.assertEqual((code, lines[-4:]), (1, [
+            "  FAIL intro: failed by two",
+            "  WARN intro: warned by one",
+            "  WARN intro: warned by two",
+            "FAIL (1 pages, 1 citations, 1 failures, 2 warnings)",
+        ]))
+
+    def test_a_warning_from_a_rule_fails_only_a_strict_run_and_finish_runs_only_on_a_pass(self):
+        rules = (stand_in("One", Finding("WARN", "intro", "a warning")),)
+        seen: list = []
+        code, lines = self.run_host(self.host(), rules=rules, finish=lambda built, git: seen.append("wrote"))
+        self.assertEqual((code, seen), (0, ["wrote"]), lines)
+        code, lines = self.run_host(self.host(), rules=rules, strict=True,
+                                    finish=lambda built, git: seen.append("wrote"))
+        self.assertEqual((code, seen), (1, ["wrote"]))                   # not called again
+        self.assertEqual(lines[-1], "FAIL (1 pages, 1 citations, 0 failures, 1 warnings); nothing written")
+
+    def test_a_rule_that_stops_the_run_ends_with_fail_and_no_later_rule_runs(self):
+        seen: list = []
+        rules = (stand_in("One", Finding("WARN", "intro", "warned by one"), seen=seen),
+                 stand_in("Two", error=CheckError("reviews.json is not valid JSON"), seen=seen),
+                 stand_in("Three", seen=seen))
+        code, lines = self.run_host(self.host(), rules=rules)
+        self.assertEqual((code, lines[-3:]), (1, ["[3/4] Two", "  reviews.json is not valid JSON", "FAIL"]))
+        self.assertEqual([title for title, _ in seen], ["One", "Two"])
+        self.assertNotIn("  WARN intro: warned by one", lines)
+
+
+class RunCheck(Run):
+    """The check run with the rules every run uses (typlore/check.py)."""
+
+    def test_a_clean_wiki_prints_each_rules_ok_note_under_its_own_step(self):
         code, lines = self.run_host(self.host())
         self.assertEqual(code, 0, lines)
-        total = 1 + len(SHARED_STEPS)
-        self.assertIn(f"  1. Build the fake site", lines)
-        self.assertIn(f"[1/{total}] Build the fake site", lines)
-        self.assertIn(f"[{total}/{total}] {SHARED_STEPS[-1]}", lines)
-        self.assertEqual(lines[-1], "PASS (1 pages, 1 citations, 0 failures, 0 warnings)")
+        self.assertEqual(lines, [
+            f"typlore check: {self.wiki}",
+            "Plan (read-only for the documented repo):",
+            "  1. Build the fake site",
+            "  2. Verify every citation at its pinned commit",
+            "  3. Flag stale pages and uncommitted sources",
+            "  4. Check that no label or box in a diagram collides with another",
+            "  5. Report the claim review (reviews.json: do the cited lines support each claim?)",
+            "",
+            "[1/5] Build the fake site",
+            "  ok: 1 page built",
+            "[2/5] Verify every citation at its pinned commit",
+            "  ok: all citations verified",
+            "[3/5] Flag stale pages and uncommitted sources",
+            f"  ok: nothing stale (repo HEAD {self.sha[:7]})",
+            "[4/5] Check that no label or box in a diagram collides with another",
+            "  ok: no collisions",
+            "[5/5] Report the claim review (reviews.json: do the cited lines support each claim?)",
+            "  not reviewed yet (no reviews.json; see the skill's Review step)",
+            "PASS (1 pages, 1 citations, 0 failures, 0 warnings)",
+        ])
+
+    def test_each_rule_counts_what_it_found_under_its_own_step(self):
+        host = self.host(example=False)                                 # no example on the L0 page
+        host.cites[0]["lines"] = [5, 9]                                 # past the end of README.md
+        head = commit_files(self.repo, {"README.md": "Hello.\nMore.\n"})  # the page goes stale
+        old, head7 = self.sha[:7], head[:7]
+        overlap = ["1: two labels overlap at 11% across, 14% down"]
+        with mock.patch("typlore.check.page_collisions", return_value=overlap):
+            code, lines = self.run_host(host)
+        self.assertEqual(code, 1)
+        self.assertEqual(lines[8:], [
+            "[1/5] Build the fake site",
+            "  ok: 1 page built",
+            "[2/5] Verify every citation at its pinned commit",
+            "  1 problems",
+            "[3/5] Flag stale pages and uncommitted sources",
+            f"  2 findings (repo HEAD {head7})",
+            "[4/5] Check that no label or box in a diagram collides with another",
+            "  1 collisions",
+            "[5/5] Report the claim review (reviews.json: do the cited lines support each claim?)",
+            "  not reviewed yet (no reviews.json; see the skill's Review step)",
+            f"  FAIL intro: README.md at {old}: lines 5-9 run past the end of the file (1 lines)",
+            f"  WARN intro: stale: README.md changed since {old}. Re-check the claims, then move the page to the "
+            "new commit",
+            "  WARN intro: no L0 page shows the project in use: add an `example` with what goes in and what comes "
+            "out (page-authoring.md, Present the project)",
+            "  WARN intro: diagram 1: two labels overlap at 11% across, 14% down; widen the diagram's `spacing:` "
+            "or shorten the label",
+            "FAIL (1 pages, 1 citations, 1 failures, 3 warnings)",
+        ])
 
     def test_warnings_pass_unless_strict_and_failures_always_fail(self):
         code, lines = self.run_host(self.host(example=False))          # no example on the L0 page: a WARN
@@ -104,7 +234,7 @@ class RunCheck(unittest.TestCase):
         code, lines = self.run_host(FakeHost(self.wiki, empty, self.sha))
         self.assertEqual(code, 1)
         self.assertIn(f"  {empty} is not a git repository with commits", lines)
-        self.assertNotIn("[1/5] Build the fake site", lines)
+        self.assertEqual([line for line in lines if line.startswith("[")], [], "no step ran")
 
 
 if __name__ == "__main__":

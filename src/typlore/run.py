@@ -13,34 +13,29 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
-from typlore.check import check_citations, check_layout, check_pages, check_presents
+from typlore.check import RULES, Checked, Rule
 from typlore.command import Parser, guarded
 from typlore.findings import CheckError, Finding, report
 from typlore.git import Git
 from typlore.hosts import BundleHost, Built, Host, Progress, write_site
-from typlore.verdicts import check_review
 
-# The steps every host shares, run after the host's own steps.
-SHARED_STEPS = (
-    "Verify every citation at its pinned commit",
-    "Flag stale pages and uncommitted sources",
-    "Check that no label or box in a diagram collides with another",
-    "Report the claim review (reviews.json: do the cited lines support each claim?)",
-)
 
 Finish = Callable[[Built, Git], None]
 
 
 def run_check(host: Host, *, strict: bool = False, finish: Finish | None = None,
-              say: Callable[[str], None] = print) -> int:
+              say: Callable[[str], None] = print, rules: Sequence[Rule] = RULES) -> int:
     """Build the wiki on `host`, check it, and print its findings and PASS or FAIL.
+
+    The plan is the host's own steps, then one step per rule in `rules`, walked in order
+    (typlore/check.py lists the rules every run uses).
 
     On PASS, `finish(built, git)` runs (writing the site, for a build) before the PASS line.
     Returns the exit code: 0 for PASS, 1 for FAIL. Every way of failing ends with a FAIL line.
     """
-    titles = (*host.steps, *SHARED_STEPS)
+    titles = (*host.steps, *(rule.title for rule in rules))
     unwritten = "; nothing written" if finish else ""
     say(f"typlore check: {host.wiki}")
     say("Plan (read-only for the documented repo):")
@@ -55,7 +50,8 @@ def run_check(host: Host, *, strict: bool = False, finish: Finish | None = None,
             built = host.build(progress, Path(tmp) / "site")
             if progress.done != len(host.steps):
                 raise CheckError(f"the host ran {progress.done} of its {len(host.steps)} steps")
-            passed, counted = report(_shared_steps(progress, host.wiki, built, git), strict=strict, say=say)
+            found = _walk(rules, progress, Checked(host.wiki, built, git))
+            passed, counted = report(found, strict=strict, say=say)
             summary = f"{len(built.pages)} pages, {len(built.cites)} citations, {counted}"
             if not passed:
                 say(f"FAIL ({summary}){unwritten}")
@@ -77,21 +73,15 @@ def _repo(host: Host) -> Git:
     return git
 
 
-def _shared_steps(progress: Progress, wiki: Path, built: Built, git: Git) -> list[Finding]:
-    progress.step()
-    cites = check_citations(built.cites, git)
-    progress.note("ok: all citations verified" if not cites else f"{len(cites)} problems")
-    progress.step()
-    pages = check_pages(built.pages, built.cites, git) + check_presents(built.pages, built.examples)
-    head = git.head()[:7]
-    progress.note(f"ok: nothing stale (repo HEAD {head})" if not pages else f"{len(pages)} findings (repo HEAD {head})")
-    progress.step()
-    layout = check_layout(built.html)
-    progress.note("ok: no collisions" if not layout else f"{len(layout)} collisions")
-    progress.step()
-    review, line = check_review(wiki, built.html, built.cites, git)
-    progress.note(line)
-    return cites + pages + layout + review
+def _walk(rules: Sequence[Rule], progress: Progress, checked: Checked) -> list[Finding]:
+    """Run each rule as its own step, in order: its title, then its note. Returns every finding."""
+    findings: list[Finding] = []
+    for rule in rules:
+        progress.step()
+        found, note = rule.find(checked)
+        progress.note(note)
+        findings += found
+    return findings
 
 
 def check_wiki(wiki: Path, *, repo: str | None = None, out: Path | None = None, strict: bool = False,
