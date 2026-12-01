@@ -154,9 +154,10 @@ RULES: tuple[Rule, ...] = (
     Rule("Verify every citation at its pinned commit",
          lambda w: counted(check_citations(w.built.cites, w.git), "all citations verified", "problems")),
     Rule("Flag stale pages and uncommitted sources",
-         lambda w: counted(check_pages(w.built.pages, w.built.cites, w.git)
-                           + check_presents(w.built.pages, w.built.examples),
+         lambda w: counted(check_pages(w.built.pages, w.built.cites, w.git),
                            "nothing stale", "findings", about=f"repo HEAD {_short(w.git.head())}")),
+    Rule("Check that an L0 page shows the project in use",
+         lambda w: counted(check_presents(w.built.pages, w.built.examples), "no example missing", "findings")),
     Rule("Check that no label or box in a diagram collides with another", _layout),
     Rule("Report the claim review (reviews.json: do the cited lines support each claim?)",
          lambda w: Outcome(*check_review(w.wiki, w.built.html, w.built.cites, w.git))),
