@@ -4,7 +4,7 @@
   slug: "four-layers",
   title: "Why is a typlore wiki split into four layers?",
   layer: "L1",
-  commit: "09524284edf652b9a6223dbae0570701751d901a",
+  commit: "f81e477af5f93eb43e1018a2d8696a9ad2f79785",
   summary: "Each layer serves one kind of reader, from anyone (L0) to a maintainer (L3).",
   up: <what-is-typlore>,
   down: (<site-and-pdf>,),

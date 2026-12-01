@@ -4,14 +4,14 @@
   slug: "python-package",
   title: "Where does each command live in typlore's Python package?",
   layer: "L3",
-  commit: "7fee2fa9cf5eaca9b71bc19ce2dfe46a1a0b3ba0",
+  commit: "f81e477af5f93eb43e1018a2d8696a9ad2f79785",
   summary: "Five entry points in src/typlore, run through uv by five scripts, each ending with PASS or FAIL.",
   up: <check-run>,
 )[
-  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `c596ee1`])[
-    The package `typlore` gives five commands, and each ends with one PASS or FAIL line.#src("pyproject.toml", lines: (10, 15)) #src("src/typlore/command.py", lines: (1, 3))
+  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `f81e477`])[
+    The package `typlore` gives five commands, and each ends with one PASS or FAIL line.#src("pyproject.toml", lines: (12, 17)) #src("src/typlore/command.py", lines: (1, 3))
 
-    - It needs Python 3.11 or newer and has no runtime dependencies.#src("pyproject.toml", lines: (7, 8))
+    - It needs Python 3.11 or newer, and one library: svgelements.#src("pyproject.toml", lines: (7, 10)) `layout.py`, which finds labels and boxes that collide in a page's diagrams, measures them with it.#src("src/typlore/layout.py", lines: 1) #src("src/typlore/layout.py", lines: (18, 19))
     - The scripts in `scripts/` run the commands through `uv run`, in typlore's own environment.#src("scripts/_uv.sh", lines: (29, 30))
     - On an older Python, importing the package prints a FAIL line and exits, instead of a traceback.#src("src/typlore/__init__.py", lines: (9, 11))
   ]
@@ -20,11 +20,11 @@
     #table(
       columns: 3,
       table.header([Command], [Module], [What it does]),
-      [`typlore-check`], [`typlore.run`#src("pyproject.toml", lines: 11)], [Checks a wiki, and with `--out` also builds it.#src("src/typlore/run.py", lines: 2)],
-      [`typlore-build`], [`typlore.build`#src("pyproject.toml", lines: 12)], [Builds a wiki into `dist`, but only if every check passes.#src("src/typlore/build.py", lines: 1)],
-      [`typlore-review`], [`typlore.review`#src("pyproject.toml", lines: 13)], [Reviews whether each cited claim is supported by the lines it cites.#src("src/typlore/review.py", lines: 2)],
-      [`typlore-candidates`], [`typlore.candidates`#src("pyproject.toml", lines: 14)], [The review gate: the agent drafts pages, the owner promotes them.#src("src/typlore/candidates.py", lines: 2)],
-      [`typlore-readme`], [`typlore.readme`#src("pyproject.toml", lines: 15)], [Writes a project summary for a README from a wiki, in GitHub's usual README layout.#src("src/typlore/readme.py", lines: 2)],
+      [`typlore-check`], [`typlore.run`#src("pyproject.toml", lines: 13)], [Checks a wiki, and with `--out` also builds it.#src("src/typlore/run.py", lines: 2)],
+      [`typlore-build`], [`typlore.build`#src("pyproject.toml", lines: 14)], [Builds a wiki into `dist`, but only if every check passes.#src("src/typlore/build.py", lines: 1)],
+      [`typlore-review`], [`typlore.review`#src("pyproject.toml", lines: 15)], [Reviews whether each cited claim is supported by the lines it cites.#src("src/typlore/review.py", lines: 2)],
+      [`typlore-candidates`], [`typlore.candidates`#src("pyproject.toml", lines: 16)], [The review gate: the agent drafts pages, the owner promotes them.#src("src/typlore/candidates.py", lines: 2)],
+      [`typlore-readme`], [`typlore.readme`#src("pyproject.toml", lines: 17)], [Writes a project summary for a README from a wiki, in GitHub's usual README layout.#src("src/typlore/readme.py", lines: 2)],
     )
   ]
 

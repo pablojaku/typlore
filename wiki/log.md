@@ -68,3 +68,13 @@
 ## [2026-11-30] promote | 2 drafts
 - diagrams-as-data (changed)
 - python-package (changed)
+
+## [2026-12-01] update | typlore at f81e477
+- Pages: diagrams-as-data, python-package and four-layers moved to f81e477 (the layout check reads colour keys, U56 to U58), as drafts in candidates/. python-package: typlore now has one runtime dependency, svgelements, which layout.py measures diagrams with (pyproject.toml 7-10, layout.py 1 and 18-19), and the scripts' lines moved from 10-15 to 12-17; its answer's scope names f81e477 (was c596ee1). diagrams-as-data: the cited ranges below changed lines were re-read at f81e477 and recopied, same text (typlore-diagram.typ 35-43 to 37-45, 109-111 to 111-113, 264-271 to 250-257; page-authoring.md lines from 92 on, one down). four-layers: its cited lines of page-authoring.md (5-39) are unchanged.
+- Check: PASS (11 pages, 256 citations), drafts check; strict check and build of a scratch copy with the drafts promoted: PASS, 0 warnings
+- Review: 2 new claims in python-package (Python and svgelements; layout.py measures diagrams with it), judged supported by a fresh reviewer; a first wording, one claim, was judged partial ("at run time" and "the layout check" not in its lines) and split in two. 216 cited claims: 216 supported once recorded
+
+## [2026-12-01] promote | 3 drafts
+- diagrams-as-data (changed)
+- four-layers (changed)
+- python-package (changed)

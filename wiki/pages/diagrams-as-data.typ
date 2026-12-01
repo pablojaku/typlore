@@ -16,27 +16,27 @@
   slug: "diagrams-as-data",
   title: "What does it mean to write a diagram as data?",
   layer: "L1",
-  commit: "7fee2fa9cf5eaca9b71bc19ce2dfe46a1a0b3ba0",
+  commit: "f81e477af5f93eb43e1018a2d8696a9ad2f79785",
   summary: "A page lists a diagram's boxes, kinds and connections; typlore's kit draws it, colours it and reads it aloud.",
   up: <what-is-typlore>,
   down: (<typst-library>,),
 )[
   #answer(scope: [Diagrams drawn with typlore's kit, `src/typlore-diagram.typ`])[
-    A page describes a diagram as a list of boxes and connections, and typlore's diagram kit draws it.#src("skill/references/page-authoring.md", lines: (92, 95))
+    A page describes a diagram as a list of boxes and connections, and typlore's diagram kit draws it.#src("skill/references/page-authoring.md", lines: (93, 96))
 
-    - Every box has a kind, and its colour comes from the kind, so colour always means the same thing.#src("skill/references/page-authoring.md", lines: (97, 100))
-    - The kit checks the data: a connection to a box that does not exist stops the build.#src("src/typlore-diagram.typ", lines: (109, 111))
+    - Every box has a kind, and its colour comes from the kind, so colour always means the same thing.#src("skill/references/page-authoring.md", lines: (98, 101))
+    - The kit checks the data: a connection to a box that does not exist stops the build.#src("src/typlore-diagram.typ", lines: (111, 113))
     - The same data gives the drawing, a text version for screen readers, and the printed copy in the PDF.#src("README.md", lines: (16, 17)) #src("skill/references/page-authoring.md", lines: (78, 80))
   ]
 
   #panel[What does the kit make from one flow?][
     #diagram-figure(kit, caption: [One flow, three results])
 
-    The kit adds a legend with one entry for each kind the diagram uses.#src("src/typlore-diagram.typ", lines: (264, 271))
+    The kit adds a legend with one entry for each kind the diagram uses.#src("src/typlore-diagram.typ", lines: (250, 257))
   ]
 
   #panel[What is in the data?][
-    Each box has an id, a place on a grid, a label and a kind. Each connection names two ids, with an optional label.#src("src/typlore-diagram.typ", lines: (7, 13)) #src("skill/references/page-authoring.md", lines: 104)
+    Each box has an id, a place on a grid, a label and a kind. Each connection names two ids, with an optional label.#src("src/typlore-diagram.typ", lines: (7, 13)) #src("skill/references/page-authoring.md", lines: 105)
 
     ```typst
     #let d = flow(
@@ -62,15 +62,15 @@
       [`stop`], [Stop or error],
       [`note`], [Note],
     )
-    #src("src/typlore-diagram.typ", lines: (35, 43))
+    #src("src/typlore-diagram.typ", lines: (37, 45))
 
-    A box's kind must never be picked for its colour.#src("skill/references/page-authoring.md", lines: 100)
+    A box's kind must never be picked for its colour.#src("skill/references/page-authoring.md", lines: 101)
   ]
 
   #panel[What can a reader do with a diagram?][
-    - A walkthrough lists numbered steps, and each step lights the box or route it explains. With two or more steps it gets a Play button.#src("skill/references/page-authoring.md", lines: (107, 112)) #src("skill/references/page-authoring.md", lines: 158)
-    - A comparison draws the same diagram once per case, each with its own path lit.#src("skill/references/page-authoring.md", lines: (113, 115))
-    - A box can carry the code behind it, which opens when the reader selects the box.#src("skill/references/page-authoring.md", lines: (122, 124))
-    - A screen reader gets each box with its kind, and each connection, as text.#src("skill/references/page-authoring.md", lines: (129, 132))
+    - A walkthrough lists numbered steps, and each step lights the box or route it explains. With two or more steps it gets a Play button.#src("skill/references/page-authoring.md", lines: (108, 113)) #src("skill/references/page-authoring.md", lines: 159)
+    - A comparison draws the same diagram once per case, each with its own path lit.#src("skill/references/page-authoring.md", lines: (114, 116))
+    - A box can carry the code behind it, which opens when the reader selects the box.#src("skill/references/page-authoring.md", lines: (123, 125))
+    - A screen reader gets each box with its kind, and each connection, as text.#src("skill/references/page-authoring.md", lines: (130, 133))
   ]
 ]
