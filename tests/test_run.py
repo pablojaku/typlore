@@ -9,6 +9,7 @@ from typlore.check import Outcome, Rule
 from typlore.cites import Citations
 from typlore.findings import CheckError, Finding
 from typlore.hosts import Built, Progress
+from typlore.layout import LOOSE, Collision
 from typlore.run import run_check
 
 
@@ -169,7 +170,7 @@ class RunCheck(Run):
         host.cites[0]["lines"] = [5, 9]                                 # past the end of README.md
         head = commit_files(self.repo, {"README.md": "Hello.\nMore.\n"})  # the page goes stale
         old, head7 = self.sha[:7], head[:7]
-        overlap = ["1: two labels overlap at 11% across, 14% down"]
+        overlap = [Collision("diagram 1", LOOSE, "two labels overlap", "11% across, 14% down")]
         with mock.patch("typlore.check.page_collisions", return_value=overlap):
             code, lines = self.run_host(host)
         self.assertEqual(code, 1)
@@ -191,8 +192,8 @@ class RunCheck(Run):
             "new commit",
             "  WARN intro: no L0 page shows the project in use: add an `example` with what goes in and what comes "
             "out (page-authoring.md, Present the project)",
-            "  WARN intro: diagram 1: two labels overlap at 11% across, 14% down; widen the diagram's `spacing:` "
-            "or shorten the label",
+            "  WARN intro: diagram 1: two labels overlap at 11% across, 14% down; write the label as plain text, or "
+            "move or shorten hand-drawn text",
             "FAIL (1 pages, 1 citations, 1 failures, 3 warnings)",
         ])
 

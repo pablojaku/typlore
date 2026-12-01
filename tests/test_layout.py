@@ -9,7 +9,8 @@ from pathlib import Path
 from helpers import Drawing, build, captured, make_repo, make_wiki, page, rect, svg, temp_dir, text
 from typlore import built_page
 from typlore.run import main as check
-from typlore.layout import Box, Element, Measured, collisions, measure, page_collisions
+from typlore.layout import (CROSSING, LOOSE, OUTSIDE, OVERLAP, OVERRUN, Box, Collision, Element, Measured, collisions,
+                            measure, page_collisions)
 
 
 class Geometry(unittest.TestCase):
@@ -35,7 +36,7 @@ class Geometry(unittest.TestCase):
         m = measure(built_page.Drawing(shifted, drawing.key_map(), None))
         self.assertEqual(m.frame, Box(0, 0, 200, 100))
         self.assertEqual(m.elements[0].box, Box(10, 10, 47, 31))
-        self.assertEqual(collisions(m), [])
+        self.assertEqual(collisions(m, "diagram 1"), [])
 
     def test_a_drawing_is_read_into_its_elements_each_with_its_box_plate_outline_and_text(self):
         drawing = Drawing().node(10, 40).tag(60, 44).phase(5, 30, 100, 40).tag(14, 25.5, kind="phase", name="Prepare")
@@ -72,20 +73,21 @@ class Collisions(unittest.TestCase):
     def test_an_edge_label_wider_than_the_gap_overlaps_both_boxes_and_names_them(self):
         # boxes end at x=47 and start at x=60; the label spans 45 to 72
         found = Drawing().node(10, 10).node(60, 10, name="b").tag(45, 2).collisions()
-        self.assertEqual([(what, who) for what, _, who in found],
-                         [("a label overlaps a box", ["edge a → b", "node a"]),
-                          ("a label overlaps a box", ["edge a → b", "node b"])])
+        self.assertEqual([(c.what, c.elements) for c in found],
+                         [("a label overlaps a box", ("edge a → b", "node a")),
+                          ("a label overlaps a box", ("edge a → b", "node b"))])
 
     def test_collisions_come_in_the_maps_order_whatever_order_the_drawing_paints_in(self):
         drawing = Drawing().node(10, 10).node(60, 10, name="b").tag(45, 2)
         drawing.body.reverse()   # the kit's order: an edge's label is painted before the nodes
-        self.assertEqual([who for _, _, who in drawing.collisions()],
-                         [["edge a → b", "node a"], ["edge a → b", "node b"]])
+        self.assertEqual([c.elements for c in drawing.collisions()],
+                         [("edge a → b", "node a"), ("edge a → b", "node b")])
 
     def test_two_boxes_painted_against_the_maps_order_are_named_in_its_order_at_the_first_ones_place(self):
         drawing = Drawing().node(10, 10).node(30, 20, name="b")
         drawing.body.reverse()   # node b is painted first
-        self.assertEqual(drawing.collisions(), [("two boxes overlap", Box(10, 10, 47, 31), ["node a", "node b"])])
+        self.assertEqual(drawing.collisions(), [Collision("diagram 1", OVERLAP, "two boxes overlap", "14% across, 20% down",
+                                                          ("node a", "node b"))])
 
     def test_labels_that_overlap_and_boxes_that_overlap_are_reported(self):
         self.assertEqual(Drawing().tag(10, 10).tag(25, 12, name="b → c").found(), ["two labels overlap"])
@@ -105,14 +107,15 @@ class Collisions(unittest.TestCase):
         self.assertEqual(drawing().tag(130, 40).found(), ["a label crosses a phase outline"])
         self.assertEqual(drawing().node(125, 35, name="b").found(), ["a box crosses a phase outline"])
         # An edge's label is not the phase's, even where the phase's label goes: 9 in, centred on the edge.
-        self.assertEqual(Drawing().phase(20, 20, 120, 50).tag(29, 15.5).collisions()[0][::2],
-                         ("a label crosses a phase outline", ["edge a → b", "phase Prepare"]))
+        crossing = Drawing().phase(20, 20, 120, 50).tag(29, 15.5).collisions()[0]
+        self.assertEqual((crossing.what, crossing.elements),
+                         ("a label crosses a phase outline", ("edge a → b", "phase Prepare")))
 
     def test_a_phase_label_may_sit_on_its_own_outline_only(self):
         drawing = Drawing().phase(20, 10, 120, 40, name="Upper").phase(20, 52, 120, 40, name="Lower")
         drawing.tag(29, 47.5, kind="phase", name="Lower")   # the lower phase's label, reaching 2.5 into the upper
-        self.assertEqual([(what, who) for what, _, who in drawing.collisions()],
-                         [("a label crosses a phase outline", ["phase Lower", "phase Upper"])])
+        self.assertEqual([(c.what, c.elements) for c in drawing.collisions()],
+                         [("a label crosses a phase outline", ("phase Lower", "phase Upper"))])
 
     def test_a_phase_label_must_end_before_its_outlines_right_corner(self):
         # the outline ends at x 140, its 7 pt corner starts at 133: 16 glyphs end at 128, 17 at 134
@@ -124,7 +127,7 @@ class Collisions(unittest.TestCase):
         self.assertEqual(found(16, 34.4), [])
         self.assertEqual(found(16, 34.6), ["a label crosses a phase outline"])
         late = Drawing().phase(20, 20, 120, 50).tag(29, 15.5, 17, kind="phase", name="Prepare").collisions()
-        self.assertEqual(late[0][2], ["phase Prepare"])   # its own outline: the phase is named once
+        self.assertEqual(late[0].elements, ("phase Prepare",))   # its own outline: the phase is named once
 
     def test_step_numbers_stay_inside_their_node(self):
         drawing = Drawing().node(10, 10, width=50)
@@ -163,8 +166,8 @@ class Collisions(unittest.TestCase):
         drawing = Drawing().node(10, 10)
         ink = drawing.paint(drawing.element("node", "c"), "ink")   # a node drawn with no fill: text alone
         drawing.add(text(40, 12, fill=ink))
-        self.assertEqual([(what, who) for what, _, who in drawing.collisions()],
-                         [("a label overlaps a box", ["node c", "node a"])])
+        self.assertEqual([(c.what, c.elements) for c in drawing.collisions()],
+                         [("a label overlaps a box", ("node c", "node a"))])
         drawing.add(text(190, 80, fill=ink))
         self.assertEqual(drawing.found()[-1], "a label sticks out of the drawing")
         # two runs of one element's text never collide with each other
@@ -202,6 +205,21 @@ class Collisions(unittest.TestCase):
         self.assertEqual(Drawing().add(text(10, 10), text(25, 12)).found(), ["two labels overlap"])
         self.assertEqual(Drawing(w=30).add(text(10, 10)).found(), ["a label sticks out of the drawing"])
 
+    def test_each_kind_of_collision_says_what_to_change_in_the_page(self):
+        room = "widen the diagram's `spacing:` or shorten the label"
+        loose = "write the label as plain text, or move or shorten hand-drawn text"
+        for drawing, kind, fix in (
+            (Drawing().node(10, 10, width=20), OVERRUN, "write the label as plain text, or shorten it"),
+            (Drawing().node(10, 10).node(30, 20, name="b"), OVERLAP, room),
+            (Drawing().phase(20, 20, 120, 50).tag(130, 40), CROSSING, room),
+            (Drawing(w=40).tag(20, 10), OUTSIDE, "shorten the label"),
+            (Drawing(w=40).node(10, 10), OUTSIDE, "shorten the label"),
+            (Drawing().add(text(10, 10), text(25, 12)), LOOSE, loose),
+            (Drawing(w=30).add(text(10, 10)), LOOSE, loose),
+        ):
+            with self.subTest(kind):
+                self.assertEqual([(c.kind, c.fix) for c in drawing.collisions()], [(kind, fix)])
+
 
 class PageCollisions(unittest.TestCase):
     def test_a_page_names_each_diagram_by_its_caption_its_parts_by_the_map_and_a_collision_once(self):
@@ -211,10 +229,15 @@ class PageCollisions(unittest.TestCase):
         page_html = (f"<figure>{bad}<figcaption>Figure 1: Two cases</figcaption></figure>"
                      f"<figure>{bad}<figcaption>Figure 1: Two cases</figcaption></figure>"
                      "<svg><not xml</svg>")
-        # one label over two boxes is two lines; the second figure repeats them, so they aren't listed again
+        # one label over two boxes is two collisions; the second figure repeats them, so they aren't listed again
         self.assertEqual(page_collisions(page_html), [
-            '"Figure 1: Two cases": a label overlaps a box at 29% across, 6% down (edge a → b, node a)',
-            '"Figure 1: Two cases": a label overlaps a box at 29% across, 6% down (edge a → b, node b)'])
+            Collision('diagram "Figure 1: Two cases"', OVERLAP, "a label overlaps a box", "29% across, 6% down",
+                      ("edge a → b", who)) for who in ("node a", "node b")])
+        self.assertEqual([c.message for c in page_collisions(page_html)], [
+            'diagram "Figure 1: Two cases": a label overlaps a box at 29% across, 6% down (edge a → b, node a); '
+            "widen the diagram's `spacing:` or shorten the label",
+            'diagram "Figure 1: Two cases": a label overlaps a box at 29% across, 6% down (edge a → b, node b); '
+            "widen the diagram's `spacing:` or shorten the label"])
 
     def test_a_drawing_that_repeats_is_named_by_its_first_caption_markers_and_all(self):
         drawing = Drawing().node(10, 10).node(12, 12, name="b")
@@ -224,12 +247,12 @@ class PageCollisions(unittest.TestCase):
         long = f"<figure>{bad}<figcaption>Figure 2: The same flow, compared case by case, at length</figcaption></figure>"
         page_html = (f"{bad}<figure>{bad}</figure>"
                      f"<figure>{bad}<figcaption>Figure 1: A <code>still</code> one {marker}</figcaption></figure>" + long)
-        self.assertEqual(page_collisions(page_html), [
-            '"Figure 1: A still one [2]": two boxes overlap at 14% across, 20% down (node a, node b)'])
-        self.assertEqual(page_collisions(long), [
-            '"Figure 2: The same flow, compared case by case,…": two boxes overlap at 14% across, 20% down (node a, node b)'])
+        boxes = ("two boxes overlap", "14% across, 20% down", ("node a", "node b"))
+        self.assertEqual(page_collisions(page_html), [Collision('diagram "Figure 1: A still one [2]"', OVERLAP, *boxes)])
+        self.assertEqual(page_collisions(long),
+                         [Collision('diagram "Figure 2: The same flow, compared case by case,…"', OVERLAP, *boxes)])
         fits = f"<figure>{bad}<figcaption>{'c' * 48}</figcaption></figure>"      # 48 characters are quoted whole
-        self.assertEqual(page_collisions(fits), [f'"{"c" * 48}": two boxes overlap at 14% across, 20% down (node a, node b)'])
+        self.assertEqual(page_collisions(fits), [Collision(f'diagram "{"c" * 48}"', OVERLAP, *boxes)])
 
     def test_an_svg_the_parser_cannot_measure_is_skipped(self):
         word = text(1, 1)
@@ -243,17 +266,20 @@ class PageCollisions(unittest.TestCase):
         for name, bad in broken.items():
             with self.subTest(name):
                 self.assertNotEqual(bad, svg(word))
-                self.assertEqual(page_collisions(f"<figure>{bad}</figure>{svg(text(10, 10), text(25, 12))}"),
-                                 ["diagram 2: two labels overlap at 11% across, 14% down"])
+                found = page_collisions(f"<figure>{bad}</figure>{svg(text(10, 10), text(25, 12))}")
+                self.assertEqual([c.message for c in found],
+                                 ["diagram 2: two labels overlap at 11% across, 14% down; "
+                                  "write the label as plain text, or move or shorten hand-drawn text"])
 
     def test_a_map_that_is_not_one_the_kit_writes_is_ignored(self):
         # with its map, two nodes on top of each other; without one, only their labels are checked
         drawing = Drawing().node(10, 10).node(12, 12, name="b")
         def lines(key_map: str | None) -> list[str]:
             attr = "" if key_map is None else f' data-tl-key-map="{html.escape(key_map)}"'
-            return page_collisions(f'<div class="tl-drawing"{attr}>{svg(*drawing.body)}</div>')
+            return [c.message for c in page_collisions(f'<div class="tl-drawing"{attr}>{svg(*drawing.body)}</div>')]
         self.assertEqual(lines(json.dumps({"elements": drawing.elements, "keys": drawing.keys})),
-                         ["diagram 1: two boxes overlap at 14% across, 20% down (node a, node b)"])
+                         ["diagram 1: two boxes overlap at 14% across, 20% down (node a, node b); "
+                          "widen the diagram's `spacing:` or shorten the label"])
         fill = next(iter(drawing.keys))
         for name, key_map in {
             "none": None, "not JSON": "{elements", "a list": "[]", "a number": "5", "null": "null",
@@ -267,7 +293,8 @@ class PageCollisions(unittest.TestCase):
             "a role not a string": json.dumps({"elements": drawing.elements, "keys": {fill: [0, 1]}}),
         }.items():
             with self.subTest(name):
-                self.assertEqual(lines(key_map), ["diagram 1: two labels overlap at 14% across, 20% down"])
+                self.assertEqual(lines(key_map), ["diagram 1: two labels overlap at 14% across, 20% down; "
+                                                  "write the label as plain text, or move or shorten hand-drawn text"])
 
 
 CRAMPED = '''#let d = flow(
@@ -378,6 +405,10 @@ class RealDiagrams(unittest.TestCase):
         m = measure(drawing)
         return m.frame, [e for e in m.elements if e.kind == "phase"]
 
+    def kinds(self, wiki: Path) -> set[tuple[str, str, str]]:
+        """Each collision on the wiki's page: its drawing, its kind and what collides."""
+        return {(c.drawing, c.kind, c.what) for c in page_collisions((wiki / "dist" / "intro.html").read_text())}
+
     def test_every_phase_label_sits_on_its_outline_however_tall_the_phase(self):
         wiki = self.wiki("", PHASES)
         self.assertEqual(build(wiki).returncode, 0)
@@ -417,9 +448,7 @@ class RealDiagrams(unittest.TestCase):
     def test_stacked_phases_whose_label_meets_the_other_phase_are_found_and_room_clears_them(self):
         close = self.wiki("(17mm, 9mm)", STACKED)   # the default spacing
         self.assertEqual(build(close).returncode, 0)
-        lines = page_collisions((close / "dist" / "intro.html").read_text())
-        self.assertTrue(lines and all(line.startswith('"Figure 1: Stacked": a label crosses a phase outline')
-                                      for line in lines), lines)
+        self.assertEqual(self.kinds(close), {('diagram "Figure 1: Stacked"', CROSSING, "a label crosses a phase outline")})
         roomy = self.wiki("(17mm, 16mm)", STACKED)
         self.assertEqual(build(roomy).returncode, 0)
         self.assertEqual(page_collisions((roomy / "dist" / "intro.html").read_text()), [])
@@ -427,16 +456,13 @@ class RealDiagrams(unittest.TestCase):
     def test_a_phase_label_wider_than_its_phase_is_found(self):
         wiki = self.wiki("", WIDE_LABEL)
         self.assertEqual(build(wiki).returncode, 0)
-        lines = page_collisions((wiki / "dist" / "intro.html").read_text())
-        self.assertTrue(lines and all(line.startswith('"Figure 1: Wide": a label crosses a phase outline') for line in lines),
-                        lines)
+        self.assertEqual(self.kinds(wiki), {('diagram "Figure 1: Wide"', CROSSING, "a label crosses a phase outline")})
 
     def test_a_phase_label_wider_than_the_last_phase_sticks_out_of_the_drawing(self):
         wiki = self.wiki("", WIDE_LAST)
         self.assertEqual(build(wiki).returncode, 0)
-        lines = page_collisions((wiki / "dist" / "intro.html").read_text())
-        self.assertEqual({line.split('": ', 1)[1].split(" at ")[0] for line in lines},
-                         {"a label crosses a phase outline", "a label sticks out of the drawing"}, lines)
+        self.assertEqual(self.kinds(wiki), {('diagram "Figure 1: Wide"', CROSSING, "a label crosses a phase outline"),
+                                            ('diagram "Figure 1: Wide"', OUTSIDE, "a label sticks out of the drawing")})
 
     def test_a_phase_label_starts_9_pt_in_with_right_to_left_text_too(self):
         wiki = self.wiki("", '#set text(lang: "ar")\n' + PHASES)
@@ -446,9 +472,7 @@ class RealDiagrams(unittest.TestCase):
     def test_a_label_longer_than_the_gap_is_found_and_room_clears_it(self):
         tight = self.wiki("(6mm, 9mm)")
         self.assertEqual(build(tight).returncode, 0)
-        lines = page_collisions((tight / "dist" / "intro.html").read_text())
-        self.assertTrue(lines and all(line.startswith('"Figure 1: Tight": a label overlaps a box') for line in lines),
-                        lines)
+        self.assertEqual(self.kinds(tight), {('diagram "Figure 1: Tight"', OVERLAP, "a label overlaps a box")})
         roomy = self.wiki("(70mm, 9mm)")
         self.assertEqual(build(roomy).returncode, 0)
         self.assertEqual(page_collisions((roomy / "dist" / "intro.html").read_text()), [])

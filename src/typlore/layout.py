@@ -185,40 +185,78 @@ def measure(drawing: Drawing) -> Measured:
                                  for n, (kind, name) in enumerate(listed)), tuple(loose))
 
 
-def collisions(m: Measured) -> list[tuple[str, Box, list[str]]]:
-    """Each collision in one measured drawing, in the order of its elements: what collides,
-    where, and the elements involved ("node fetch", "edge fetch → cache")."""
+# The kinds of collision, and what to change in the page to clear each one.
+OVERRUN, OVERLAP, CROSSING, OUTSIDE, LOOSE = "overrun", "overlap", "crossing", "outside", "loose"
+_FIX = {
+    OVERRUN: "write the label as plain text, or shorten it",
+    OVERLAP: "widen the diagram's `spacing:` or shorten the label",
+    CROSSING: "widen the diagram's `spacing:` or shorten the label",
+    OUTSIDE: "shorten the label",
+    LOOSE: "write the label as plain text, or move or shorten hand-drawn text",
+}
+
+
+@dataclass(frozen=True)
+class Collision:
+    """One collision in a drawing on a built page."""
+    drawing: str                    # how the page names the drawing: `diagram "<its caption>"`, or `diagram 2`
+    kind: str                       # OVERRUN, OVERLAP, CROSSING, OUTSIDE or LOOSE
+    what: str                       # "a label overlaps a box"
+    where: str                      # a position a reader can find: "38% across, 12% down"
+    elements: tuple[str, ...] = ()  # "node fetch", "edge fetch → cache"; none for LOOSE
+
+    @property
+    def fix(self) -> str:
+        """What to change in the page to clear it."""
+        return _FIX[self.kind]
+
+    @property
+    def message(self) -> str:
+        """The check's warning: the collision, then its fix."""
+        who = f" ({', '.join(self.elements)})" if self.elements else ""
+        return f"{self.drawing}: {self.what} at {self.where}{who}; {self.fix}"
+
+
+def collisions(m: Measured, drawing: str) -> list[Collision]:
+    """Each collision in one measured drawing, which the page calls `drawing`, in the order of
+    its elements."""
     names = [f"{e.kind} {e.name}" for e in m.elements]
     # an element's box, or the plate under its label; a label with neither is checked as it is
     bodies = {n: _Part("a box" if e.box else "a label", e.box or e.plate, n)
               for n, e in enumerate(m.elements) if e.box or e.plate}
-    out: list[tuple[str, Box, list[str]]] = []
+    out: list[Collision] = []
+
+    def add(kind: str, what: str, box: Box, who: list[str]) -> None:
+        out.append(Collision(drawing, kind, what, _where(box, m.frame), tuple(who)))
+
     parts = list(bodies.values())
     for n, e in enumerate(m.elements):
         for box in e.text:
             if n not in bodies:
                 parts.append(_Part("a label", box, n))
             elif not bodies[n].box.holds(box):
-                out.append(("a label runs over the edge of a box", box, [names[n]]))
+                add(OVERRUN, "a label runs over the edge of a box", box, [names[n]])
     for n, a in enumerate(parts):
         for b in parts[n + 1:]:
             if a.owner != b.owner and a.box.overlap(b.box):
                 first, other = (b, a) if b.what == "a label" != a.what else (a, b)   # a label before a box
                 what = ("a label overlaps a box" if a.what != b.what
                         else "two boxes overlap" if a.what == "a box" else "two labels overlap")
-                out.append((what, first.box, [names[first.owner], names[other.owner]]))
+                add(OVERLAP, what, first.box, [names[first.owner], names[other.owner]])
     for phase, e in enumerate(m.elements):   # a phase's own label may sit on its outline, before its right corner
         for p in parts if e.outline else ():
             if _crosses(e.outline, p.box) and not (p.owner == phase and p.box.x1 <= e.outline.x1 - CORNER + TOL):
                 who = list(dict.fromkeys([names[p.owner], names[phase]]))
-                out.append((f"{p.what} crosses a phase outline", p.box, who))
+                add(CROSSING, f"{p.what} crosses a phase outline", p.box, who)
     for p in parts:
         if not m.frame.holds(p.box):
-            out.append((f"{p.what} sticks out of the drawing", p.box, [names[p.owner]]))
+            add(OUTSIDE, f"{p.what} sticks out of the drawing", p.box, [names[p.owner]])
     for n, a in enumerate(m.loose):
-        out += [("two labels overlap", a, []) for b in m.loose[n + 1:] if a.overlap(b)]
+        for b in m.loose[n + 1:]:
+            if a.overlap(b):
+                add(LOOSE, "two labels overlap", a, [])
         if not m.frame.holds(a):
-            out.append(("a label sticks out of the drawing", a, []))
+            add(LOOSE, "a label sticks out of the drawing", a, [])
     return out
 
 
@@ -229,9 +267,9 @@ def _where(b: Box, frame: Box) -> str:
     return f"{round(100 * cx)}% across, {round(100 * cy)}% down"
 
 
-def page_collisions(page_html: str) -> list[str]:
-    """One line per collision in a page's diagrams, naming each diagram by its caption and
-    the elements involved by their map.
+def page_collisions(page_html: str) -> list[Collision]:
+    """Each collision in a page's diagrams, once, naming each diagram by its caption and the
+    elements involved by their map.
 
     A drawing that repeats on the page (a comparison draws one once per case) is named by the
     first caption it has, so a collision is reported once.
@@ -244,19 +282,16 @@ def page_collisions(page_html: str) -> list[str]:
     for d in drawn:
         if d.caption is not None:
             captions.setdefault(d.svg, d.caption)
-    lines: list[str] = []
+    out: list[Collision] = []
     for n, d in enumerate(drawn, 1):
         try:
-            m = measure(d)
-            found = collisions(m)
+            found = collisions(measure(d), f"diagram {_name(captions.get(d.svg)) or n}")
         except (ET.ParseError, ValueError, LookupError, TypeError, RecursionError):
             continue
-        name = _name(captions.get(d.svg)) or f"diagram {n}"
-        for what, box, who in found:
-            line = f"{name}: {what} at {_where(box, m.frame)}" + (f" ({', '.join(who)})" if who else "")
-            if line not in lines:
-                lines.append(line)
-    return lines
+        for c in found:
+            if c not in out:
+                out.append(c)
+    return out
 
 
 def _name(caption: str | None) -> str | None:

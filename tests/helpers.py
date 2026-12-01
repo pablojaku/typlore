@@ -280,7 +280,7 @@ class Drawing:
 
     def collisions(self) -> list:
         from typlore import layout
-        return layout.collisions(self.measured())
+        return layout.collisions(self.measured(), "diagram 1")
 
     def found(self) -> list[str]:
-        return [what for what, _, _ in self.collisions()]
+        return [c.what for c in self.collisions()]

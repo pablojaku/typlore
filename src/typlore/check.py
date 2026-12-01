@@ -144,8 +144,7 @@ def check_presents(pages: list[dict], examples: list[dict]) -> list[Finding]:
 
 def _layout(w: Checked) -> Outcome:
     """The layout rule: one WARN for each collision typlore/layout.py finds in a page's diagrams."""
-    found = [Finding("WARN", slug, f"diagram {line}; widen the diagram's `spacing:` or shorten the label")
-             for slug, page in w.built.html.items() for line in page_collisions(page)]
+    found = [Finding("WARN", slug, c.message) for slug, page in w.built.html.items() for c in page_collisions(page)]
     return counted(found, "no collisions", "collisions")
 
 
