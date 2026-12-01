@@ -27,7 +27,7 @@
     "aria-hidden": "true"))
   // The parts are joined with no space between them: a space would be a grid cell too.
   // The claim review reads an event as: At v1.0, "No cache": Every call asks GitHub.
-  html.elem("div", attrs: (class: "tl-timeline"), _kit._figure(html.elem("ol", events.map(event).map(e => html.elem("li",
+  html.elem("div", attrs: (class: "tl-timeline"), _kit.numbered-figure(html.elem("ol", events.map(event).map(e => html.elem("li",
     attrs: (class: "tl-timeline-event"),
     html.elem("span", attrs: (class: "tl-timeline-at"), e.at)
     + html.elem("span", attrs: (class: "tl-timeline-mark"), dot(e))

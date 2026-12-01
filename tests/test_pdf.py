@@ -119,6 +119,12 @@ class PdfBuild(unittest.TestCase):
         self.assertNotIn("Play", flat)          # site-only controls stay on the site
         self.assertNotIn("The diagram as text", flat)
         self.assertNotIn("The sequence as text", flat)
+        # the walkthrough: both steps start at Reader, so its box carries 1 and 2, and its phase, Read,
+        # heads the numbered lines of the steps. The comparison's two cases sit side by side
+        self.assertIn("1 2 Reader", flat)
+        self.assertIn(" Read ", flat[flat.index("Reader[7]"):flat.index("1 Ask The reader asks.")])
+        self.assertIn("1 Ask The reader asks. [8] 2 Read The wiki answers.", flat)
+        self.assertIn("Reads Stored", flat)
 
 
 class LeftOut(unittest.TestCase):

@@ -1,9 +1,12 @@
 """Tests for the diagram kit (src/typlore-diagram.typ): checks, walkthroughs, theming."""
 
+import json
 import re
+import subprocess
 import unittest
+from typing import Any
 
-from helpers import SHA, build, captured, colour_rules, drawings, make_repo, make_wiki, page, painted, temp_dir, text_versions
+from helpers import ROOT, SHA, build, captured, colour_rules, drawings, make_repo, make_wiki, page, painted, temp_dir, text_versions
 from typlore.run import main as check
 from typlore.claims import extract_claims
 from typlore.search import page_sections
@@ -316,6 +319,80 @@ class DiagramKit(unittest.TestCase):
         # styled words and quotes are kept; a label of no words is named by the phase's number
         self.assertEqual([name for kind, name in keys["elements"] if kind == "phase"],
                          ['Don\'t "stop"', "Build it", "Ship it", "4"])
+
+
+# The flow the scene tests ask about: Alpha and Beta are in the phase Prepare, Gamma in the phase
+# Store, Loose in none. Labels, titles and bodies are plain strings, so they come back as JSON strings.
+SCENES = '''
+import "/typlore-diagram.typ": *
+let d = flow(
+  nodes: (a: (pos: (0, 0), label: "Alpha", kind: "store"), b: (pos: (1, 0), label: "Beta", kind: "actor", src: "b.py"),
+          c: (pos: (2, 0), label: "Gamma", kind: "store"), x: (pos: (1, 1), label: "Loose", kind: "note")),
+  edges: (("a", "b"), ("b", "c"), ("b", "x")),
+  phases: ((label: "Prepare", nodes: ("a", "b")), (label: "Store", nodes: ("c",))),
+)
+let wide = flow(nodes: (a: (pos: (0, 0), label: "A"), b: (pos: (3, 0), label: "B")), edges: (("a", "b"),))
+let steps = ((node: "a", title: "One", body: "First."), (route: ("a", "b")), (route: ("b", "c")), (node: "c"),
+             (node: "x"), (nodes: ("b", "a")))
+let cases = ((title: "Start", node: "a"), (title: "Rest", route: ("b", "c"), body: "Second."))
+'''
+
+
+def scene(code: str) -> subprocess.CompletedProcess:
+    """Evaluate Typst `code` with the kit and the flows, steps and cases of SCENES in scope."""
+    return subprocess.run(["typst", "eval", SCENES + code, "--root", str(ROOT / "src"), "--features", "html"],
+                          capture_output=True, text=True)
+
+
+def ask(code: str) -> Any:
+    res = scene(code)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+class Scenes(unittest.TestCase):
+    """A scene is what a figure shows, worked out once; the site and the print twin both draw it."""
+
+    def test_each_step_puts_its_number_on_the_node_it_starts_at(self):
+        # steps 1 and 2 start at a, steps 3 and 6 at b: a node carries every number that starts there
+        self.assertEqual(ask("walk-scene(d, steps).badges"), {"a": [1, 2], "b": [3, 6], "c": [4], "x": [5]})
+        self.assertEqual(ask("walk-scene(d, steps).steps.map(s => (s.n, s.title, s.body)).first()"), [1, "One", "First."])
+        self.assertEqual(ask("walk-scene(d, steps).steps.map(s => (s.n, s.title)).last()"), [6, None])
+
+    def test_a_phase_heads_the_first_step_of_each_run_of_steps_that_start_in_it(self):
+        # Prepare heads step 1 and, after Store and a step outside every phase, step 6 again
+        self.assertEqual(ask("walk-scene(d, steps).steps.map(s => s.heading)"),
+                         ["Prepare", None, None, "Store", None, "Prepare"])
+
+    def test_a_step_and_a_case_light_their_nodes_the_edges_between_them_and_their_phases(self):
+        lit = {"ids": ["b", "c", "e1", "p0", "p1"], "wide": [["b", "stroke"], ["c", "stroke"], ["e1", "line"]]}
+        self.assertEqual(ask("walk-scene(d, steps).steps.at(2).lit"), lit)
+        self.assertEqual(ask("compare-scene(d, cases).cases.map(c => (c.n, c.title, c.body, c.lit))"),
+                         [[1, "Start", None, {"ids": ["a", "p0"], "wide": [["a", "stroke"]]}], [2, "Rest", "Second.", lit]])
+
+    def test_a_figure_is_stacked_when_its_flow_is_three_columns_wide_unless_the_page_says(self):
+        # d's nodes span columns 0 to 2, wide's span 0 to 3
+        self.assertEqual(ask('(walk-scene(d, steps), walk-scene(wide, ((node: "a"),)), '
+                             'walk-scene(wide, ((node: "a"),), layout: "side"), compare-scene(d, cases), '
+                             'compare-scene(wide, (cases.first(),) * 2), compare-scene(d, cases, layout: "stack")).map(s => s.layout)'),
+                         ["side", "stack", "side", "side", "stack", "stack"])
+
+    def test_a_scene_lists_the_kinds_in_the_kits_order_and_the_code_behind_nodes_only_when_it_can_be_cited(self):
+        # the flow's first node is a store, but the kit's legend puts an actor first
+        self.assertEqual(ask("diagram-scene(d)"), {"legend": ["actor", "store", "note"], "sourced": []})
+        self.assertEqual(ask("compare-scene(d, cases, cite: (..spec) => none).sourced.map(((id, n)) => (id, n.src))"),
+                         [["b", "b.py"]])
+
+    def test_steps_and_cases_are_checked_before_anything_is_drawn(self):
+        for code, message in (("walk-scene(d, ())", "typlore: walkthrough() needs steps"),
+                              ('walk-scene(d, ((node: "zzz"),))', 'typlore: step names unknown node "zzz"'),
+                              ("compare-scene(d, cases.slice(0, 1))", "typlore: compare() needs two or more cases"),
+                              ('compare-scene(d, (cases.first(), (node: "b")))', "typlore: every compare() case needs a title")):
+            with self.subTest(code=code):
+                res = scene(code)
+                self.assertNotEqual(res.returncode, 0)
+                self.assertIn(message, res.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@
 // compare case is drawn with its own part lit, and a citation [n] links to the page's
 // source list, or straight to the repo's web host when the wiki sets repo-url.
 
-#import "typlore-diagram.typ" as _kit: render, kinds
+#import "typlore-diagram.typ": compare-scene, diagram-scene, kinds, numbered-figure, paper-badge, render, walk-scene
 
 #let paged = sys.inputs.at("typlore-target", default: "site") == "pdf"
 
@@ -126,66 +126,56 @@
   if w > size.width { scale(size.width / w * 100%, reflow: true, body) } else { body }
 })
 
-#let _legend(d) = {
-  let used = kinds.keys().filter(k => d.nodes.values().any(n => n.kind == k))
-  _small(used.map(k => box[#box(width: 0.9em, height: 0.9em, radius: 2pt, baseline: 15%,
-    fill: kinds.at(k).fill.light, stroke: kinds.at(k).stroke.light + 0.6pt) #kinds.at(k).name]).join(h(1.2em)))
-}
+// Each figure below draws its scene (typlore-diagram.typ): it checks nothing and decides nothing.
+#let _legend(scene) = _small(scene.legend.map(k => box[#box(width: 0.9em, height: 0.9em, radius: 2pt, baseline: 15%,
+  fill: kinds.at(k).fill.light, stroke: kinds.at(k).stroke.light + 0.6pt) #kinds.at(k).name]).join(h(1.2em)))
 
-#let _drawing(drawn, d, legend) = [#align(center, _fit(drawn)) #if legend { align(center, _legend(d)) }]
+#let _drawing(drawn, scene, legend) = [#align(center, _fit(drawn)) #if legend { align(center, _legend(scene)) }]
 
 // The code behind the boxes (node src:). On the site a click on a box opens it; on paper
 // each box's citation is listed under the figure. Same order as the site, so same numbers.
-#let _code(d, cite) = {
-  let found = _kit._sourced(d, cite)
-  if found.len() > 0 { _small[Code behind the boxes: #found.map(((id, n)) => cite(n.src, (), n.label)).join([, ])] }
+#let _code(scene, cite) = if scene.sourced.len() > 0 {
+  _small[Code behind the boxes: #scene.sourced.map(((id, n)) => cite(n.src, (), n.label)).join([, ])]
 }
 
 // A numbered line under a figure: a walkthrough's step, a sequence's message.
 #let _step(n, title, body) = block(spacing: 0.75em, grid(columns: (1.8em, 1fr),
-  _kit._badge-box(n, _kit._badge.light, _kit._badge-ink.light), [#if title != none [*#title* ]#body]))
+  paper-badge(n), [#if title != none [*#title* ]#body]))
 
 #let diagram-figure(d, caption: none, legend: true, cite: none) = {
-  _kit._figure(_drawing(render(d), d, legend), caption)
-  _code(d, cite)
+  let scene = diagram-scene(d, cite: cite)
+  numbered-figure(_drawing(render(d), scene, legend), caption)
+  _code(scene, cite)
 }
 
 #let walkthrough(d, caption: none, steps: (), legend: true, layout: auto, cite: none) = {
-  assert(steps.len() > 0, message: "typlore: walkthrough() needs steps")
-  let focuses = steps.map(s => _kit._focus(d, s))
-  _kit._figure(_drawing(render(d, badges: _kit._badges(focuses)), d, legend), caption)
-  _code(d, cite)
-  let current = none
-  for (i, s) in steps.enumerate() {
-    let phase = d.phases.position(p => focuses.at(i).nodes.first() in p.nodes)
-    if phase != none and phase != current {
-      block(above: 1em, below: 0.5em, text(size: 9pt, weight: "bold", fill: colors.muted, d.phases.at(phase).label))
-    }
-    current = phase
-    _step(i + 1, s.at("title", default: none), s.at("body", default: []))
+  let scene = walk-scene(d, steps, layout: layout, cite: cite)
+  numbered-figure(_drawing(render(d, badges: scene.badges), scene, legend), caption)
+  _code(scene, cite)
+  for s in scene.steps {
+    if s.heading != none { block(above: 1em, below: 0.5em, text(size: 9pt, weight: "bold", fill: colors.muted, s.heading)) }
+    _step(s.n, s.title, s.body)
   }
 }
 
 #let compare(d, caption: none, cases: (), legend: true, layout: auto, cite: none) = {
-  assert(cases.len() >= 2, message: "typlore: compare() needs two or more cases")
-  for c in cases { assert("title" in c, message: "typlore: every compare() case needs a title") }
-  let side = layout == "side" or (layout == auto and not _kit._wide(d))
+  let scene = compare-scene(d, cases, layout: layout, cite: cite)
   let case(c) = block(width: 100%, breakable: false)[
     #text(weight: "bold", c.title)
-    #align(center, _fit(render(d, lit: _kit._lit(d, _kit._focus(d, c)))))
-    #c.at("body", default: none)
+    #align(center, _fit(render(d, lit: c.lit)))
+    #c.body
   ]
-  _kit._figure([
-    #grid(columns: if side { (1fr, 1fr) } else { (1fr,) }, gutter: 14pt, align: left, ..cases.map(case))
-    #if legend { align(center, _legend(d)) }
+  numbered-figure([
+    #grid(columns: if scene.layout == "side" { (1fr, 1fr) } else { (1fr,) }, gutter: 14pt, align: left, ..scene.cases.map(case))
+    #if legend { align(center, _legend(scene)) }
   ], caption)
-  _code(d, cite)
+  _code(scene, cite)
 }
 
 // The sequence and timeline twins get their module from typlore.typ (`seq:`, `tl:`):
 // importing it here too would make Typst evaluate the diagram kit once more per page.
 #let sequence-figure(s, caption: none, legend: true, seq: none) = {
-  _kit._figure(_drawing(seq.render-sequence(s), s, legend), caption)
+  numbered-figure(_drawing(seq.render-sequence(s), diagram-scene(s), legend), caption)
   for (n, m) in seq.explained(s) { _step(n + 1, m.label, m.body) }
 }
 
@@ -195,7 +185,7 @@
   let dot(e) = box(width: 0.7em, height: 0.7em, radius: 99pt, baseline: 5%,
     fill: if e.kind == none { colors.accent } else { kinds.at(e.kind).fill.light },
     stroke: if e.kind == none { none } else { kinds.at(e.kind).stroke.light + 0.6pt })
-  _kit._figure(align(left, grid(columns: (auto, 1fr), column-gutter: 12pt, row-gutter: 10pt,
+  numbered-figure(align(left, grid(columns: (auto, 1fr), column-gutter: 12pt, row-gutter: 10pt,
     ..events.map(tl.event).map(e => (align(right, text(size: 9pt, weight: "bold", fill: colors.muted, e.at)),
       [#dot(e) #text(weight: "bold", e.title) \ #e.body])).flatten())), caption)
 }

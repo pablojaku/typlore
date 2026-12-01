@@ -131,11 +131,11 @@
     let id = "tl-dia-" + str(_kit._ids.get().first())
     html.elem("div", attrs: (class: "tl-diagram tl-sequence", id: id))[
       #html.elem("style", key-css("#" + id, keys).join("\n"))
-      #_kit._figure([
+      #_kit.numbered-figure([
         #key-drawing(keys, paint => render-sequence(s, paint: paint))
         #_text-version(s)
       ], caption)
-      #if legend { _kit._legend(s) }
+      #if legend { _kit._legend(_kit.diagram-scene(s)) }
       #if explained(s).len() > 0 {
         html.elem("ol", attrs: (class: "tl-seq-steps"), explained(s).map(((n, m)) => html.elem("li", attrs: ("data-message": str(n + 1)))[
           #if m.label != none { html.elem("strong", m.label) }

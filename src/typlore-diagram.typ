@@ -191,6 +191,8 @@
   fill: fill, radius: 99pt, inset: (x: 3.4pt, y: 1.8pt), baseline: 18%,
   text(fill: ink, size: 0.78em, weight: "bold", str(n)),
 )
+// A step's or message's number as a drawing shows it, in palette colours: for its line on paper.
+#let paper-badge(n) = _badge-box(n, _badge.light, _badge-ink.light)
 
 // Draw the diagram. paint: from the colour keys on the site; none on paper, for plain palette
 // colours, with everything `lit` (from _lit) leaves out faded.
@@ -250,17 +252,14 @@
 }
 
 // Legend: one swatch per kind the diagram uses, in `kinds` order. HTML, so it stays
-// readable while a walkthrough dims the diagram; theme-css() colours the swatches.
-// hint: a line saying that boxes open their code (shown only when typlore.js is running).
-#let _legend(d, hint: false) = {
-  let used = kinds.keys().filter(k => d.nodes.values().any(n => n.kind == k))
-  html.elem("div", attrs: (class: "tl-legend"))[
-    #used.map(k => html.elem("span", attrs: (class: "tl-legend-item"))[
-      #html.elem("span", attrs: (class: "tl-swatch tl-k-" + k)) #kinds.at(k).name
-    ]).join()
-    #if hint { html.elem("span", attrs: (class: "tl-legend-hint"))[Click a box to see its code] }
-  ]
-}
+// readable while a walkthrough dims the diagram; theme-css() colours the swatches. When a box
+// has code behind it, a line says that boxes open their code (shown only when typlore.js is running).
+#let _legend(scene) = html.elem("div", attrs: (class: "tl-legend"))[
+  #scene.legend.map(k => html.elem("span", attrs: (class: "tl-legend-item"))[
+    #html.elem("span", attrs: (class: "tl-swatch tl-k-" + k)) #kinds.at(k).name
+  ]).join()
+  #if scene.sourced.len() > 0 { html.elem("span", attrs: (class: "tl-legend-hint"))[Click a box to see its code] }
+]
 
 // ---- text version ----
 // Typst draws labels as glyph outlines, so a screen reader can't read a diagram. Each one
@@ -292,56 +291,92 @@
 ]
 
 // What a step or case lights, for a step list or a case: "Highlighted: Agent to ghr."
-#let _highlighted(d, s) = {
+#let _highlighted(part) = _sr("span")[Highlighted: #part.highlighted.]
+
+// ---- scenes ----
+// A scene is what one figure shows, worked out once from what the page wrote. The site (below)
+// and the print twin (typlore-print.typ) only draw it. Every scene has
+//   legend: the kinds the diagram uses, in `kinds` order
+//   sourced: the nodes with code behind them (src:), as (id, node) pairs; none without `cite`
+#let diagram-scene(d, cite: none) = (
+  legend: kinds.keys().filter(k => d.nodes.values().any(n => n.kind == k)),
+  sourced: if cite == none { () } else { d.nodes.pairs().filter(((id, n)) => n.src != none) },
+)
+
+// What a step or case lights, in words: "Agent to ghr".
+#let _named(d, s) = {
   let name(id) = d.nodes.at(id).label
   let path(r) = r.map(name).join([ to ])
-  let what = if "route" in s { path(s.route) } else if "routes" in s { s.routes.map(path).join([; ]) }
+  if "route" in s { path(s.route) } else if "routes" in s { s.routes.map(path).join([; ]) }
     else if "node" in s { name(s.node) } else { s.nodes.map(name).join([, ]) }
-  _sr("span")[Highlighted: #what.]
 }
 
-#let _figure(body, caption) = figure(body, caption: caption, kind: "typlore-diagram", supplement: [Figure])
+// Side by side, or stacked when the flow is three columns wide or more, unless the page says which.
+#let _arranged(d, layout) = if layout != auto { layout } else {
+  let xs = d.nodes.values().map(n => n.pos.at(0))
+  if calc.max(..xs) - calc.min(..xs) >= 3 { "stack" } else { "side" }
+}
+
+// A walkthrough's scene adds layout ("side" or "stack"), badges (node id -> the step numbers
+// shown on that node) and steps, each (n:, heading:, title:, body:, lit:, highlighted:). A step's
+// number sits on the node it starts at. heading is that node's phase label, on the first step of
+// each run of steps that start in one phase. lit is what the step lights (typlore-keys.typ),
+// highlighted the same in words.
+#let walk-scene(d, steps, layout: auto, cite: none) = {
+  assert(steps.len() > 0, message: "typlore: walkthrough() needs steps")
+  let (rows, badges, current) = ((), (:), none)
+  for (i, s) in steps.enumerate() {
+    let f = _focus(d, s)
+    let at = f.nodes.first()
+    badges.insert(at, badges.at(at, default: ()) + (i + 1,))
+    let phase = d.phases.position(p => at in p.nodes)
+    rows.push((n: i + 1, heading: if phase != none and phase != current { d.phases.at(phase).label },
+      title: s.at("title", default: none), body: s.at("body", default: []),
+      lit: _lit(d, f), highlighted: _named(d, s)))
+    current = phase
+  }
+  diagram-scene(d, cite: cite) + (layout: _arranged(d, layout), badges: badges, steps: rows)
+}
+
+// A comparison's scene adds layout and cases, each (n:, title:, body:, lit:, highlighted:).
+#let compare-scene(d, cases, layout: auto, cite: none) = {
+  assert(cases.len() >= 2, message: "typlore: compare() needs two or more cases")
+  for c in cases { assert("title" in c, message: "typlore: every compare() case needs a title") }
+  diagram-scene(d, cite: cite) + (layout: _arranged(d, layout), cases: cases.enumerate().map(((i, c)) =>
+    (n: i + 1, title: c.title, body: c.at("body", default: none),
+      lit: _lit(d, _focus(d, c)), highlighted: _named(d, c))))
+}
+
+// ---- figures on the site ----
+
+// Every figure of the kit is numbered in one series, on the site and on paper.
+#let numbered-figure(body, caption) = figure(body, caption: caption, kind: "typlore-diagram", supplement: [Figure])
 
 // Every keyed diagram needs its own element id, for its own CSS.
 #let _ids = counter("typlore-diagram-id")
 
-// Nodes with code behind them (src:). `cite` comes from the page template: it records
-// the citation, so the checker verifies it, and returns a hidden link carrying the node's
+// Nodes with code behind them (a scene's `sourced`). `cite` comes from the page template: it
+// records the citation, so the checker verifies it, and returns a hidden link carrying the node's
 // colour keys. typlore.js matches a click on the drawing to that link by colour.
-#let _sourced(d, cite) = if cite == none { () } else { d.nodes.pairs().filter(((id, n)) => n.src != none) }
-#let _src-css(sel, d, keys, cite) = _sourced(d, cite).map(((id, n)) =>
+#let _src-css(sel, scene, keys) = scene.sourced.map(((id, n)) =>
   ":root.tl-js:not(.tl-cites-off) " + sel + " svg " + key-sel(keys, (id,)) + " { cursor: pointer; }")
-#let _src-links(d, keys, cite) = {
-  let found = _sourced(d, cite)
-  if found.len() > 0 {
-    html.elem("span", attrs: (class: "tl-node-sources"),
-      found.map(((id, n)) => cite(n.src, keys-of(keys, id), n.label)).join())
-  }
-}
-
-// Step numbers by node: each step's number goes on the node it starts at.
-#let _badges(focuses) = {
-  let out = (:)
-  for (i, f) in focuses.enumerate() { out.insert(f.nodes.first(), out.at(f.nodes.first(), default: ()) + (i + 1,)) }
-  out
-}
-
-#let _wide(d) = {
-  let xs = d.nodes.values().map(n => n.pos.at(0))
-  calc.max(..xs) - calc.min(..xs) >= 3
+#let _src-links(scene, keys, cite) = if scene.sourced.len() > 0 {
+  html.elem("span", attrs: (class: "tl-node-sources"),
+    scene.sourced.map(((id, n)) => cite(n.src, keys-of(keys, id), n.label)).join())
 }
 
 // A still diagram with an optional legend, as a numbered figure.
 #let diagram-figure(d, caption: none, legend: true, cite: none) = {
+  let scene = diagram-scene(d, cite: cite)
   let keys = _keys(_elements(d))
   _ids.step()
   context {
     let id = "tl-dia-" + str(_ids.get().first())
     html.elem("div", attrs: (class: "tl-diagram", id: id))[
-      #html.elem("style", (key-css("#" + id, keys) + _src-css("#" + id, d, keys, cite)).join("\n"))
-      #_figure([#_drawing(d, keys) #_text-version(d)], caption)
-      #if legend { _legend(d, hint: _sourced(d, cite).len() > 0) }
-      #_src-links(d, keys, cite)
+      #html.elem("style", (key-css("#" + id, keys) + _src-css("#" + id, scene, keys)).join("\n"))
+      #numbered-figure([#_drawing(d, keys) #_text-version(d)], caption)
+      #if legend { _legend(scene) }
+      #_src-links(scene, keys, cite)
     ]
   }
 }
@@ -353,23 +388,15 @@
 // Without JavaScript the whole diagram shows, with step numbers on the nodes.
 // steps: ((node: id | nodes: (ids) | route: (ids) | routes: ((ids), ...), title: content, body: content), ...)
 #let walkthrough(d, caption: none, steps: (), legend: true, layout: auto, cite: none) = {
-  assert(steps.len() > 0, message: "typlore: walkthrough() needs steps")
-  let focuses = steps.map(s => _focus(d, s))
-  let badges = _badges(focuses)
-  let layout = if layout != auto { layout } else if _wide(d) { "stack" } else { "side" }
+  let scene = walk-scene(d, steps, layout: layout, cite: cite)
   let keys = _keys(_elements(d))
   let rows = ()
-  let current = none
-  for (i, s) in steps.enumerate() {
-    let phase = d.phases.position(p => focuses.at(i).nodes.first() in p.nodes)
-    if phase != none and phase != current {
-      rows.push(html.elem("li", attrs: (class: "tl-walk-phase"), d.phases.at(phase).label))
-    }
-    current = phase
-    rows.push(html.elem("li", attrs: ("data-step": str(i + 1), tabindex: "0"))[
-      #if s.at("title", default: none) != none { html.elem("strong", s.title) }
-      #s.at("body", default: [])
-      #_highlighted(d, s)
+  for s in scene.steps {
+    if s.heading != none { rows.push(html.elem("li", attrs: (class: "tl-walk-phase"), s.heading)) }
+    rows.push(html.elem("li", attrs: ("data-step": str(s.n), tabindex: "0"))[
+      #if s.title != none { html.elem("strong", s.title) }
+      #s.body
+      #_highlighted(s)
     ])
   }
   _ids.step()
@@ -377,19 +404,19 @@
     let id = "tl-walk-" + str(_ids.get().first())
     let sel = "#" + id
     let on = sel + "[data-step=\"{n}\"]:not([data-step=\"0\"])"
-    let css = key-css(sel, keys) + _src-css(sel, d, keys, cite)
+    let css = key-css(sel, keys) + _src-css(sel, scene, keys)
     // Dim everything, then re-light each step's part under a selector that outweighs the dimming.
     css.push(key-dim(sel + "[data-step]:not([data-step=\"0\"])", keys, "0.18"))
-    for (i, f) in focuses.enumerate() { css += key-light(on.replace("{n}", str(i + 1)), keys, _lit(d, f)) }
-    html.elem("div", attrs: (class: "tl-diagram tl-walk tl-walk-" + layout, id: id, "data-step": "0"))[
+    for s in scene.steps { css += key-light(on.replace("{n}", str(s.n)), keys, s.lit) }
+    html.elem("div", attrs: (class: "tl-diagram tl-walk tl-walk-" + scene.layout, id: id, "data-step": "0"))[
       #html.elem("style", css.join("\n"))
       #html.elem("div", attrs: (class: "tl-walk-figure"))[
-        #_figure([#_drawing(d, keys, badges: badges) #_text-version(d)], caption)
-        #if legend { _legend(d, hint: _sourced(d, cite).len() > 0) }
-        #_src-links(d, keys, cite)
+        #numbered-figure([#_drawing(d, keys, badges: scene.badges) #_text-version(d)], caption)
+        #if legend { _legend(scene) }
+        #_src-links(scene, keys, cite)
       ]
       #html.elem("div", attrs: (class: "tl-walk-panel"))[
-        #if steps.len() > 1 {
+        #if scene.steps.len() > 1 {
           html.elem("div", attrs: (class: "tl-walk-bar"))[
             #html.elem("button", attrs: (class: "tl-walk-play", type: "button", "aria-pressed": "false"))[
               #html.elem("span", attrs: (class: "tl-play-icon", "aria-hidden": "true"))
@@ -409,29 +436,26 @@
 // dimming is plain CSS, so it needs no JavaScript.
 // cases: ((title: content, node: | nodes: | route: | routes:, body: content), ...)
 #let compare(d, caption: none, cases: (), legend: true, layout: auto, cite: none) = {
-  assert(cases.len() >= 2, message: "typlore: compare() needs two or more cases")
-  for c in cases { assert("title" in c, message: "typlore: every compare() case needs a title") }
-  let focuses = cases.map(c => _focus(d, c))
-  let layout = if layout != auto { layout } else if _wide(d) { "stack" } else { "side" }
+  let scene = compare-scene(d, cases, layout: layout, cite: cite)
   let keys = _keys(_elements(d))
   _ids.step()
   context {
     let id = "tl-cmp-" + str(_ids.get().first())
     let sel = "#" + id
-    let css = key-css(sel, keys) + _src-css(sel, d, keys, cite)
+    let css = key-css(sel, keys) + _src-css(sel, scene, keys)
     css.push(key-dim(sel + " .tl-compare-case", keys, "0.22"))
-    for (i, f) in focuses.enumerate() { css += key-light(sel + "-" + str(i + 1) + ".tl-compare-case", keys, _lit(d, f)) }
-    html.elem("div", attrs: (class: "tl-diagram tl-compare tl-compare-" + layout, id: id))[
+    for c in scene.cases { css += key-light(sel + "-" + str(c.n) + ".tl-compare-case", keys, c.lit) }
+    html.elem("div", attrs: (class: "tl-diagram tl-compare tl-compare-" + scene.layout, id: id))[
       #html.elem("style", css.join("\n"))
-      #_figure([#_text-version(d) #html.elem("div", attrs: (class: "tl-compare-cases"), cases.enumerate().map(((i, c)) => {
-        html.elem("div", attrs: (class: "tl-compare-case", id: id + "-" + str(i + 1)))[
-          #html.elem("p", attrs: (class: "tl-compare-title"))[#c.title #_highlighted(d, c)]
+      #numbered-figure([#_text-version(d) #html.elem("div", attrs: (class: "tl-compare-cases"), scene.cases.map(c => {
+        html.elem("div", attrs: (class: "tl-compare-case", id: id + "-" + str(c.n)))[
+          #html.elem("p", attrs: (class: "tl-compare-title"))[#c.title #_highlighted(c)]
           #_drawing(d, keys)
-          #if c.at("body", default: none) != none { html.elem("div", attrs: (class: "tl-compare-body"), c.body) }
+          #if c.body != none { html.elem("div", attrs: (class: "tl-compare-body"), c.body) }
         ]
       }).join())], caption)
-      #if legend { _legend(d, hint: _sourced(d, cite).len() > 0) }
-      #_src-links(d, keys, cite)
+      #if legend { _legend(scene) }
+      #_src-links(scene, keys, cite)
     ]
   }
 }
