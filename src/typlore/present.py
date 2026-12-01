@@ -1,8 +1,8 @@
 """Show a claim beside the lines it cites, the way a reviewer reads it (text or JSON)."""
 from __future__ import annotations
 
+from typlore.claims import Claim, cited_lines
 from typlore.git import Git
-from typlore.review_items import Item, cited_lines
 
 
 def _indent(line: str) -> int:
@@ -26,21 +26,21 @@ def enclosing(lines: list[str], first: int, last: int, path: str = "") -> str | 
     return None
 
 
-def render(item: Item, git: Git, around: int, verdict: dict | None = None) -> str:
+def render(claim: Claim, git: Git, around: int, verdict: dict | None = None) -> str:
     """One claim beside its cited lines. Cited lines start with `>`; lines around them don't.
     `verdict`: the recorded one, if any (typlore.verdicts.Ledger.verdict)."""
-    out = [f"## {item.id} · {item.page} {item.label}"]
-    if item.heading:
-        out.append(f"Panel: {item.heading}")
-    out.append("Claim: " + item.claim.replace("\n", "\n  "))
-    if item.context:
-        shown = item.context.replace(item.claim, f"[[{item.claim}]]", 1)
-        out.append(f"{'Figure' if item.kind == 'node' else 'Context (the claim is in [[ ]])'}: "
+    out = [f"## {claim.id} · {claim.page} {claim.label}"]
+    if claim.heading:
+        out.append(f"Panel: {claim.heading}")
+    out.append("Claim: " + claim.text.replace("\n", "\n  "))
+    if claim.context:
+        shown = claim.context.replace(claim.text, f"[[{claim.text}]]", 1)
+        out.append(f"{'Figure' if claim.kind == 'node' else 'Context (the claim is in [[ ]])'}: "
                    + shown.replace("\n", "\n  "))
     if verdict:
         out.append(f"Verdict: {verdict['verdict']} ({verdict.get('by', '?')}, {verdict.get('date', '?')})"
                    + (f": {verdict['note']}" if verdict.get("note") else ""))
-    for cite in item.cites:
+    for cite in claim.cites:
         lines = git.lines(cite.commit, cite.path) or []
         first, last = cite.lines or (1, len(lines))
         inside = enclosing(lines, first, last, cite.path)
@@ -50,8 +50,9 @@ def render(item: Item, git: Git, around: int, verdict: dict | None = None) -> st
     return "\n".join(out)
 
 
-def rows(items: list[Item], git: Git) -> list[dict]:
+def rows(claims: list[Claim], git: Git) -> list[dict]:
     """The claims as JSON-ready rows: what `pending --json` prints for a reviewer agent."""
-    return [{"id": i.id, "page": i.page, "kind": i.kind, "claim": i.claim, "context": i.context,
-             "heading": i.heading,
-             "cites": [{"n": c.n, "ref": c.ref, "cited": cited_lines(git, c)} for c in i.cites]} for i in items]
+    return [{"id": c.id, "page": c.page, "kind": c.kind, "claim": c.text, "context": c.context,
+             "heading": c.heading,
+             "cites": [{"n": cite.n, "ref": cite.ref, "cited": cited_lines(git, cite)} for cite in c.cites]}
+            for c in claims]

@@ -22,16 +22,26 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+from typlore.cites import Citations
+from typlore.claims import Claim, claims_of
 from typlore.command import Parser, guarded
 from typlore.findings import ReviewError, report
 from typlore.git import Git
 from typlore.hosts import BundleHost
 from typlore.present import render, rows
-from typlore.review_items import Item, Loaded, build_items
 from typlore.verdicts import VERDICTS, Ledger
+
+
+@dataclass(frozen=True)
+class Loaded:
+    """What a host hands the review: its pages as built, their citations, the repo."""
+    html: dict[str, str]    # slug -> the page's HTML, in reading order
+    cites: Citations        # every citation, with the number its marker shows
+    git: Git                # reads the cited files (typlore/git.py)
 
 
 def _bundle_loader(wiki: Path, args: argparse.Namespace) -> Loaded:
@@ -73,13 +83,13 @@ def _pending(args, ledger: Ledger, git: Git) -> int:
     if args.json:
         print(json.dumps(rows(shown, git), indent=2, ensure_ascii=False))
         return 0
-    for item in shown:
-        print(render(item, git, args.around) + "\n")
+    for claim in shown:
+        print(render(claim, git, args.around) + "\n")
     print(f"{len(shown)} of {len(todo)} pending claims shown" + (f" (page {args.page})" if args.page else ""))
     return 0
 
 
-def _record(ledger: Ledger, changes: list[tuple[Item, str, str]], by: str) -> int:
+def _record(ledger: Ledger, changes: list[tuple[Claim, str, str]], by: str) -> int:
     dropped = ledger.record(changes, by)
     print(f"recorded {len(changes)} verdicts by {by} in {ledger.path}"
           + (f"; dropped {dropped} for claims or code that changed" if dropped else ""))
@@ -106,9 +116,9 @@ def main(argv: list[str] | None = None, load: Callable[[Path, argparse.Namespace
 
 def _run(args: argparse.Namespace, wiki: Path, load: Callable[[Path, argparse.Namespace], Loaded]) -> int:
     loaded = load(wiki, args)
-    items = build_items(loaded)
-    ledger = Ledger(wiki, items)
-    by_id = {i.id: i for i in items}
+    claims = claims_of(loaded.html, loaded.cites, loaded.git)
+    ledger = Ledger(wiki, claims)
+    by_id = {c.id: c for c in claims}
     asked = args.ids if args.cmd == "show" else [args.id] if args.cmd == "set" else []
     unknown = [i for i in asked if i not in by_id]
     if unknown:

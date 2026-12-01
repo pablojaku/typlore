@@ -1,22 +1,30 @@
-"""Find what each citation on a built wiki page claims.
+"""The claims of a built wiki: what each citation has to support, and the lines it cites.
 
 The checker proves a cited line range exists. The review asks the next question: do
-those lines support the sentence? This module supplies the sentence. It reads a page's
-HTML (what the reader sees) and returns, for every citation marker, the text it follows.
+those lines support the sentence? This module supplies both: the text each citation marker
+follows on the page (its HTML, what the reader sees), and the lines the citation points at.
 
 A marker's claim is the text between it and the marker before it in the same block
 (paragraph, list item, table cell, caption). Markers that follow one another with no
 text between them form one group: one claim, judged against all their cited ranges
 together. A diagram node with code claims that the code implements the box, so its
 claim is the node's label.
+
+claims_of builds every Claim of a wiki. claim_id names a claim together with its cited
+code, so a verdict (typlore/verdicts.py) expires when either one changes. The command line
+is typlore/review.py; the check reports the review through verdicts.check_review.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass
 
 from typlore.built_page import (DIAGRAM, HEADINGS, MESSAGE, NODE_SOURCE, STEP, TIMELINE_AT, TIMELINE_EVENT, Node,
                                 clean, hidden, is_marker, marker_number, parse, walk)
+from typlore.cites import Citation, Citations
+from typlore.findings import ReviewError
+from typlore.git import Git
 
 _BLOCKS = {"p", "li", "td", "th", "dd", "dt", "figcaption", "blockquote", "caption", "summary",
            "h1", "h2", "h3", "h4", "h5", "h6"}
@@ -24,7 +32,8 @@ _CONTAINERS = {"ul", "ol", "table", "figure"}           # their text belongs to 
 
 
 @dataclass(frozen=True)
-class Claim:
+class MarkerText:
+    """What one citation marker has to support: a step on the way to a Claim (claims_of)."""
     n: int          # the citation's number on its page
     group: int      # the number of the first citation that shares this claim (often n)
     kind: str       # "text": a sentence; "node": a diagram box
@@ -143,10 +152,10 @@ def _figure_caption(link: Node) -> str:
     return _text(caption) if caption is not None else ""
 
 
-def extract_claims(html_text: str) -> list[Claim]:
+def extract_claims(html_text: str) -> list[MarkerText]:
     """Every citation on the page, in page order, with the text it has to support."""
     root = parse(html_text)
-    claims: list[Claim] = []
+    claims: list[MarkerText] = []
     seen: set[int] = set()
     cache: dict[int, dict[int, tuple[str, int]]] = {}
     numbers: dict[int, int] = {}    # marker id -> its citation number
@@ -158,7 +167,7 @@ def extract_claims(html_text: str) -> list[Claim]:
             n = marker_number(node)
             if n is not None and n not in seen:
                 seen.add(n)
-                claims.append(Claim(n, n, "node", "Diagram box: " + clean(_text(node)),
+                claims.append(MarkerText(n, n, "node", "Diagram box: " + clean(_text(node)),
                                     _figure_caption(node), heading))
         elif is_marker(node):
             n = marker_number(node)
@@ -172,5 +181,68 @@ def extract_claims(html_text: str) -> list[Claim]:
             context = _context(block)
             claim, lead = cache[id(block)].get(id(node), ("", id(node)))
             claim = claim or context or _before(block)
-            claims.append(Claim(n, numbers.get(lead, n), "text", claim, context if context != claim else "", heading))
+            claims.append(MarkerText(n, numbers.get(lead, n), "text", claim, context if context != claim else "", heading))
+    return claims
+
+
+@dataclass(frozen=True)
+class Claim:
+    """A sentence, or a diagram box, with every range it cites, as the claim review judges
+    it. Markers that stand side by side after one sentence are one claim, judged against
+    all their ranges together."""
+    id: str
+    page: str
+    kind: str       # "text": a sentence; "node": a diagram box
+    text: str       # what the cited lines must support
+    context: str    # the whole block, when it says more than the text
+    heading: str    # the nearest heading above (the panel's question)
+    cites: tuple[Citation, ...]   # repo citations, each with its pinned commit and lines
+
+    @property
+    def n(self) -> int:
+        return self.cites[0].n
+
+    @property
+    def label(self) -> str:
+        return "".join(f"[{c.n}]" for c in self.cites)
+
+    @property
+    def source(self) -> str:
+        return ", ".join(c.ref for c in self.cites)
+
+
+def cited_lines(git: Git, cite: Citation) -> list[str]:
+    """The lines a repo citation points at: its range, or the whole file when it names none."""
+    lines = git.lines(cite.commit, cite.path) or []
+    return lines if cite.lines is None else lines[cite.lines[0] - 1:cite.lines[1]]
+
+
+def claim_id(claim: str, context: str, cited: list[tuple[str, list[str]]]) -> str:
+    """Names one claim about its cited code. It changes when the claim, the block around
+    it or any cited line changes, and stays the same when a page only moves to a new
+    commit or the lines only move. `cited`: (path, lines) of each range."""
+    parts = [" ".join(claim.split()), " ".join(context.split())]
+    for path, lines in cited:
+        parts += [path, "\n".join(lines)]
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:10]
+
+
+def claims_of(html: dict[str, str], cites: Citations, git: Git) -> list[Claim]:
+    """Every claim of a built wiki, in reading order. `html` maps each page's slug to its
+    HTML. Citations the checker fails (missing file) and external links are left out:
+    there is nothing to read."""
+    claims = []
+    for slug, page in html.items():
+        marked = {m.n: m for m in extract_claims(page)}
+        groups: dict[int, list[Citation]] = {}
+        for cite in cites.repo(slug):  # n: the number the page itself gave the marker
+            if git.lines(cite.commit, cite.path) is None:
+                continue
+            if cite.n not in marked:
+                raise ReviewError(f"{slug}: citation [{cite.n}] ({cite.path}) has no marker in the built page")
+            groups.setdefault(marked[cite.n].group, []).append(cite)
+        for group in groups.values():
+            first = marked[group[0].n]
+            ident = claim_id(first.claim, first.context, [(c.path, cited_lines(git, c)) for c in group])
+            claims.append(Claim(ident, slug, first.kind, first.claim, first.context, first.heading, tuple(group)))
     return claims
