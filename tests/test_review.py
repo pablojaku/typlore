@@ -11,8 +11,8 @@ from typlore.cites import Citations
 from typlore.claims import claims_of
 from typlore.findings import CheckError, Finding, ReviewError
 from typlore.run import main as check
-from typlore.present import enclosing, render
-from typlore.review import Loaded, main
+from typlore.present import enclosing, render, rows
+from typlore.review import main
 from typlore.verdicts import Ledger, check_review, reviewed
 
 SHA = "a" * 40
@@ -86,6 +86,12 @@ class Claims(unittest.TestCase):
         self.assertEqual((one.text, one.source), ("One.", "a.py:2-3@aaaaaaa"))
         self.assertEqual((two.text, two.source), ("Two.", "a.py:7-8@aaaaaaa"))
 
+    def test_a_claim_carries_the_lines_each_of_its_citations_points_at(self):
+        html = f"<p>It waits 5 s. {mark(1)} {mark(2)} The file is short. {mark(3)}</p>"
+        both, whole = claims_for(html, [cite(), cite(lines=(7, 7)), cite(lines=None)])
+        self.assertEqual([(c.span, c.lines) for c in both.cited], [((2, 3), ("line 2", "line 3")), ((7, 7), ("line 7",))])
+        self.assertEqual([(c.span, c.lines, c.file) for c in whole.cited], [((1, 10), tuple(FILE), tuple(FILE))])
+
     def test_a_citation_without_a_marker_is_an_error(self):
         with self.assertRaisesRegex(ReviewError, r"citation \[1\]"):
             claims_for("<p>No marker here.</p>", [cite()])
@@ -148,12 +154,34 @@ class Verdicts(unittest.TestCase):
             Ledger(self.wiki, self.claims)
 
     def test_render_marks_the_cited_lines_and_shows_lines_around_them(self):
-        text = render(self.claims[0], FakeGit(), around=1)
+        text = render(self.claims[0], around=1)
         self.assertIn("Claim: One.", text)
         self.assertIn("Context (the claim is in [[ ]]): [[One.]] Two. Three.", text)
         self.assertIn("Source [1]: a.py:2-3@aaaaaaa", text)
         self.assertIn("      1  line 1\n>     2  line 2\n>     3  line 3\n      4  line 4", text)
         self.assertNotIn("line 5", text)
+
+    def test_render_names_the_line_a_cited_range_sits_inside(self):
+        code = ["def run():", "    x = 1", "    if x:", "        go()", "LIMIT = 5"]
+        (claim,) = claims_for(f"<p>It goes. {mark(1)}</p>", [cite(lines=(4, 4))], FakeGit(code))
+        self.assertIn("Source [1]: a.py:4-4@aaaaaaa  inside: if x: (line 3)\n      3      if x:\n>     4          go()\n"
+                      "      5  LIMIT = 5", render(claim, around=1))
+
+    def test_render_marks_every_line_of_a_citation_without_a_range(self):
+        code = ["def run():", "    go()", "LIMIT = 5"]
+        (claim,) = claims_for(f"<p>The file is short. {mark(1)}</p>", [cite(lines=None)], FakeGit(code))
+        self.assertEqual(render(claim, around=1).splitlines(), [
+            "## 886258f34b · intro [1]", "Claim: The file is short.", "Source [1]: a.py@aaaaaaa",
+            ">     1  def run():", ">     2      go()", ">     3  LIMIT = 5"])
+
+    def test_rows_give_each_claim_its_citations_numbers_and_cited_lines(self):
+        html = f"<h3>Why?</h3><p>It waits 5 s. {mark(1)} {mark(2)} Then it calls. {mark(3)}</p>"
+        both, _ = claims_for(html, [cite(), cite(lines=(7, 7)), cite(lines=(9, 9))])
+        self.assertEqual(rows([both]), [
+            {"id": "b1117f0c55", "page": "intro", "kind": "text", "claim": "It waits 5 s.",
+             "context": "It waits 5 s. Then it calls.", "heading": "Why?",
+             "cites": [{"n": 1, "ref": "a.py:2-3@aaaaaaa", "cited": ["line 2", "line 3"]},
+                       {"n": 2, "ref": "a.py:7-7@aaaaaaa", "cited": ["line 7"]}]}])
 
     def test_enclosing_names_the_block_or_the_markdown_heading_above(self):
         code = ["def run():", "    x = 1", "    if x:", "        # note", "        go()", "LIMIT = 5"]
@@ -306,7 +334,7 @@ class MissingBlob(unittest.TestCase):
             def file_text(self, commit, path):
                 raise CheckError("a.py is in commit abc1234, but its contents aren't in this clone")
 
-        load = lambda wiki, args: Loaded({"intro": f"<p>It waits. {mark(1)}</p>"}, Citations([cite()]), PartialClone())
+        load = lambda wiki, args: claims_of({"intro": f"<p>It waits. {mark(1)}</p>"}, Citations([cite()]), PartialClone())
         with tempfile.TemporaryDirectory() as wiki:
             code, out = run(lambda argv: main(argv, load=load), wiki, "pending")
         self.assertEqual(code, 1)

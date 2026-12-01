@@ -22,11 +22,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from typlore.cites import Citations
 from typlore.claims import Claim, claims_of
 from typlore.command import Parser, guarded
 from typlore.findings import ReviewError, report
@@ -36,19 +34,11 @@ from typlore.present import render, rows
 from typlore.verdicts import VERDICTS, Ledger
 
 
-@dataclass(frozen=True)
-class Loaded:
-    """What a host hands the review: its pages as built, their citations, the repo."""
-    html: dict[str, str]    # slug -> the page's HTML, in reading order
-    cites: Citations        # every citation, with the number its marker shows
-    git: Git                # reads the cited files (typlore/git.py)
-
-
-def _bundle_loader(wiki: Path, args: argparse.Namespace) -> Loaded:
-    """Read a bundle-mode wiki (BundleHost builds it into a temp folder)."""
+def _bundle_loader(wiki: Path, args: argparse.Namespace) -> list[Claim]:
+    """The claims of a bundle-mode wiki (BundleHost builds it into a temp folder)."""
     host = BundleHost(wiki, args.repo, args.typst)
     built = host.read()
-    return Loaded(built.html, built.cites, Git(host.repo))
+    return claims_of(built.html, built.cites, Git(host.repo))
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -77,14 +67,14 @@ def _parser() -> argparse.ArgumentParser:
     return ap
 
 
-def _pending(args, ledger: Ledger, git: Git) -> int:
+def _pending(args, ledger: Ledger) -> int:
     todo = ledger.pending(args.page)
     shown = todo[:args.limit] if args.limit else todo
     if args.json:
-        print(json.dumps(rows(shown, git), indent=2, ensure_ascii=False))
+        print(json.dumps(rows(shown), indent=2, ensure_ascii=False))
         return 0
     for claim in shown:
-        print(render(claim, git, args.around) + "\n")
+        print(render(claim, args.around) + "\n")
     print(f"{len(shown)} of {len(todo)} pending claims shown" + (f" (page {args.page})" if args.page else ""))
     return 0
 
@@ -107,16 +97,15 @@ def _verdict_file(file: str) -> tuple[list[tuple[str, str, str]], str | None]:
         raise ReviewError(f"{file} must be {{\"by\": NAME, \"verdicts\": [{{id, verdict, note}}]}}: {err}") from err
 
 
-def main(argv: list[str] | None = None, load: Callable[[Path, argparse.Namespace], Loaded] = _bundle_loader) -> int:
+def main(argv: list[str] | None = None, load: Callable[[Path, argparse.Namespace], list[Claim]] = _bundle_loader) -> int:
     args = _parser().parse_args(argv)
     wiki = Path(args.wiki).resolve()
     # A CheckError (a ReviewError, or a cited file git can't read) says what to fix.
     return guarded(lambda: _run(args, wiki, load))
 
 
-def _run(args: argparse.Namespace, wiki: Path, load: Callable[[Path, argparse.Namespace], Loaded]) -> int:
-    loaded = load(wiki, args)
-    claims = claims_of(loaded.html, loaded.cites, loaded.git)
+def _run(args: argparse.Namespace, wiki: Path, load: Callable[[Path, argparse.Namespace], list[Claim]]) -> int:
+    claims = load(wiki, args)
     ledger = Ledger(wiki, claims)
     by_id = {c.id: c for c in claims}
     asked = args.ids if args.cmd == "show" else [args.id] if args.cmd == "set" else []
@@ -124,9 +113,9 @@ def _run(args: argparse.Namespace, wiki: Path, load: Callable[[Path, argparse.Na
     if unknown:
         raise ReviewError(f"no current claim has id {', '.join(unknown)}")
     if args.cmd == "pending":
-        return _pending(args, ledger, loaded.git)
+        return _pending(args, ledger)
     if args.cmd == "show":
-        print("\n\n".join(render(by_id[i], loaded.git, args.around, ledger.verdict(by_id[i])) for i in args.ids))
+        print("\n\n".join(render(by_id[i], args.around, ledger.verdict(by_id[i])) for i in args.ids))
         return 0
     if args.cmd == "set":
         return _record(ledger, [(by_id[args.id], args.verdict, args.note)], args.by)

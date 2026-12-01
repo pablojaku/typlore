@@ -10,7 +10,7 @@ text between them form one group: one claim, judged against all their cited rang
 together. A diagram node with code claims that the code implements the box, so its
 claim is the node's label.
 
-claims_of builds every Claim of a wiki. claim_id names a claim together with its cited
+claims_of builds every Claim of a wiki, each with its cited lines. claim_id names a claim together with its cited
 code, so a verdict (typlore/verdicts.py) expires when either one changes. The command line
 is typlore/review.py; the check reports the review through verdicts.check_review.
 """
@@ -186,6 +186,24 @@ def extract_claims(html_text: str) -> list[MarkerText]:
 
 
 @dataclass(frozen=True)
+class Cited:
+    """One repo citation of a claim, with the file it points into as committed at its pinned commit."""
+    cite: Citation
+    file: tuple[str, ...]   # every line of the file
+
+    @property
+    def span(self) -> tuple[int, int]:
+        """The first and last cited line: the citation's range, or the whole file when it names none."""
+        return self.cite.lines or (1, len(self.file))
+
+    @property
+    def lines(self) -> tuple[str, ...]:
+        """The cited lines."""
+        first, last = self.span
+        return self.file[first - 1:last]
+
+
+@dataclass(frozen=True)
 class Claim:
     """A sentence, or a diagram box, with every range it cites, as the claim review judges
     it. Markers that stand side by side after one sentence are one claim, judged against
@@ -196,28 +214,22 @@ class Claim:
     text: str       # what the cited lines must support
     context: str    # the whole block, when it says more than the text
     heading: str    # the nearest heading above (the panel's question)
-    cites: tuple[Citation, ...]   # repo citations, each with its pinned commit and lines
+    cited: tuple[Cited, ...]   # its repo citations, each with the file it points into
 
     @property
     def n(self) -> int:
-        return self.cites[0].n
+        return self.cited[0].cite.n
 
     @property
     def label(self) -> str:
-        return "".join(f"[{c.n}]" for c in self.cites)
+        return "".join(f"[{c.cite.n}]" for c in self.cited)
 
     @property
     def source(self) -> str:
-        return ", ".join(c.ref for c in self.cites)
+        return ", ".join(c.cite.ref for c in self.cited)
 
 
-def cited_lines(git: Git, cite: Citation) -> list[str]:
-    """The lines a repo citation points at: its range, or the whole file when it names none."""
-    lines = git.lines(cite.commit, cite.path) or []
-    return lines if cite.lines is None else lines[cite.lines[0] - 1:cite.lines[1]]
-
-
-def claim_id(claim: str, context: str, cited: list[tuple[str, list[str]]]) -> str:
+def claim_id(claim: str, context: str, cited: list[tuple[str, tuple[str, ...]]]) -> str:
     """Names one claim about its cited code. It changes when the claim, the block around
     it or any cited line changes, and stays the same when a page only moves to a new
     commit or the lines only move. `cited`: (path, lines) of each range."""
@@ -228,21 +240,22 @@ def claim_id(claim: str, context: str, cited: list[tuple[str, list[str]]]) -> st
 
 
 def claims_of(html: dict[str, str], cites: Citations, git: Git) -> list[Claim]:
-    """Every claim of a built wiki, in reading order. `html` maps each page's slug to its
-    HTML. Citations the checker fails (missing file) and external links are left out:
-    there is nothing to read."""
+    """Every claim of a built wiki, in reading order, each with the lines it cites, read here
+    once. `html` maps each page's slug to its HTML. Citations the checker fails (missing
+    file) and external links are left out: there is nothing to read."""
     claims = []
     for slug, page in html.items():
         marked = {m.n: m for m in extract_claims(page)}
-        groups: dict[int, list[Citation]] = {}
+        groups: dict[int, list[Cited]] = {}
         for cite in cites.repo(slug):  # n: the number the page itself gave the marker
-            if git.lines(cite.commit, cite.path) is None:
+            file = git.lines(cite.commit, cite.path)
+            if file is None:
                 continue
             if cite.n not in marked:
                 raise ReviewError(f"{slug}: citation [{cite.n}] ({cite.path}) has no marker in the built page")
-            groups.setdefault(marked[cite.n].group, []).append(cite)
+            groups.setdefault(marked[cite.n].group, []).append(Cited(cite, tuple(file)))
         for group in groups.values():
-            first = marked[group[0].n]
-            ident = claim_id(first.claim, first.context, [(c.path, cited_lines(git, c)) for c in group])
+            first = marked[group[0].cite.n]
+            ident = claim_id(first.claim, first.context, [(c.cite.path, c.lines) for c in group])
             claims.append(Claim(ident, slug, first.kind, first.claim, first.context, first.heading, tuple(group)))
     return claims
