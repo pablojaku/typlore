@@ -8,7 +8,7 @@ import re
 import unittest
 
 from helpers import ROOT
-from typlore import built_page, layout
+from typlore import built_page
 
 SRC = ROOT / "src"
 
@@ -21,7 +21,8 @@ CONTRACT = {
     built_page.TEXT_VERSION: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
     built_page.DIAGRAM: ("typlore-diagram.typ", "typlore.js", "typlore.css"),
     "data-tl-keys": ("typlore.typ", "typlore.js"),   # a node link's colour keys (ADR 0005)
-    layout.KEY_MAP: ("typlore-keys.typ",),            # a drawing's map of its colours, for the layout check
+    built_page.KEY_MAP: ("typlore-keys.typ",),            # a drawing's map of its colours, for the layout check
+    built_page.DRAWING: ("typlore-keys.typ",),            # a kit drawing: the element that carries the map
     built_page.MESSAGE: ("typlore-sequence.typ", "typlore.css"),
     built_page.TIMELINE_EVENT: ("typlore-timeline.typ", "typlore.css"),
     built_page.TIMELINE_AT: ("typlore-timeline.typ", "typlore.css"),
@@ -49,6 +50,12 @@ class SharedNames(unittest.TestCase):
     def test_every_name_the_reader_reads_is_in_the_contract(self):
         names = {value for name, value in vars(built_page).items() if name.isupper() and isinstance(value, str)}
         self.assertEqual(names - set(CONTRACT), set())
+
+    def test_only_the_colour_keys_write_a_drawing_and_its_map(self):
+        # a second writer would paint keys that colour-keys never checked for collisions (ADR 0005)
+        writers = {f.name for f in SRC.glob("*.typ") for name in (built_page.DRAWING, built_page.KEY_MAP)
+                   if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", f.read_text(encoding="utf-8"))}
+        self.assertEqual(writers, {"typlore-keys.typ"})
 
 
 if __name__ == "__main__":

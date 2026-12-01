@@ -186,11 +186,8 @@ def text_versions(html: str) -> list[str]:
 
 def drawings(html: str) -> list[tuple[dict, str]]:
     """Each kit drawing on a page, in page order: its colour-key map (data-tl-key-map) and its SVG."""
-    import html as html_lib
-    import json
-    import re
-    found = re.findall(r'<div class="tl-drawing"[^>]*?data-tl-key-map="([^"]*)"[^>]*>\s*(<svg\b.*?</svg>)', html, re.S)
-    return [(json.loads(html_lib.unescape(keys)), svg) for keys, svg in found]
+    from typlore import built_page
+    return [(d.key_map, d.svg) for d in built_page.drawings(html) if d.key_map is not None]
 
 
 def colour_rules(css: str, sel: str) -> dict[tuple[str, str], tuple[str, str]]:

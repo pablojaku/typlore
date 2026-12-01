@@ -218,6 +218,21 @@ class PageCollisions(unittest.TestCase):
             '"Figure 1: Two cases": a label overlaps a box at 29% across, 6% down (edge a → b, node a)',
             '"Figure 1: Two cases": a label overlaps a box at 29% across, 6% down (edge a → b, node b)'])
 
+    def test_a_drawing_that_repeats_is_named_by_its_first_caption_markers_and_all(self):
+        drawing = Drawing().node(10, 10).node(12, 12, name="b")
+        key_map = html.escape(json.dumps({"elements": drawing.elements, "keys": drawing.keys}))
+        bad = f'<div class="tl-drawing" aria-hidden="true" data-tl-key-map="{key_map}">' + svg(*drawing.body) + "</div>"
+        marker = '<sup class="tl-cite"><a href="#s2" aria-label="Source 2">[2]</a></sup>'
+        long = f"<figure>{bad}<figcaption>Figure 2: The same flow, compared case by case, at length</figcaption></figure>"
+        page_html = (f"{bad}<figure>{bad}</figure>"
+                     f"<figure>{bad}<figcaption>Figure 1: A <code>still</code> one {marker}</figcaption></figure>" + long)
+        self.assertEqual(page_collisions(page_html), [
+            '"Figure 1: A still one [2]": two boxes overlap at 14% across, 20% down (node a, node b)'])
+        self.assertEqual(page_collisions(long), [
+            '"Figure 2: The same flow, compared case by case,…": two boxes overlap at 14% across, 20% down (node a, node b)'])
+        fits = f"<figure>{bad}<figcaption>{'c' * 48}</figcaption></figure>"      # 48 characters are quoted whole
+        self.assertEqual(page_collisions(fits), [f'"{"c" * 48}": two boxes overlap at 14% across, 20% down (node a, node b)'])
+
     def test_an_svg_the_parser_cannot_measure_is_skipped(self):
         word = text(1, 1)
         broken = {

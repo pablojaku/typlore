@@ -1,12 +1,14 @@
 """Read a built wiki page: the HTML that Typst wrote for one page of the site.
 
 Everything that reads a built page reads it here: the claim review (claims.py), the search
-index (search.py), the README summary (readme.py, markdown.py). This module knows the page's
-shape once: its tree, the class and attribute names the template and the diagram kit write,
-what a reader never sees, the number a citation marker shows.
+index (search.py), the README summary (readme.py, markdown.py) and the layout check
+(layout.py). This module knows the page's shape once: its tree, the class and attribute
+names the template and the diagram kit write, what a reader never sees, the number a
+citation marker shows, and where each drawing sits with its colour-key map and its caption.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
@@ -23,6 +25,8 @@ SOURCES = "tl-sources"             # a page's list of sources
 NODE_SOURCES = "tl-node-sources"   # a diagram's hidden list of node links
 TEXT_VERSION = "tl-sr"             # a diagram's text version, for screen readers
 DIAGRAM = "tl-diagram"             # a diagram's figure
+DRAWING = "tl-drawing"             # a kit drawing: the element that holds its SVG
+KEY_MAP = "data-tl-key-map"        # a kit drawing's map of its colours (typlore-keys.typ)
 MESSAGE = "data-message"           # a sequence diagram's message, explained under the drawing
 TIMELINE_EVENT = "tl-timeline-event"   # one event of a timeline
 TIMELINE_AT = "tl-timeline-at"     # when it happened: a date, a version, a step
@@ -51,14 +55,35 @@ class Node:
         return set((self.attrs.get("class") or "").split())
 
 
+@dataclass(frozen=True)
+class Drawing:
+    """One drawing on a built page: a diagram's SVG, drawn by the kit or by hand."""
+    svg: str                # the SVG exactly as the page holds it, from <svg to </svg>
+    key_map: object         # a kit drawing's data-tl-key-map, read from JSON; None: no map, or not JSON
+    caption: str | None     # every word of its figure's caption, markers' [n] too; None: no caption
+
+
 class _Tree(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, text: str) -> None:
         super().__init__(convert_charrefs=True)
         self.root = self.cur = Node("#root", {})
+        self.text, self._lines = text, None
+        self.svgs: dict[int, list[int]] = {}    # id(an svg's node) -> where its source starts and ends
+        self.feed(text)
+        self.close()
+
+    def _here(self) -> int:
+        """Where the tag being handled starts in the text."""
+        if self._lines is None:
+            self._lines = [0] + [m.end() for m in re.finditer("\n", self.text)]
+        line, column = self.getpos()
+        return self._lines[line - 1] + column
 
     def handle_starttag(self, tag, attrs):
         node = Node(tag, dict(attrs), self.cur)
         self.cur.children.append(node)
+        if tag == "svg":
+            self.svgs[id(node)] = [self._here()]
         if tag not in _VOID:
             self.cur = node
 
@@ -70,6 +95,8 @@ class _Tree(HTMLParser):
         while node is not None and node.tag != tag:
             node = node.parent
         if node is not None and node.parent is not None:
+            if tag == "svg":
+                self.svgs[id(node)].append(self.text.index(">", self._here()) + 1)
             self.cur = node.parent
 
     def handle_data(self, data):
@@ -78,10 +105,7 @@ class _Tree(HTMLParser):
 
 def parse(html_text: str) -> Node:
     """The page as a tree; its root holds everything."""
-    parser = _Tree()
-    parser.feed(html_text)
-    parser.close()
-    return parser.root
+    return _Tree(html_text).root
 
 
 def walk(node: Node):
@@ -135,3 +159,46 @@ def all_text(node: Node, skip=lambda n: False) -> str:
                 parts.append(" ")
     visit(node)
     return clean("".join(parts))
+
+
+def _words(node: Node) -> str:
+    """Every word written under `node`, hidden or not, on one line."""
+    def strings(n: Node):
+        for child in n.children:
+            if isinstance(child, str):
+                yield child
+            else:
+                yield from strings(child)
+    return " ".join("".join(strings(node)).split())
+
+
+def _figure(node: Node) -> Node | None:
+    cur = node.parent
+    while cur is not None and cur.tag != "figure":
+        cur = cur.parent
+    return cur
+
+
+def _read_map(node: Node) -> object:
+    holder = node.parent
+    attr = holder.attrs.get(KEY_MAP) if holder is not None and DRAWING in holder.classes else None
+    try:
+        return json.loads(attr) if attr is not None else None
+    except ValueError:
+        return None
+
+
+def drawings(page_html: str) -> list[Drawing]:
+    """Every drawing on the page, in page order: each <svg> that is closed and not inside
+    another. A kit drawing brings the map its holder carries; one drawn by hand has none."""
+    tree = _Tree(page_html)
+    out: list[Drawing] = []
+    for node in walk(tree.root):
+        span = tree.svgs.get(id(node), [])
+        if len(span) == 2:
+            figure = _figure(node)
+            caption = next((c for c in figure.children if isinstance(c, Node) and c.tag == "figcaption"),
+                           None) if figure else None
+            out.append(Drawing(page_html[span[0]:span[1]], _read_map(node),
+                               _words(caption) if caption is not None else None))
+    return out

@@ -4,7 +4,7 @@ reader never sees, a marker's number, and a page's drawings."""
 import unittest
 
 from helpers import mark
-from typlore.built_page import Node, all_text, clean, hidden, is_marker, marker_number, parse, walk
+from typlore.built_page import Drawing, Node, all_text, clean, drawings, hidden, is_marker, marker_number, parse, walk
 
 
 def tags(node: Node) -> list[str]:
@@ -86,6 +86,74 @@ class Markers(unittest.TestCase):
                      '<sup class="tl-cite"><a aria-label="3 sources">[1]</a></sup>'):
             with self.subTest(html):
                 self.assertIsNone(marker_number(parse(html).children[0]))
+
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><g><path d="M 0 0h 5v 7Z"/></g></svg>'
+MAP = '{&quot;elements&quot;: [[&quot;node&quot;, &quot;a &amp; b&quot;]], &quot;keys&quot;: {&quot;#000001&quot;: [0, &quot;fill&quot;]}}'
+
+
+def kit(svg: str = SVG, key_map: str = MAP) -> str:
+    return f'<div class="tl-drawing" aria-hidden="true" data-tl-key-map="{key_map}">{svg}</div>'
+
+
+class Drawings(unittest.TestCase):
+    def test_a_page_lists_each_drawing_in_order_with_its_svg_as_written_its_map_and_its_caption(self):
+        other = SVG.replace("0 0 20 10", "0 0 30 10")
+        page = ("<main><p>Été.\nTwo lines.</p>\n"
+                f"<figure>{kit()}<div class=\"tl-sr\">Boxes: a.</div>\n"
+                f"<figcaption>Figure 1: Two <code>cases</code>\n here {mark(2)}</figcaption></figure>\n"
+                f"<p>By hand:</p>{other}</main>")
+        self.assertEqual(drawings(page), [
+            Drawing(SVG, {"elements": [["node", "a & b"]], "keys": {"#000001": [0, "fill"]}},
+                    "Figure 1: Two cases here [2]"),
+            Drawing(other, None, None)])
+
+    def test_every_drawing_of_a_figure_gets_the_figures_caption(self):
+        page = f"<figure><div>{kit()}</div><div>{kit()}</div><figcaption>Figure 3: Cases</figcaption></figure>"
+        self.assertEqual([d.caption for d in drawings(page)], ["Figure 3: Cases", "Figure 3: Cases"])
+
+    def test_a_figure_with_no_caption_gives_none_and_an_empty_caption_stays_empty(self):
+        page = f"<figure>{SVG}</figure><figure>{SVG}<figcaption></figcaption></figure>"
+        self.assertEqual([d.caption for d in drawings(page)], [None, ""])
+
+    def test_a_map_is_read_only_from_the_element_that_holds_the_svg(self):
+        self.assertIsNone(drawings(f'<div class="tl-diagram" data-tl-key-map="{MAP}">{SVG}</div>')[0].key_map)
+        self.assertIsNone(drawings(f'<div class="tl-drawing" data-tl-key-map="{MAP}"><p>{SVG}</p></div>')[0].key_map)
+        self.assertIsNone(drawings(f'<div class="tl-drawing">{SVG}</div>')[0].key_map)
+
+    def test_a_map_that_is_not_json_reads_as_none_and_any_json_is_handed_over_as_it_is(self):
+        self.assertIsNone(drawings(kit(key_map="{elements"))[0].key_map)
+        self.assertEqual(drawings(kit(key_map="[]"))[0].key_map, [])
+        self.assertEqual(drawings(kit(key_map="5"))[0].key_map, 5)
+
+    def test_an_svg_that_never_closes_or_closes_itself_is_no_drawing(self):
+        self.assertEqual(drawings("<p>a</p><svg><g></g>"), [])
+        self.assertEqual(drawings(f'<svg viewBox="0 0 1 1"/>{SVG}'), [Drawing(SVG, None, None)])
+
+    def test_an_svg_inside_another_belongs_to_the_outer_drawing(self):
+        outer = '<svg viewBox="0 0 9 9"><svg viewBox="0 0 1 1"><g/></svg><g/></svg>'
+        self.assertEqual([d.svg for d in drawings(f"<p>x</p>{outer}")], [outer])
+
+    def test_a_drawing_takes_its_own_figures_caption_not_one_from_a_figure_inside_it(self):
+        other = SVG.replace("0 0 20 10", "0 0 30 10")
+        page = f"<figure><figure>{SVG}<figcaption>Inner</figcaption></figure>{other}<figcaption>Outer</figcaption></figure>"
+        self.assertEqual([d.caption for d in drawings(page)], ["Inner", "Outer"])
+
+    def test_a_figure_with_two_captions_gives_the_first(self):
+        page = f"<figure>{SVG}<figcaption>First</figcaption><figcaption>Second</figcaption></figure>"
+        self.assertEqual([d.caption for d in drawings(page)], ["First"])
+
+    def test_a_caption_is_its_words_when_a_markers_label_holds_a_raw_greater_than_sign(self):
+        marker = ('<sup class="tl-cite"><a href="https://example.com/p" target="_blank" rel="noopener" '
+                  'aria-label="Source 1" data-tl-label="Parser -> AST · https://example.com/p">[1]</a></sup>')
+        page = f"<figure>{kit()}<figcaption>Figure 1: The parser {marker}</figcaption></figure>"
+        self.assertEqual([d.caption for d in drawings(page)], ["Figure 1: The parser [1]"])
+
+    def test_every_svg_the_map_holder_holds_directly_gets_its_map(self):
+        other = SVG.replace("0 0 20 10", "0 0 30 10")
+        decoded = {"elements": [["node", "a & b"]], "keys": {"#000001": [0, "fill"]}}
+        page = f'<div class="tl-drawing" data-tl-key-map="{MAP}">{SVG}{other}</div>'
+        self.assertEqual(drawings(page), [Drawing(SVG, decoded, None), Drawing(other, decoded, None)])
 
 
 if __name__ == "__main__":

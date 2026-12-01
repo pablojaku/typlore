@@ -20,18 +20,17 @@ arcs, with every transform applied.
 """
 from __future__ import annotations
 
-import html
 import io
-import json
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 from svgelements import SVG, Close, Group, Path, Use
 
+from typlore.built_page import drawings
+
 TOL = 0.5      # pt of overlap ignored: anti-aliasing, hairline strokes, rounding
 CORNER = 7.0   # pt: a phase outline's corner radius (`corner-radius: 7pt` in typlore-diagram.typ)
-KEY_MAP = "data-tl-key-map"   # a drawing's map of its colours (typlore-keys.typ)
 
 
 @dataclass(frozen=True)
@@ -192,39 +191,29 @@ def where(b: Box, frame: Box) -> str:
     return f"{round(100 * cx)}% across, {round(100 * cy)}% down"
 
 
-_FIGURE = re.compile(r"<figure\b.*?</figure>", re.S)
-_SVG_RE = re.compile(r"<svg\b.*?</svg>", re.S)
-_DRAWING = re.compile(rf'<div class="tl-drawing"[^>]*?{KEY_MAP}="([^"]*)"[^>]*>\s*(?=<svg\b)')
-_CAPTION = re.compile(r"<figcaption\b[^>]*>(.*?)</figcaption>", re.S)
-
-
-def _read_map(attr: str | None) -> object:
-    """A drawing's data-tl-key-map, read; {} when it has none, or one that isn't JSON."""
-    try:
-        return json.loads(html.unescape(attr)) if attr is not None else {}
-    except ValueError:
-        return {}
-
-
 def page_collisions(page_html: str) -> list[str]:
     """One line per collision in a page's diagrams, naming each diagram by its caption and
     the elements involved by their map.
 
-    A comparison draws one diagram once per case, so a collision is reported once.
+    A drawing that repeats on the page (a comparison draws one once per case) is named by the
+    first caption it has, so a collision is reported once.
     An SVG that can't be measured (not one Typst drew) is skipped: one that isn't well-formed XML,
     whose viewBox or transforms are junk, or whose <use> refers back to itself. A map that isn't
     one typlore-keys.typ writes is ignored: the drawing is checked as one with no map.
     """
-    maps = {m.end(): m.group(1) for m in _DRAWING.finditer(page_html)}   # by where its SVG starts
+    drawn = drawings(page_html)
+    captions: dict[str, str] = {}
+    for d in drawn:
+        if d.caption is not None:
+            captions.setdefault(d.svg, d.caption)
     lines: list[str] = []
-    for n, m in enumerate(_SVG_RE.finditer(page_html), 1):
-        svg = m.group(0)
+    for n, d in enumerate(drawn, 1):
         try:
-            frame, drawn = items(svg)
-            found = _collide(frame, drawn, _read_map(maps.get(m.start())))
+            frame, shapes = items(d.svg)
+            found = _collide(frame, shapes, d.key_map)
         except (ET.ParseError, ValueError, LookupError, TypeError, RecursionError):
             continue
-        name = _caption_of(page_html, svg) or f"diagram {n}"
+        name = _name(captions.get(d.svg)) or f"diagram {n}"
         for what, box, who in found:
             line = f"{name}: {what} at {where(box, frame)}" + (f" ({', '.join(who)})" if who else "")
             if line not in lines:
@@ -232,11 +221,8 @@ def page_collisions(page_html: str) -> list[str]:
     return lines
 
 
-def _caption_of(page_html: str, svg: str) -> str | None:
-    for fig in _FIGURE.findall(page_html):
-        if svg in fig:
-            cap = _CAPTION.search(fig)
-            if cap:
-                text = " ".join(html.unescape(re.sub(r"<[^>]+>", "", cap.group(1))).split())
-                return f'"{text[:47]}…"' if len(text) > 48 else f'"{text}"'
-    return None
+def _name(caption: str | None) -> str | None:
+    """A caption as the check quotes it, cut to 48 characters."""
+    if caption is None:
+        return None
+    return f'"{caption[:47]}…"' if len(caption) > 48 else f'"{caption}"'
