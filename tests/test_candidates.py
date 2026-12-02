@@ -1,9 +1,10 @@
 """Tests for the review gate (src/typlore/candidates.py, scripts/candidates.sh)."""
 
 import unittest
+from unittest import mock
 
-from helpers import at_terminal, make_repo, make_wiki, page, script, temp_dir
-from typlore.candidates import add_include
+from helpers import SHA, at_terminal, captured, make_repo, make_wiki, page, script, temp_dir
+from typlore.candidates import add_include, cmd_check
 
 README = "one\ntwo\nthree\n"
 
@@ -103,6 +104,74 @@ class Gate(unittest.TestCase):
         result = script("check.sh", str(self.wiki))
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("note: 2 draft pages in candidates/ are not part of this run", result.stdout)
+
+
+class PreviewEntry(unittest.TestCase):
+    def setUp(self):
+        self.wiki = temp_dir(self)
+        (self.wiki / "typlore.toml").write_text('name = "demo"\nrepo = "."\n')
+        self.entry = self.wiki / "wiki.typ"
+        self.entry.write_text('#import "src/typlore.typ": *\n#show: wiki\n')
+        (self.wiki / "candidates").mkdir()
+        (self.wiki / "candidates" / "intro.typ").write_text(page("intro", SHA))
+
+    def test_a_check_preserves_an_existing_preview_entry(self):
+        existing = self.wiki / ".typlore-candidates.typ"
+        existing.write_text("Keep this file.\n")
+        entries = []
+
+        def check(host, **kwargs):
+            entry = host._config().entry
+            entries.append(entry)
+            self.assertEqual(entry.parent, self.entry.parent.resolve())  # relative imports still resolve
+            self.assertIn('#import "src/typlore.typ": *', entry.read_text())
+            self.assertIn('#include "candidates/intro.typ"', entry.read_text())
+            return 0
+
+        with mock.patch("typlore.candidates.run_check", side_effect=check):
+            self.assertEqual(captured(cmd_check, self.wiki, False, "typst")[0], 0)
+        self.assertTrue(existing.is_file(), "the check deleted an existing file")
+        self.assertEqual(existing.read_text(), "Keep this file.\n")
+        self.assertTrue(all(not entry.exists() for entry in entries))
+        self.assertEqual(self.entry.read_text(), '#import "src/typlore.typ": *\n#show: wiki\n')
+
+    def test_the_entry_is_removed_after_a_failed_check_or_exception(self):
+        for error in (False, True):
+            with self.subTest(error=error):
+                entries = []
+
+                def check(host, **kwargs):
+                    entries.append(host._config().entry)
+                    self.assertTrue(entries[-1].is_file())
+                    if error:
+                        raise RuntimeError("build failed")
+                    return 1
+
+                with mock.patch("typlore.candidates.run_check", side_effect=check):
+                    if error:
+                        with self.assertRaisesRegex(RuntimeError, "build failed"):
+                            captured(cmd_check, self.wiki, False, "typst")
+                    else:
+                        self.assertEqual(captured(cmd_check, self.wiki, False, "typst")[0], 1)
+                self.assertTrue(all(not entry.exists() for entry in entries))
+
+    def test_overlapping_checks_keep_separate_entry_files(self):
+        entries = []
+
+        def check(host, **kwargs):
+            entry = host._config().entry
+            entries.append(entry)
+            if len(entries) == 1:
+                content = entry.read_text()
+                self.assertEqual(captured(cmd_check, self.wiki, False, "typst")[0], 0)
+                self.assertTrue(entry.is_file(), "the inner check deleted the outer entry")
+                self.assertEqual(entry.read_text(), content)
+            return 0
+
+        with mock.patch("typlore.candidates.run_check", side_effect=check):
+            self.assertEqual(captured(cmd_check, self.wiki, False, "typst")[0], 0)
+        self.assertEqual(len(set(entries)), 2)
+        self.assertTrue(all(not entry.exists() for entry in entries))
 
 
 class Includes(unittest.TestCase):
