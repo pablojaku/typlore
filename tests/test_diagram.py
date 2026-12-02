@@ -1,5 +1,3 @@
-"""Tests for the diagram kit (src/typlore-diagram.typ): checks, walkthroughs, theming."""
-
 import json
 import re
 import subprocess
@@ -43,7 +41,7 @@ class DiagramKit(unittest.TestCase):
         html = (dist / "intro.html").read_text()
         self.assertEqual(html.count("<svg"), 1)  # one drawing, not one per step
         self.assertIn('id="tl-walk-1" data-step="0"', html)
-        self.assertIn('#tl-walk-1[data-step="2"]', html)  # step 2's lighting rule
+        self.assertIn('#tl-walk-1[data-step="2"]', html)  # the second step's lighting rule
         self.assertIn('<li data-step="2" tabindex="0">', html)
         # node a (first element) paints the actor fill nudged by one step: #dbeaff
         self.assertIn('fill="#dbeaff"', html)
@@ -73,7 +71,8 @@ class DiagramKit(unittest.TestCase):
         self.assertIn('class="tl-diagram tl-compare tl-compare-side" id="tl-cmp-1"', html)
         self.assertIn("#tl-cmp-1 .tl-compare-case svg", html)        # dims every case
         self.assertIn("#tl-cmp-1-2.tl-compare-case svg", html)       # re-lights case 2's part
-        # case 1 lights node a only; case 2 also lights node b (store fill, second element: #ece4fd)
+        # the first case lights only node a, the second also node b, drawn with the store fill
+        # nudged for the second element, #ece4fd
         case1, case2 = (next(line for line in html.splitlines() if line.startswith(f"#tl-cmp-1-{n}.") and "opacity" in line)
                         for n in (1, 2))
         self.assertNotIn("#ece4fd", case1)
@@ -237,7 +236,7 @@ class DiagramKit(unittest.TestCase):
         self.assertEqual(len(found), 4)   # the still, the walkthrough, and the compare's two cases
         for keys, svg in found:
             self.assertEqual(keys["elements"], [["node", "a"], ["node", "b"], ["edge", "a → b"], ["phase", "Prepare it"]])
-            self.assertLessEqual(painted(svg), set(keys["keys"]))   # no colour that isn't a key
+            self.assertLessEqual(painted(svg), set(keys["keys"]))
             roles = {tuple(keys["keys"][c]) for c in painted(svg)}
             # the plates under the edge's and the phase's labels are their own, not the page's colour
             self.assertLessEqual({(0, "fill"), (0, "ink"), (2, "line"), (2, "ink"), (2, "plate"),
@@ -259,7 +258,8 @@ class DiagramKit(unittest.TestCase):
         for dim in (next(line for line in lines if line.endswith("{ opacity: 0.18; }")),
                     next(line for line in lines if line.endswith("{ opacity: 0.22; }"))):
             self.assertIn(':not(defs *):not([fill="#fffffb"], [fill="#fffffa"], [fill="#fffffe"])', dim)
-        # step 1 and case 1 light node a: its box and label by their fill, and its phase's outline and label
+        # the walkthrough's first step and the compare's first case light node a: its box and label
+        # by their fill, and its phase's outline and label
         for lit in (next(line for line in lines if line.startswith('#tl-walk-1[data-step="1"]') and "opacity: 1" in line),
                     next(line for line in lines if line.startswith("#tl-cmp-2-1.") and "opacity: 1" in line)):
             for part in (f'[fill="{key[0, "fill"]}"]', f'[fill="{key[0, "ink"]}"]',

@@ -1,6 +1,3 @@
-"""Shared test helpers: isolated git repos, throwaway wiki projects, and the drivers every
-test module uses to run typlore (its scripts, at a terminal or not, and its commands)."""
-
 import contextlib
 import io
 import os
@@ -274,7 +271,6 @@ class Drawing:
         return svg(*self.body, w=self.w, h=self.h)
 
     def measured(self):
-        """The drawing as the layout check reads it (typlore.layout.Measured)."""
         from typlore import built_page, layout
         return layout.measure(built_page.Drawing(self.svg(), self.key_map(), None))
 

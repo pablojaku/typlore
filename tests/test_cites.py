@@ -1,5 +1,3 @@
-"""Tests for a wiki's citations (src/typlore/cites.py), and the numbers the page gives them."""
-
 import re
 import tempfile
 import unittest

@@ -1,5 +1,3 @@
-"""Tests for the diagram layout check (src/typlore/layout.py): labels and boxes that collide."""
-
 import html
 import json
 import re
@@ -63,7 +61,7 @@ class Geometry(unittest.TestCase):
         junk = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 a b"></svg>'
         with self.assertRaises(ValueError):
             measure(built_page.Drawing(junk, None, None))
-        self.assertEqual(page_collisions(junk), [])   # the check skips it
+        self.assertEqual(page_collisions(junk), [])
 
 
 class Collisions(unittest.TestCase):
@@ -179,7 +177,7 @@ class Collisions(unittest.TestCase):
         # a cylinder draws its top as a second, smaller shape in the same fill
         drawing = Drawing().node(10, 10, width=60)
         drawing.body.insert(0, rect(10, 10, 10, 5, fill=drawing.paint(0, "fill")))
-        drawing.add(rect(60, 26, 10, 5, fill=drawing.paint(0, "fill")))   # and a smaller one drawn after it
+        drawing.add(rect(60, 26, 10, 5, fill=drawing.paint(0, "fill")))
         self.assertEqual(drawing.found(), [])
         self.assertEqual(drawing.measured().elements[0].box, Box(10, 10, 70, 31))
 
@@ -190,7 +188,7 @@ class Collisions(unittest.TestCase):
 
     def test_an_elements_largest_shape_in_its_plate_is_its_plate(self):
         drawing = Drawing().tag(10, 10)
-        drawing.add(rect(12, 12, 10, 5, fill=drawing.paint(0, "plate")))   # a smaller one drawn after it
+        drawing.add(rect(12, 12, 10, 5, fill=drawing.paint(0, "plate")))
         self.assertEqual(drawing.found(), [])
         self.assertEqual(drawing.measured().elements[0].plate, Box(10, 10, 37, 19))
 

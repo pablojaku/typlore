@@ -69,8 +69,6 @@ def stand_in(title: str, *findings: Finding, note: str = "ok: nothing found", er
 
 
 class StandInRules(Run):
-    """The check run with made-up rules: the plan, the order, the findings and how a run ends."""
-
     def test_the_host_steps_and_the_rules_are_numbered_as_one_plan(self):
         rules = (stand_in("One"), stand_in("Two", Finding("WARN", "intro", "from two"), note="1 findings"))
         code, lines = self.run_host(self.host(), rules=rules)

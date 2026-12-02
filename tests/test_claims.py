@@ -1,5 +1,3 @@
-"""Unit tests for typlore_claims: which text each citation marker has to support."""
-
 import unittest
 
 from helpers import mark

@@ -1,5 +1,3 @@
-"""Tests for what every command shares (src/typlore/command.py): one PASS or FAIL line, exit 0 or 1."""
-
 import io
 import tempfile
 import unittest

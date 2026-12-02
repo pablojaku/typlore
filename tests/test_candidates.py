@@ -1,5 +1,3 @@
-"""Tests for the review gate (src/typlore/candidates.py, scripts/candidates.sh)."""
-
 import unittest
 
 from helpers import at_terminal, make_repo, make_wiki, page, script, temp_dir

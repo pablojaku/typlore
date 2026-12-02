@@ -149,7 +149,6 @@ class ReadmeSetup(unittest.TestCase):
         return [s.strip() for s in self.readme.splitlines() if s.strip().startswith(start)]
 
     def line(self, start: str) -> str:
-        """The one README line that starts with `start`."""
         found = self.lines(start)
         self.assertEqual(len(found), 1, f"README lines starting with {start!r}: {found}")
         return found[0]

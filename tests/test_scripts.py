@@ -1,5 +1,3 @@
-"""Tests for scripts/build.sh and scripts/check.sh."""
-
 import os
 import unittest
 from unittest import mock

@@ -1,6 +1,3 @@
-"""Tests for the built-page reader (src/typlore/built_page.py): the tree of a built page, what a
-reader never sees, a marker's number, and a page's drawings."""
-
 import unittest
 
 from helpers import mark

@@ -71,8 +71,6 @@ def cite_metadata(cfg: Config, *target: str) -> list[dict]:
 
 
 class PdfBuild(unittest.TestCase):
-    """One build of a wiki whose pages use every part."""
-
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))

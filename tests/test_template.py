@@ -1,5 +1,3 @@
-"""Tests for the Typst template: what compiles, what fails, what renders."""
-
 import re
 import subprocess
 import unittest

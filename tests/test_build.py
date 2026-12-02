@@ -1,6 +1,4 @@
-"""Tests for the build (src/typlore/build.py): the plan, the question, the check, the site.
-
-The check and the terminal are mocked here; tests/test_scripts.py runs the real build
+"""The check and the terminal are mocked here; tests/test_scripts.py runs the real build
 through scripts/build.sh, with and without a terminal."""
 
 import unittest

@@ -160,7 +160,7 @@ class CheckCommand(unittest.TestCase):
             code, out = run(self.wiki(intro=self.grounded()), "--out", str(self.project / "site"))
         self.assertEqual(code, 1)
         self.assertIn("unexpected error: OSError: disk full", out)
-        self.assertEqual(out.rstrip().splitlines()[-1], "FAIL; nothing written")   # --out untouched
+        self.assertEqual(out.rstrip().splitlines()[-1], "FAIL; nothing written")
         self.assertFalse((self.project / "site").exists())
 
     @unittest.skipUnless(OLD_PYTHON, "needs a Python older than 3.11 at /usr/bin/python3")

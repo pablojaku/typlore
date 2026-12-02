@@ -91,7 +91,7 @@ class Diagrams(unittest.TestCase):
         (keys, svg), = drawings(html)
         self.assertEqual(keys["elements"], [["participant", "agent"], ["participant", "ghr"], ["participant", "gh"],
                                             ["message", "1"], ["message", "2"], ["message", "3"], ["message", "4"]])
-        self.assertLessEqual(painted(svg), set(keys["keys"]))   # no colour that isn't a key
+        self.assertLessEqual(painted(svg), set(keys["keys"]))
         roles = {tuple(keys["keys"][c]) for c in painted(svg)}
         self.assertLessEqual({(0, "fill"), (0, "ink"), (0, "line"), (3, "line"), (3, "ink"), (3, "plate"),
                               (3, "badge"), (3, "badge-ink")}, roles)
@@ -134,7 +134,7 @@ class Diagrams(unittest.TestCase):
     def test_a_timeline_is_text_in_order_and_each_event_reads_as_a_claim(self):
         result, html = self.compile(TIMELINE)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("<svg", html)                      # text, not a drawing
+        self.assertNotIn("<svg", html)
         self.assertEqual(re.findall(r'class="tl-timeline-at">([^<]+)<', html), ["v1.0", "v1.4", "2026-11-20"])
         self.assertIn('class="tl-timeline-dot tl-k-store"', html)
         # no space between an event's parts: in the event's grid a space would take a cell

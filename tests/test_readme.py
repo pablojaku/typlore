@@ -1,5 +1,3 @@
-"""Tests for the README summary: the Markdown it writes from a built wiki, its footnotes, and its command."""
-
 import unittest
 from pathlib import Path
 

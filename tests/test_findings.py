@@ -1,5 +1,3 @@
-"""Tests for how a run ends (src/typlore/findings.py): findings worst first, then PASS or FAIL."""
-
 import unittest
 
 import helpers  # noqa: F401  (puts src/ on sys.path)

@@ -1,4 +1,4 @@
-"""Tests for navigation and search in a bundle build: the sidebar, the pager, the index."""
+"""Also covers navigation in a bundle build: the sidebar and the pager."""
 
 import json
 import tempfile
