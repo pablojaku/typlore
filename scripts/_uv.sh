@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# Sourced by check.sh, build.sh, review.sh and candidates.sh: runs one typlore command in
-# typlore's own uv project (pyproject.toml and uv.lock beside scripts/).
+# Runs one typlore command in typlore's own uv project
+# (pyproject.toml and uv.lock beside scripts/).
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   echo "FAIL: scripts/_uv.sh is sourced by the other scripts; run check.sh, build.sh, review.sh or candidates.sh"

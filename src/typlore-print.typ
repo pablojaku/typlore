@@ -37,7 +37,6 @@
   }
 }
 
-// Page, type and heading styles for the whole PDF (wiki() applies it to the entry file).
 #let setup(name, body) = {
   set document(title: name + " wiki")
   set page(paper: "a4", margin: (x: 2.2cm, top: 2.5cm, bottom: 2.2cm), header: _header(name),
@@ -79,7 +78,6 @@
   }
 }
 
-// The line above a page's title: its layer, who it is for, and the commit it was written from.
 #let page-start(layer, info, commit) = {
   pagebreak(weak: true)
   block(below: 0.6em, text(size: 9pt, weight: "bold", fill: colors.at(layer))[#layer · #info.name]
@@ -138,7 +136,6 @@
   _small[Code behind the boxes: #scene.sourced.map(((id, n)) => cite(n.src, (), n.label)).join([, ])]
 }
 
-// A numbered line under a figure: a walkthrough's step, a sequence's message.
 #let _step(n, title, body) = block(spacing: 0.75em, grid(columns: (1.8em, 1fr),
   paper-badge(n), [#if title != none [*#title* ]#body]))
 
@@ -180,7 +177,6 @@
   for m in scene.steps { _step(m.n, m.title, m.body) }
 }
 
-// A timeline on paper: the `at` column, then each event's dot, title and body.
 #let timeline(caption: none, events: (), tl: none) = {
   let dot(e) = box(width: 0.7em, height: 0.7em, radius: 99pt, baseline: 5%,
     fill: if e.kind == none { colors.accent } else { kinds.at(e.kind).fill.light },

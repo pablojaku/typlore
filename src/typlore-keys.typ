@@ -66,7 +66,7 @@
   }
 }
 
-// The words of a label, for a warning that names its element: styled words too, and quotes.
+// The plain words of a label: styled words and quotes included.
 #let _plain(c) = {
   if type(c) == str { return c }
   if type(c) != content { return "" }

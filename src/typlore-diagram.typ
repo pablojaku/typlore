@@ -44,12 +44,12 @@
   note: (name: "Note", fill: _c("#eef1f4", "#252a30"), stroke: _c("#8795a3", "#7d8b99")),
 )
 
-#let _ink = _c("#1f2933", "#e5e9ee")        // labels
-#let _line = _c("#5f7183", "#9aabbd")       // edges
-#let _surface = _c("#fffffe", "#16181b")    // edge-label background
-#let _badge = _c("#2563eb", "#7db4e6")      // step numbers
+#let _ink = _c("#1f2933", "#e5e9ee")
+#let _line = _c("#5f7183", "#9aabbd")
+#let _surface = _c("#fffffe", "#16181b")    // label plates and edge crossings
+#let _badge = _c("#2563eb", "#7db4e6")
 #let _badge-ink = _c("#fefefe", "#0f1720")
-#let _phase-line = _c("#9aa5b1", "#66727f") // phase boxes
+#let _phase-line = _c("#9aa5b1", "#66727f")
 #let _phase-ink = _c("#52606d", "#aab4bf")
 
 #let _palette() = {
@@ -290,7 +290,6 @@
   }
 ]
 
-// What a step or case lights, for a step list or a case: "Highlighted: Agent to ghr."
 #let _highlighted(part) = _sr("span")[Highlighted: #part.highlighted.]
 
 // ---- scenes ----
@@ -311,7 +310,8 @@
     else if "node" in s { name(s.node) } else { s.nodes.map(name).join([, ]) }
 }
 
-// Side by side, or stacked when the flow is three columns wide or more, unless the page says which.
+// Side by side, or stacked when the flow's nodes span three or more x steps,
+// unless the page says which.
 #let _arranged(d, layout) = if layout != auto { layout } else {
   let xs = d.nodes.values().map(n => n.pos.at(0))
   if calc.max(..xs) - calc.min(..xs) >= 3 { "stack" } else { "side" }

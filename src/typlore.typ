@@ -94,8 +94,8 @@
 // The PDF the build writes beside the site (scripts pass --input typlore-pdf=NAME.pdf), or none.
 #let _pdf = sys.inputs.at("typlore-pdf", default: none)
 
-// The sidebar: every page, grouped by layer, with the open page marked. Plain links, so it
-// works without JavaScript. On a narrow screen the Pages button in the header opens it.
+// Plain links, so it works without JavaScript. On a narrow screen the Pages button in the header
+// opens it.
 #let _sidebar(current) = context {
   let pages = _reading-order()
   let item(href, here, body) = html.elem("a", attrs: (href: href) + if here {
@@ -114,7 +114,6 @@
   ]
 }
 
-// Links to the page before and the page after this one, in reading order.
 #let _pager(slug) = context {
   let pages = _reading-order()
   let i = pages.position(p => p.slug == slug)
@@ -130,7 +129,6 @@
   }
 }
 
-// The page frame of a bundle build: header, sidebar, then the page itself.
 #let _frame(current, header, body) = {
   header
   _el("div", "tl-layout")[
@@ -139,9 +137,8 @@
   ]
 }
 
-// A sliding switch that shows or hides every citation marker and source list;
-// typlore.js handles the click and remembers the choice. On: green track, knob right.
-// Off: dark track, knob left. The state is a class on <html>, so CSS draws it.
+// A sliding switch that shows or hides every citation marker and source list; typlore.js
+// handles the click and remembers the choice. The state is a class on <html>, so CSS draws it.
 #let cite-toggle() = html.elem("button", attrs: (
   class: "tl-cite-toggle", type: "button", role: "switch", "aria-checked": "true",
   title: "Show or hide citations",
@@ -219,7 +216,7 @@
   _print.marker(n, if href != none and href.starts-with("http") { href } else { label(_cite-id(slug, n)) })
 } else { _el("sup", "tl-cite", html.elem("a", attrs: _cite-attrs(slug, n, c))[\[#n\]]) }
 
-// Format one citation for the page's source list (call inside context).
+// Call inside context.
 #let _format-source(c) = {
   let a(href, body) = if not _print.paged { html.elem("a", attrs: (href: href, target: "_blank", rel: "noopener"), body) }
     else if href.starts-with("http") { link(href, body) } else { body }
@@ -256,7 +253,7 @@
 }
 
 // One wiki page in the PDF (`meta` as in wiki-page): it starts on a new sheet. Hosts
-// with their own wiki-page (the shiroa adapter) call this too, with their own layer links.
+// with their own wiki-page call this too, with their own layer links.
 #let _print-page(meta, nav, body) = {
   _print.page-start(meta.layer, layers.at(meta.layer), meta.commit)
   _page.update((slug: meta.slug, commit: meta.commit))
@@ -424,8 +421,7 @@
   ] }
 }
 
-// A static concept diagram (for example a fletcher diagram) with a caption.
-// Figures number from 1 on each page.
+// Figures number from 1 on each page (the kit's figures share one series).
 #let concept-figure(caption: none, body) = figure(
   html.frame(body), caption: caption, kind: "typlore-diagram", supplement: [Figure],
 )
