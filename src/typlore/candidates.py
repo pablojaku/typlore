@@ -25,6 +25,7 @@ import difflib
 import re
 import shutil
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,7 +37,6 @@ from typlore.run import run_check
 
 DRAFTS = "candidates"
 PREVIEW = "preview"                 # candidates/preview: the check's site, for the owner to read
-PREVIEW_ENTRY = ".typlore-candidates.typ"   # beside wiki.typ while the check runs, then removed
 INCLUDE = re.compile(r'^#include "(pages|candidates)/([a-z0-9][a-z0-9-]*)\.typ"[ \t]*$', re.M)
 SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]*")
 
@@ -176,11 +176,15 @@ def cmd_check(wiki: Path, strict: bool, typst: str) -> int:
         print(f"PASS (no drafts in {DRAFTS}/)")
         return 0
     cfg = load_config(wiki)
-    entry = cfg.entry.parent / PREVIEW_ENTRY   # beside the entry, so its relative paths still work
-    entry.write_text(preview_entry(cfg.entry.read_text(encoding="utf-8"), found, _layers(wiki, found)),
-                     encoding="utf-8")
-    print(f"typlore candidates: the wiki with {len(found)} drafts in it ({', '.join(d.slug for d in found)})")
+    text = preview_entry(cfg.entry.read_text(encoding="utf-8"), found, _layers(wiki, found))
+    # Beside the entry for relative imports, but unique to this check.
+    preview = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=cfg.entry.parent,
+                                          prefix=".typlore-candidates-", suffix=".typ", delete=False)
+    entry = Path(preview.name)
     try:
+        with preview:
+            preview.write(text)
+        print(f"typlore candidates: the wiki with {len(found)} drafts in it ({', '.join(d.slug for d in found)})")
         out = wiki / DRAFTS / PREVIEW
         return run_check(BundleHost(wiki, typst=typst, entry=entry), strict=strict, finish=write_site(out))
     finally:
