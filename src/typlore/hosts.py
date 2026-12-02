@@ -172,18 +172,28 @@ def install_site(built: Path, out: Path) -> None:
                              f"{MARKER}, delete it once; builds from now on carry it")
     out.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{out.name}-", dir=out.parent))
+    old = staging / "old"
+    installed = False
     try:
         site = staging / "site"
         shutil.copytree(built, site)
         (site / MARKER).write_text("Written by a typlore build. The next build replaces this whole folder.\n")
-        old = staging / "old"
         if out.exists():
             out.rename(old)
-        try:
-            site.rename(out)
-        except OSError:
-            if old.exists():
+        site.rename(out)
+        installed = True
+    except BaseException:
+        if old.exists():
+            try:
                 old.rename(out)
-            raise
+            except BaseException as err:
+                if old.exists():  # a signal can arrive just after the rename succeeded
+                    raise CheckError(
+                        f"could not restore the previous site to {out} after a failed or interrupted install "
+                        f"({type(err).__name__}: {err}). The previous site is preserved at {old}; "
+                        f"move it back to {out} once the destination is available") from err
+        raise
     finally:
-        shutil.rmtree(staging, ignore_errors=True)
+        # Never delete the only recoverable copy after a failed swap or rollback.
+        if installed or not old.exists():
+            shutil.rmtree(staging, ignore_errors=True)
