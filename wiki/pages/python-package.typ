@@ -4,11 +4,11 @@
   slug: "python-package",
   title: "Where does each command live in typlore's Python package?",
   layer: "L3",
-  commit: "f81e477af5f93eb43e1018a2d8696a9ad2f79785",
+  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
   summary: "Five entry points in src/typlore, run through uv by five scripts, each ending with PASS or FAIL.",
   up: <check-run>,
 )[
-  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `f81e477`])[
+  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `f34c026`])[
     The package `typlore` gives five commands, and each ends with one PASS or FAIL line.#src("pyproject.toml", lines: (12, 17)) #src("src/typlore/command.py", lines: (1, 3))
 
     - It needs Python 3.11 or newer, and one library: svgelements.#src("pyproject.toml", lines: (7, 10)) `layout.py`, which finds labels and boxes that collide in a page's diagrams, measures them with it.#src("src/typlore/layout.py", lines: 1) #src("src/typlore/layout.py", lines: (18, 19))
@@ -33,14 +33,14 @@
       columns: 2,
       table.header([Module], [Role]),
       [`hosts.py`], [The host seam: what builds a wiki's site and hands its contents to the check.#src("src/typlore/hosts.py", lines: 1)],
-      [`check.py`], [The check's rules: each takes a wiki's metadata and returns findings.#src("src/typlore/check.py", lines: 1)],
+      [`check.py`], [The check's rules: each reads a built wiki and returns findings and a one-line note.#src("src/typlore/check.py", lines: 1)],
       [`findings.py`], [The findings, worst first, then PASS or FAIL.#src("src/typlore/findings.py", lines: 1)],
       [`git.py`], [Reads the documented repository through git, without ever writing to it.#src("src/typlore/git.py", lines: 1)],
       [`typst.py`], [Compiles the wiki bundle and queries the metadata its pages carry.#src("src/typlore/typst.py", lines: (1, 2))],
       [`config.py`], [Reads the wiki's `typlore.toml`.#src("src/typlore/config.py", lines: 1)],
       [`cites.py`], [The wiki's citations, read once from their metadata.#src("src/typlore/cites.py", lines: 1)],
-      [`claims.py`], [Finds what each citation on a built page claims.#src("src/typlore/claims.py", lines: 1)],
-      [`review_items.py`], [The claims the review judges, each with its cited lines.#src("src/typlore/review_items.py", lines: 1)],
+      [`built_page.py`], [Reads a built wiki page: the HTML that Typst wrote for one page of the site.#src("src/typlore/built_page.py", lines: 1)],
+      [`claims.py`], [The claims of a built wiki: what each citation has to support, and the lines it cites.#src("src/typlore/claims.py", lines: 1)],
       [`verdicts.py`], [The recorded verdicts for the wiki's current claims.#src("src/typlore/verdicts.py", lines: 1)],
       [`present.py`], [Shows a claim beside the lines it cites.#src("src/typlore/present.py", lines: 1)],
       [`sources.py`], [Writes the cited files into the built site.#src("src/typlore/sources.py", lines: 1)],

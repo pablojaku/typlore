@@ -667,14 +667,14 @@
       "claim": "The same data gives the drawing, a text version for screen readers, and the printed copy in the PDF.",
       "source": "README.md:16-17@0952428, skill/references/page-authoring.md:78-80@0952428"
     },
-    "839491c058": {
+    "c7234eca43": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "diagrams-as-data",
       "claim": "The kit adds a legend with one entry for each kind the diagram uses.",
-      "source": "src/typlore-diagram.typ:254-261@0952428"
+      "source": "src/typlore-diagram.typ:254-262@f34c026, src/typlore-diagram.typ:302-302@f34c026"
     },
     "b571b38c20": {
       "verdict": "supported",
@@ -892,14 +892,14 @@
       "claim": "The preview site shows the whole wiki with the drafts in it.",
       "source": "skill/SKILL.md:155-155@0952428"
     },
-    "93c5eb1e58": {
+    "f3b1e536f0": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "check-run",
       "claim": "One run builds the whole wiki, checks it, prints every finding, and ends with PASS or FAIL.",
-      "source": "src/typlore/run.py:36-41@0952428"
+      "source": "src/typlore/run.py:28-37@f34c026"
     },
     "20ec2af6b7": {
       "verdict": "supported",
@@ -910,14 +910,14 @@
       "claim": "The host’s own steps build the site and the PDF, then read each page’s metadata.",
       "source": "src/typlore/hosts.py:79-83@0952428"
     },
-    "c444cf38de": {
+    "cf1e66a116": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "check-run",
-      "claim": "Four shared steps follow on every host: citations, stale pages, diagram collisions and the claim review.",
-      "source": "src/typlore/run.py:25-31@0952428"
+      "claim": "Five shared steps follow on every host, one per rule: citations, stale pages, an L0 page that shows the project in use, diagram collisions and the claim review.",
+      "source": "src/typlore/check.py:151-163@f34c026, src/typlore/run.py:32-33@f34c026"
     },
     "3f7b9e31b1": {
       "verdict": "supported",
@@ -937,14 +937,14 @@
       "claim": "Diagram box: Bundle host",
       "source": "src/typlore/hosts.py:103-122@0952428"
     },
-    "be39763523": {
+    "b50988447a": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "check-run",
       "claim": "Diagram box: Shared steps",
-      "source": "src/typlore/run.py:80-94@0952428"
+      "source": "src/typlore/check.py:151-163@f34c026"
     },
     "75f3a12a87": {
       "verdict": "supported",
@@ -973,14 +973,14 @@
       "claim": "Step \"Documented repo\": The repository is read only through git, with settings that keep git from writing a lock, a daemon or a download into it.",
       "source": "src/typlore/git.py:29-43@0952428"
     },
-    "cf24078a04": {
+    "d272075188": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "check-run",
-      "claim": "Step \"Shared steps\": The citations are verified, stale pages and uncommitted sources flagged, diagrams checked for collisions, and the claim review reported.",
-      "source": "src/typlore/run.py:80-94@0952428"
+      "claim": "Step \"Shared steps\": Each rule runs as its own step: the citations are verified, stale pages and uncommitted sources flagged, an L0 example looked for, diagrams checked for collisions, and the claim review reported.",
+      "source": "src/typlore/run.py:76-84@f34c026, src/typlore/check.py:152-163@f34c026"
     },
     "0bb9b267b0": {
       "verdict": "supported",
@@ -1081,14 +1081,14 @@
       "claim": "A verdict belongs to one claim and its cited lines, so it expires when either changes.",
       "source": "src/typlore/review.py:6-7@0952428"
     },
-    "1656d65f7a": {
+    "d04f2bb492": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "claim-review",
       "claim": "The check reads the verdicts: an unsupported claim fails, and a partial or unreviewed one warns.",
-      "source": "src/typlore/verdicts.py:66-80@0952428"
+      "source": "src/typlore/verdicts.py:66-80@f34c026"
     },
     "162d5f3c56": {
       "verdict": "supported",
@@ -1126,14 +1126,14 @@
       "claim": "Message 4 \"write\": Recording a verdict changes only `reviews.json`.",
       "source": "src/typlore/review.py:17-18@0952428"
     },
-    "690427e3cf": {
+    "7c1e641430": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "claim-review",
       "claim": "Message 5 \"read\": The check matches the recorded verdicts to the wiki’s current claims. A wiki without the file is reported as not reviewed, not failed.",
-      "source": "src/typlore/verdicts.py:113-122@0952428"
+      "source": "src/typlore/verdicts.py:113-122@f34c026, src/typlore/verdicts.py:28-33@f34c026, src/typlore/verdicts.py:48-54@f34c026"
     },
     "09f9d2aea3": {
       "verdict": "supported",
@@ -1162,32 +1162,32 @@
       "claim": "A diagram box with code behind it claims that the code does what the box names.",
       "source": "src/typlore/claims.py:10-11@0952428"
     },
-    "53d529ed3d": {
+    "d835ed6c51": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "claim-review",
       "claim": "Each claim gets an id from its text, the block around it and every cited line.",
-      "source": "src/typlore/review_items.py:58-65@0952428"
+      "source": "src/typlore/claims.py:232-239@f34c026"
     },
-    "29a417e0e3": {
+    "b2425a6c7d": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "claim-review",
       "claim": "The id changes when the claim, its block or a cited line changes. It stays the same when a page only moves to a new commit or the lines only move.",
-      "source": "src/typlore/review_items.py:59-61@0952428"
+      "source": "src/typlore/claims.py:233-235@f34c026"
     },
-    "dbfca8a84e": {
+    "6277082de7": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer B (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "claim-review",
       "claim": "When verdicts are recorded, the file keeps only the verdicts of current claims.",
-      "source": "src/typlore/verdicts.py:105-109@0952428"
+      "source": "src/typlore/verdicts.py:105-109@f34c026"
     },
     "d89bb1749f": {
       "verdict": "supported",
@@ -1522,14 +1522,14 @@
       "claim": "The host seam: what builds a wiki’s site and hands its contents to the check.",
       "source": "src/typlore/hosts.py:1-1@0952428"
     },
-    "00bf451e98": {
+    "db9340a081": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer C (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "python-package",
-      "claim": "The check’s rules: each takes a wiki’s metadata and returns findings.",
-      "source": "src/typlore/check.py:1-1@0952428"
+      "claim": "The check’s rules: each reads a built wiki and returns findings and a one-line note.",
+      "source": "src/typlore/check.py:1-1@f34c026"
     },
     "ff6c837a98": {
       "verdict": "supported",
@@ -1576,23 +1576,23 @@
       "claim": "The wiki’s citations, read once from their metadata.",
       "source": "src/typlore/cites.py:1-1@0952428"
     },
-    "e51be71523": {
+    "7444b685d7": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer C (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "python-package",
-      "claim": "Finds what each citation on a built page claims.",
-      "source": "src/typlore/claims.py:1-1@0952428"
+      "claim": "Reads a built wiki page: the HTML that Typst wrote for one page of the site.",
+      "source": "src/typlore/built_page.py:1-1@f34c026"
     },
-    "17722d1178": {
+    "f527c2adc7": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer C (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer J (fresh subagent)",
+      "date": "2026-12-02",
       "page": "python-package",
-      "claim": "The claims the review judges, each with its cited lines.",
-      "source": "src/typlore/review_items.py:1-1@0952428"
+      "claim": "The claims of a built wiki: what each citation has to support, and the lines it cites.",
+      "source": "src/typlore/claims.py:1-1@f34c026"
     },
     "b637f6dd27": {
       "verdict": "supported",

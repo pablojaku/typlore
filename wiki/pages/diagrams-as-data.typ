@@ -16,7 +16,7 @@
   slug: "diagrams-as-data",
   title: "What does it mean to write a diagram as data?",
   layer: "L1",
-  commit: "f81e477af5f93eb43e1018a2d8696a9ad2f79785",
+  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
   summary: "A page lists a diagram's boxes, kinds and connections; typlore's kit draws it, colours it and reads it aloud.",
   up: <what-is-typlore>,
   down: (<typst-library>,),
@@ -32,7 +32,7 @@
   #panel[What does the kit make from one flow?][
     #diagram-figure(kit, caption: [One flow, three results])
 
-    The kit adds a legend with one entry for each kind the diagram uses.#src("src/typlore-diagram.typ", lines: (250, 257))
+    The kit adds a legend with one entry for each kind the diagram uses.#src("src/typlore-diagram.typ", lines: (254, 262)) #src("src/typlore-diagram.typ", lines: 302)
   ]
 
   #panel[What is in the data?][

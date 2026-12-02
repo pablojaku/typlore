@@ -4,12 +4,12 @@
   slug: "four-layers",
   title: "Why is a typlore wiki split into four layers?",
   layer: "L1",
-  commit: "f81e477af5f93eb43e1018a2d8696a9ad2f79785",
+  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
   summary: "Each layer serves one kind of reader, from anyone (L0) to a maintainer (L3).",
   up: <what-is-typlore>,
   down: (<site-and-pdf>,),
 )[
-  #answer(scope: [Every typlore wiki, at commit `0952428`])[
+  #answer(scope: [Every typlore wiki, at commit `f34c026`])[
     Each layer serves one kind of reader, so each reader can stop at the depth they need.#src("skill/references/page-authoring.md", lines: (5, 13))
 
     - The page template accepts only the layers L0, L1, L2 and L3. Any other layer stops the build.#src("src/typlore.typ", lines: (13, 18)) #src("src/typlore.typ", lines: (42, 43))
@@ -36,7 +36,7 @@
 
     The template turns them into "Step back" and "Go deeper" links at the end of the page.#src("src/typlore.typ", lines: (249, 256)) #src("src/typlore.typ", lines: (302, 304))
 
-    The check warns when a page below L0 has no `up:` link.#src("src/typlore/check.py", lines: (91, 92))
+    The check warns when a page below L0 has no `up:` link.#src("src/typlore/check.py", lines: (125, 126))
   ]
 
   #panel[What shape does every page have?][

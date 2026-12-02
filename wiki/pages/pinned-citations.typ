@@ -4,7 +4,7 @@
   slug: "pinned-citations",
   title: "What does a pinned citation prove, and what does it not?",
   layer: "L1",
-  commit: "c596ee147ffc55e71f238fd5f1f507fef320beca",
+  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
   summary: "A citation names lines of a file at one full commit: the check proves they exist, the review judges them.",
   up: <what-is-typlore>,
   down: (<check-run>, <claim-review>),
@@ -18,13 +18,13 @@
   ]
 
   #panel[What does the check prove about each citation?][
-    + The cited commit exists in the repository.#src("src/typlore/check.py", lines: (25, 26))
-    + The cited file exists at that commit.#src("src/typlore/check.py", lines: (28, 31))
-    + The cited lines do not run past the end of the file.#src("src/typlore/check.py", lines: (32, 35))
+    + The cited commit exists in the repository.#src("src/typlore/check.py", lines: (59, 60))
+    + The cited file exists at that commit.#src("src/typlore/check.py", lines: (62, 65))
+    + The cited lines do not run past the end of the file.#src("src/typlore/check.py", lines: (66, 69))
 
-    A missing commit, a missing file and lines past the end each fail the check.#src("src/typlore/check.py", lines: (25, 35)) A page whose files changed after its commit only warns: it is stale, and its claims need a new look.#src("src/typlore/check.py", lines: (72, 77))
+    A missing commit, a missing file and lines past the end each fail the check.#src("src/typlore/check.py", lines: (59, 69)) A page whose files changed after its commit only warns: it is stale, and its claims need a new look.#src("src/typlore/check.py", lines: (106, 111))
 
-    A page that cites a file with uncommitted changes warns too, because pages can only cite committed bytes.#src("src/typlore/check.py", lines: (86, 90))
+    A page that cites a file with uncommitted changes warns too, because pages can only cite committed bytes.#src("src/typlore/check.py", lines: (120, 124))
   ]
 
   #panel[What needs a citation?][

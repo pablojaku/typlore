@@ -78,3 +78,20 @@
 - diagrams-as-data (changed)
 - four-layers (changed)
 - python-package (changed)
+
+## [2026-12-02] update | typlore at f34c026
+- Pages: check-run, claim-review, diagrams-as-data, four-layers, owner-promotes, pinned-citations, python-package, site-and-pdf, using-typlore and what-is-typlore moved to f34c026 (the architecture round, U60 to U70), as drafts in candidates/. Every cited range was re-read at f34c026. owner-promotes, site-and-pdf, using-typlore and what-is-typlore: cited lines unchanged. four-layers: check.py 91-92 to 125-126, same text. pinned-citations: its check.py ranges moved 34 lines down, same text. check-run: run.py ranges moved (45-48 to 40-43, 60-65 to 56-61, 63-65 to 59-61, 105-106 to 95-96), same text; the shared steps are now the check's rules, five of them (the L0 example got its own step in U64), cited at check.py 151-163 with run.py 32-33 and `_walk` (76-84); `run_check`'s docstring is 28-37 (was 36-41). claim-review: `claim_id` moved to claims.py 232-239 (review_items.py is gone, U69); verdicts.py 66-80, 105-109 and 113-122 hold the same code under new names, and the check's "read" message also cites the Ledger (verdicts.py 28-33, 48-54). diagrams-as-data: the legend is drawn from the figure's scene (U65), typlore-diagram.typ 254-262 and 302 (was 250-257). python-package: `built_page.py` added (U61), `review_items.py` dropped (U69), and the check.py and claims.py rows follow their new first lines. Answer scopes name f34c026.
+- Check: PASS (11 pages, 261 citations), drafts check: nothing stale; strict check and build of a scratch copy with the drafts promoted: PASS, 0 warnings
+- Review: 13 claims changed, judged by a fresh reviewer: 11 supported; 2 partial (check-run's five shared steps: "follow" the host's steps was not in the cited lines; claim-review's "read" message: matching verdicts to claims only implied), each fixed by citing the lines that show it (run.py 32-33; verdicts.py 28-33, 48-54) and judged supported. 216 cited claims: 216 supported once recorded
+
+## [2026-12-02] promote | 10 drafts
+- check-run (changed)
+- claim-review (changed)
+- diagrams-as-data (changed)
+- four-layers (changed)
+- owner-promotes (changed)
+- pinned-citations (changed)
+- python-package (changed)
+- site-and-pdf (changed)
+- using-typlore (changed)
+- what-is-typlore (changed)

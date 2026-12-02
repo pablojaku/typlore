@@ -4,11 +4,11 @@
   slug: "what-is-typlore",
   title: "What is typlore, and what does it give a project?",
   layer: "L0",
-  commit: "c596ee147ffc55e71f238fd5f1f507fef320beca",
+  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
   summary: "An agent skill and page template that turn a project's repository into a layered wiki with checked sources.",
   down: (<four-layers>, <pinned-citations>, <owner-promotes>),
 )[
-  #answer(scope: [typlore at commit `c596ee1`, as its README and skill describe it])[
+  #answer(scope: [typlore at commit `f34c026`, as its README and skill describe it])[
     typlore is an agent skill and a Typst template for project wikis.#src("README.md", lines: 3) An agent skill is a set of written instructions that an AI coding agent follows. Typst is a language for writing documents, like a programming language for pages.
 
     - A typlore wiki presents the whole project, not only its code: what it is for, what goes in and what comes out, examples, and how the code works.#src("README.md", lines: (3, 5))
