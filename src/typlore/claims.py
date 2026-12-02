@@ -10,9 +10,7 @@ text between them form one group: one claim, judged against all their cited rang
 together. A diagram node with code claims that the code implements the box, so its
 claim is the node's label.
 
-claims_of builds every Claim of a wiki, each with its cited lines. claim_id names a claim together with its cited
-code, so a verdict (typlore/verdicts.py) expires when either one changes. The command line
-is typlore/review.py; the check reports the review through verdicts.check_review.
+claim_id names a claim together with its cited code, so a verdict expires when either one changes.
 """
 from __future__ import annotations
 
@@ -198,7 +196,6 @@ class Cited:
 
     @property
     def lines(self) -> tuple[str, ...]:
-        """The cited lines."""
         first, last = self.span
         return self.file[first - 1:last]
 

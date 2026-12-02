@@ -106,13 +106,11 @@ def _items(svg: str) -> tuple[Box, list[_Item]]:
 
 
 def _crosses(outline: Box, b: Box) -> bool:
-    """`b` straddles the outline's border: partly inside it and partly out."""
     return outline.overlap(b) and not outline.holds(b)
 
 
 @dataclass(frozen=True)
 class _Part:
-    """A label or box that may collide with another: what it is, where, and whose."""
     what: str     # "a label" or "a box"
     box: Box
     owner: int    # its element, by place in the map's list
@@ -132,8 +130,6 @@ def _fits(key_map: object) -> bool:
 
 @dataclass(frozen=True)
 class Element:
-    """One element of a keyed drawing, measured: what its key map calls it, and where each
-    thing it painted sits."""
     kind: str                       # "node", "edge", "phase", "participant" or "message"
     name: str                       # "fetch", "fetch → cache", "Prepare"
     box: Box | None = None          # a node's or participant's box: the largest shape in its fill
@@ -144,7 +140,6 @@ class Element:
 
 @dataclass(frozen=True)
 class Measured:
-    """A drawing as the layout check sees it: its elements, and where each sits."""
     frame: Box                      # the drawing's own box: its viewBox, from 0 0
     elements: tuple[Element, ...]   # in the key map's order; none without a map the kit wrote
     loose: tuple[Box, ...]          # each run of text in no element's colour: drawn by hand, or styled apart
@@ -185,7 +180,6 @@ def measure(drawing: Drawing) -> Measured:
                                  for n, (kind, name) in enumerate(listed)), tuple(loose))
 
 
-# The kinds of collision, and what to change in the page to clear each one.
 OVERRUN, OVERLAP, CROSSING, OUTSIDE, LOOSE = "overrun", "overlap", "crossing", "outside", "loose"
 _FIX = {
     OVERRUN: "write the label as plain text, or shorten it",
@@ -198,7 +192,6 @@ _FIX = {
 
 @dataclass(frozen=True)
 class Collision:
-    """One collision in a drawing on a built page."""
     drawing: str                    # how the page names the drawing: `diagram "<its caption>"`, or `diagram 2`
     kind: str                       # OVERRUN, OVERLAP, CROSSING, OUTSIDE or LOOSE
     what: str                       # "a label overlaps a box"
@@ -207,12 +200,10 @@ class Collision:
 
     @property
     def fix(self) -> str:
-        """What to change in the page to clear it."""
         return _FIX[self.kind]
 
     @property
     def message(self) -> str:
-        """The check's warning: the collision, then its fix."""
         who = f" ({', '.join(self.elements)})" if self.elements else ""
         return f"{self.drawing}: {self.what} at {self.where}{who}; {self.fix}"
 
@@ -295,7 +286,6 @@ def page_collisions(page_html: str) -> list[Collision]:
 
 
 def _name(caption: str | None) -> str | None:
-    """A caption as the check quotes it, cut to 48 characters."""
     if caption is None:
         return None
     return f'"{caption[:47]}…"' if len(caption) > 48 else f'"{caption}"'

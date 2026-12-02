@@ -1,9 +1,7 @@
 """The check's rules: each reads a built wiki and returns findings (FAIL or WARN) and a one-line note.
 
-RULES, at the end, lists them in the order the check run (typlore/run.py) walks them on any
-host: one step each. A new rule is one entry there. They read the documented repository only
-through Git (typlore/git.py), which never writes to it (ADR 0004); a host (typlore/hosts.py)
-builds the wiki, with Typst (typlore/typst.py) and its typlore.toml (typlore/config.py).
+RULES, at the end, lists them in the order the check run walks them: a new rule is one entry
+there. A rule reads the documented repository only through Git, which never writes to it (ADR 0004).
 """
 
 from __future__ import annotations
@@ -23,10 +21,9 @@ from typlore.verdicts import check_review
 
 @dataclass(frozen=True)
 class Checked:
-    """What every rule reads: the wiki under check."""
     wiki: Path    # the wiki folder (reviews.json lives here)
-    built: Built  # what its host handed over: pages, citations, examples and page HTML
-    git: Git      # the documented repo, read-only (typlore/git.py)
+    built: Built
+    git: Git      # the documented repo, read-only
 
 
 class Outcome(NamedTuple):
@@ -37,13 +34,11 @@ class Outcome(NamedTuple):
 
 @dataclass(frozen=True)
 class Rule:
-    """One step of the check run: its title in the plan, and how it finds its findings."""
     title: str
     find: Callable[[Checked], Outcome]
 
 
 def counted(findings: list[Finding], ok: str, noun: str, about: str = "") -> Outcome:
-    """The usual note: "ok: <ok>" with no findings, "<n> <noun>" otherwise, then " (<about>)"."""
     note = f"{len(findings)} {noun}" if findings else f"ok: {ok}"
     return Outcome(findings, f"{note} ({about})" if about else note)
 
@@ -67,7 +62,8 @@ def check_citations(cites: Citations, git: Git) -> list[Finding]:
             findings.append(Finding(
                 "FAIL", c.page,
                 f"{where}: lines {c.lines[0]}-{c.lines[1]} run past the end of the file ({count} lines)"))
-    # Every cited file gets its own source page and preview in the site (see typlore_sources).
+    # Every cited file gets its own source page and preview in the site (sources.py), so a file that
+    # can't have them fails.
     first_page: dict[tuple[str, str], str] = {}
     for c in cites.repo():
         first_page.setdefault((c.commit, c.path), c.page)
@@ -87,7 +83,6 @@ def declared_sources(page: dict) -> list[str] | None:
 
 
 def page_paths(page: dict, cites: Citations) -> list[str]:
-    """Repo paths a page depends on: its declared sources plus everything it cites."""
     cited = {c.path for c in cites.repo(page["slug"])}
     return sorted(set(declared_sources(page) or []) | cited)
 
@@ -143,7 +138,6 @@ def check_presents(pages: list[dict], examples: list[dict]) -> list[Finding]:
 
 
 def _layout(w: Checked) -> Outcome:
-    """The layout rule: one WARN for each collision typlore/layout.py finds in a page's diagrams."""
     found = [Finding("WARN", slug, c.message) for slug, page in w.built.html.items() for c in page_collisions(page)]
     return counted(found, "no collisions", "collisions")
 

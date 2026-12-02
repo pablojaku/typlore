@@ -53,7 +53,6 @@ def build(wiki: Path, *, yes: bool = False, strict: bool = False) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """The build's command line (scripts/build.sh runs it)."""
     parser = Parser(description=__doc__.splitlines()[0])
     parser.add_argument("wiki", help="wiki directory (holds typlore.toml)")
     parser.add_argument("-y", "--yes", action="store_true", help="build without asking")

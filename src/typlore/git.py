@@ -66,7 +66,7 @@ class Git:
         res = subprocess.run(self._cmd("cat-file", "blob", f"{sha}:{path}"), capture_output=True, env=self.ENV)
         if res.returncode == 0:
             return res.stdout.decode("utf-8", errors="replace")
-        if self._entry(sha, path) == "blob":  # in the commit, but its contents aren't here
+        if self._entry(sha, path) == "blob":
             raise CheckError(
                 f"{path} is in commit {sha[:7]}, but its contents aren't in this clone (a partial "
                 "clone?), and the check doesn't download. Download them once, then check again: "

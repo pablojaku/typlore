@@ -57,7 +57,7 @@ class Progress:
 
 
 class Host(Protocol):
-    """A way to build a wiki. Raise CheckError (typlore/findings.py) for a failure the reader can fix."""
+    """A way to build a wiki. Raise CheckError for a failure the reader can fix."""
 
     wiki: Path                   # the wiki folder (reviews.json lives here)
     steps: tuple[str, ...]       # titles of the host's own steps, in the order build() runs them
@@ -70,7 +70,7 @@ class Host(Protocol):
         """Build the site into `site`, calling progress.step() once before each of `steps`."""
 
     def read(self) -> Built:
-        """The pages, citations, examples and HTML only, as fast as the host allows (the claim review)."""
+        """The pages, citations, examples and HTML only, as fast as the host allows."""
 
 
 class BundleHost:
@@ -83,8 +83,7 @@ class BundleHost:
     )
 
     def __init__(self, wiki: Path, repo: str | None = None, typst: str = "typst", entry: Path | None = None):
-        """`entry`: compile this file instead of typlore.toml's entry (the candidates
-        preview, typlore/candidates.py)."""
+        """`entry`: compile this file instead of typlore.toml's entry."""
         self.wiki, self._repo, self._binary, self._entry = wiki, repo, typst, entry
         self._typst: Typst | None = None
 

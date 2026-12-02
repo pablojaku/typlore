@@ -35,7 +35,6 @@ from typlore.verdicts import VERDICTS, Ledger
 
 
 def _bundle_loader(wiki: Path, args: argparse.Namespace) -> list[Claim]:
-    """The claims of a bundle-mode wiki (BundleHost builds it into a temp folder)."""
     host = BundleHost(wiki, args.repo, args.typst)
     built = host.read()
     return claims_of(built.html, built.cites, Git(host.repo))

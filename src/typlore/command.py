@@ -1,10 +1,6 @@
 """What every typlore command shares: however it stops, it ends with one PASS or FAIL line
 and exits 0 or 1 (a usage mistake and an unexpected error included), and it asks a person
 only at the terminal.
-
-The check (run.py), the build (build.py), the claim review (review.py) and the review gate
-(candidates.py) build their command lines with Parser, run their work through guarded(),
-and ask with ask().
 """
 from __future__ import annotations
 

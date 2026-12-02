@@ -85,7 +85,6 @@ class Citations:
         return iter(self._all)
 
     def on(self, page: str) -> list[Citation]:
-        """All of a page's citations, by number."""
         return sorted((c for c in self._all if c.page == page), key=lambda c: c.n)
 
     def repo(self, page: str | None = None) -> list[Citation]:
@@ -95,9 +94,7 @@ class Citations:
         return [c for c in cites if c.kind == "repo" and c.problem is None]
 
     def problems(self) -> list[Citation]:
-        """Repo citations that can't be checked: `problem` says why."""
         return [c for c in self._all if c.problem is not None]
 
     def files(self) -> list[tuple[str, str]]:
-        """The distinct (commit, path) of the repo citations that can be checked, sorted."""
         return sorted({(c.commit, c.path) for c in self.repo()})

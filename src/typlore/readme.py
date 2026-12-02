@@ -138,7 +138,6 @@ def refuse_foreign(path: Path) -> None:
 
 def write_readme(wiki: Path, target: Path, citations: bool,
                  say: Callable[[str], None] = print) -> Callable[[Built, Git], None]:
-    """The finish step of the check: write the summary from the built wiki."""
     def finish(built: Built, git: Git) -> None:
         text, sections, notes = compose(load_config(wiki), built.pages, built.html, built.cites, citations=citations)
         write_summary(target, text)
@@ -162,7 +161,6 @@ def summarize(wiki: Path, *, out: Path | None = None, citations: bool = False, s
 
 
 def main(argv: list[str] | None = None) -> int:
-    """The command line (scripts/readme.sh runs it)."""
     parser = Parser(description=__doc__.splitlines()[0])
     parser.add_argument("wiki", help="wiki directory (holds typlore.toml)")
     parser.add_argument("--citations", action="store_true", help="keep the wiki's citations, as footnotes")

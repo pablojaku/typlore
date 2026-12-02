@@ -87,7 +87,7 @@ def _walk(rules: Sequence[Rule], progress: Progress, checked: Checked) -> list[F
 def check_wiki(wiki: Path, *, repo: str | None = None, out: Path | None = None, strict: bool = False,
                typst: str = "typst", say: Callable[[str], None] = print) -> int:
     """Bundle mode: check the wiki in `wiki`, and with `out`, write its site there on a pass.
-    Returns the exit code. The build (typlore/build.py) runs it with an indenting `say`."""
+    Returns the exit code."""
     drafts = sorted((wiki / "candidates").glob("*.typ"))
     if drafts:
         say(f"note: {len(drafts)} draft pages in candidates/ are not part of this run; "
@@ -97,7 +97,6 @@ def check_wiki(wiki: Path, *, repo: str | None = None, out: Path | None = None, 
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Bundle mode's command line (scripts/check.sh runs it)."""
     parser = Parser(description=__doc__.splitlines()[0])
     parser.add_argument("wiki", help="wiki directory (holds typlore.toml)")
     parser.add_argument("--repo", help="documented repo; overrides typlore.toml")
