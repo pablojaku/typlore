@@ -1,7 +1,7 @@
 import unittest
 
 from helpers import at_terminal, make_repo, make_wiki, page, script, temp_dir
-from typlore.candidates import add_include
+from typlore.candidates import _counts, add_include
 
 README = "one\ntwo\nthree\n"
 
@@ -30,9 +30,42 @@ class Gate(unittest.TestCase):
         self.assertEqual(result.stdout.splitlines()[-1], "PASS (2 drafts)")
 
     def test_diff_shows_a_draft_against_its_page(self):
+        call = (self.wiki / "pages" / "intro.typ").read_text().splitlines()[1]
         result = script("candidates.sh", str(self.wiki), "diff", "intro")
-        self.assertIn("+  The first claim, rewritten.", result.stdout)
-        self.assertIn("-  The first claim.", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.stdout.splitlines(), [
+            "--- pages/intro.typ",
+            "+++ candidates/intro.typ",
+            "@@ -1,4 +1,4 @@",
+            ' #import "../../src/typlore.typ": *',
+            " " + call,
+            '-  The first claim.#src("README.md", lines: 1)',
+            '+  The first claim, rewritten.#src("README.md", lines: 1)',
+            " ]",
+            "",
+            "PASS (changed page)",
+        ])
+
+    def test_diff_shows_a_new_draft_whole_and_says_it_is_a_new_page(self):
+        call = (self.wiki / "candidates" / "deep.typ").read_text().splitlines()[1]
+        result = script("candidates.sh", str(self.wiki), "diff", "deep")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.stdout.splitlines(), [
+            "--- pages/deep.typ",
+            "+++ candidates/deep.typ",
+            "@@ -0,0 +1,4 @@",
+            '+#import "../../src/typlore.typ": *',
+            "+" + call,
+            '+  A deeper claim.#src("README.md", lines: 2)',
+            "+]",
+            "",
+            "PASS (new page)",
+        ])
+
+    def test_diff_of_a_draft_that_does_not_exist_fails_and_names_it(self):
+        result = script("candidates.sh", str(self.wiki), "diff", "nosuch")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.splitlines(), ["  no draft named nosuch in candidates/", "FAIL"])
 
     def test_check_builds_the_wiki_with_the_drafts_and_writes_a_preview_only(self):
         result = script("candidates.sh", str(self.wiki), "check")
@@ -50,8 +83,28 @@ class Gate(unittest.TestCase):
         deep.write_text(deep.read_text().replace("lines: 2)", "lines: 9)"))
         result = script("candidates.sh", str(self.wiki), "check")
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("deep", result.stdout)
-        self.assertEqual(result.stdout.splitlines()[-1].split(" ")[0], "FAIL")
+        self.assertIn(f"  FAIL deep: README.md at {self.sha[:7]}: lines 9-9 run past the end of the file (3 lines)",
+                      result.stdout.splitlines())
+        self.assertEqual(result.stdout.splitlines()[-1],
+                         "FAIL (2 pages, 2 citations, 1 failures, 1 warnings); nothing written")
+        self.assertEqual(sorted(p.name for p in self.wiki.iterdir() if p.name.startswith(".")), [])
+        self.assertFalse((self.wiki / "candidates" / "preview").exists())
+
+    def test_check_strict_fails_on_a_warning_and_writes_no_preview(self):
+        result = script("candidates.sh", str(self.wiki), "check", "--strict")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.splitlines()[-1],
+                         "FAIL (2 pages, 2 citations, 0 failures, 1 warnings); nothing written")
+        self.assertFalse((self.wiki / "candidates" / "preview").exists())
+
+    def test_check_and_promote_with_no_drafts_pass_and_say_so(self):
+        for draft in (self.wiki / "candidates").glob("*.typ"):
+            draft.unlink()
+        for command in ("check", "promote"):
+            with self.subTest(command=command):
+                result = script("candidates.sh", str(self.wiki), command)
+                self.assertEqual((result.returncode, result.stdout.splitlines()),
+                                 (0, ["PASS (no drafts in candidates/)"]))
 
     def test_an_agent_cannot_promote_its_own_drafts(self):
         result = script("candidates.sh", str(self.wiki), "promote")   # no terminal, like an agent's shell
@@ -76,6 +129,50 @@ class Gate(unittest.TestCase):
         self.assertIn("FAIL: not promoted; nothing changed", out)
         self.assertEqual((self.wiki / "wiki.typ").read_text(), self.entry)
         self.assertFalse((self.wiki / "pages" / "deep.typ").exists())
+
+    def test_enter_alone_at_the_promote_question_is_no_and_nothing_changes(self):
+        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", answer="\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Promote these 2 drafts into pages/? [y/N] ", out)
+        self.assertEqual(out.rstrip().splitlines()[-1], "FAIL: not promoted; nothing changed")
+        self.assertEqual(sorted(p.name for p in (self.wiki / "candidates").glob("*.typ")), ["deep.typ", "intro.typ"])
+        self.assertEqual(sorted(p.name for p in (self.wiki / "pages").iterdir()), ["intro.typ"])
+        self.assertEqual((self.wiki / "wiki.typ").read_text(), self.entry)
+        self.assertEqual((self.wiki / "log.md").read_text(), "# demo wiki log\n")
+
+    def test_enter_alone_at_the_drop_question_is_no_and_nothing_changes(self):
+        code, out = at_terminal("candidates.sh", str(self.wiki), "drop", "deep", answer="\n")
+        self.assertEqual(code, 1, out)
+        self.assertIn("Delete these 1 drafts? [y/N] ", out)
+        self.assertEqual(out.rstrip().splitlines()[-1], "FAIL: not dropped; nothing changed")
+        self.assertEqual(sorted(p.name for p in (self.wiki / "candidates").glob("*.typ")), ["deep.typ", "intro.typ"])
+        self.assertEqual((self.wiki / "log.md").read_text(), "# demo wiki log\n")
+
+    def test_promote_by_name_promotes_only_that_draft(self):
+        published = (self.wiki / "pages" / "intro.typ").read_text()
+        draft = (self.wiki / "candidates" / "deep.typ").read_text()
+        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", "deep", answer="y\n")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.wiki / "pages" / "deep.typ").read_text(), draft)
+        self.assertEqual((self.wiki / "pages" / "intro.typ").read_text(), published)
+        self.assertEqual(sorted(p.name for p in (self.wiki / "candidates").glob("*.typ")), ["intro.typ"])
+        self.assertEqual((self.wiki / "wiki.typ").read_text(), self.entry + '#include "pages/deep.typ"\n')
+        self.assertRegex((self.wiki / "log.md").read_text(),
+                         r"\A# demo wiki log\n\n## \[\d{4}-\d\d-\d\d\] promote \| 1 drafts\n- deep \(new\)\n\Z")
+
+    def test_naming_drafts_that_do_not_exist_fails_and_names_each(self):
+        result = script("candidates.sh", str(self.wiki), "promote", "nosuch", "deep", "other")
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertEqual(result.stdout.splitlines(), ["  no draft named nosuch, other in candidates/", "FAIL"])
+
+    def test_a_promoted_page_is_included_between_the_published_pages_of_its_layer(self):
+        (self.wiki / "pages" / "arch.typ").write_text(
+            '#import "../../src/typlore.typ": *\n' + page("arch", self.sha, layer="L2", up="<intro>"))
+        (self.wiki / "wiki.typ").write_text(self.entry + '#include "pages/arch.typ"\n')
+        code, out = at_terminal("candidates.sh", str(self.wiki), "promote", "deep", answer="y\n")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((self.wiki / "wiki.typ").read_text(),
+                         self.entry + '#include "pages/deep.typ"\n#include "pages/arch.typ"\n')
 
     def test_the_owner_drops_a_rejected_draft(self):
         code, out = at_terminal("candidates.sh", str(self.wiki), "drop", "deep", answer="y\n")
@@ -102,6 +199,13 @@ class Gate(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("note: 2 draft pages in candidates/ are not part of this run", result.stdout)
 
+    def test_help_says_what_the_gate_is_and_ends_with_pass(self):
+        result = script("candidates.sh", "--help")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertIn("The review gate: the agent drafts pages into WIKI_DIR/candidates/, the owner promotes them.",
+                      " ".join(result.stdout.split()))
+        self.assertEqual(result.stdout.splitlines()[-1], "PASS")
+
 
 class Includes(unittest.TestCase):
     ENTRY = '#show: wiki\n#include "pages/a.typ"\n#include "pages/b.typ"\n#include "pages/c.typ"\n'
@@ -114,9 +218,27 @@ class Includes(unittest.TestCase):
 
     def test_a_page_shallower_than_all_goes_first_and_one_deeper_goes_last(self):
         layers = self.LAYERS | {"x": "L0", "y": "L3"}
-        self.assertTrue(add_include(self.ENTRY.replace("pages/a", "pages/b0"), "pages", "x",
-                                    layers | {"b0": "L1"}).startswith('#show: wiki\n#include "pages/x.typ"\n'))
-        self.assertTrue(add_include(self.ENTRY, "pages", "y", layers).endswith('#include "pages/y.typ"\n'))
+        self.assertEqual(add_include(self.ENTRY.replace("pages/a", "pages/b0"), "pages", "x", layers | {"b0": "L1"}),
+                         '#show: wiki\n#include "pages/x.typ"\n#include "pages/b0.typ"\n#include "pages/b.typ"\n'
+                         '#include "pages/c.typ"\n')
+        self.assertEqual(add_include(self.ENTRY, "pages", "y", layers),
+                         '#show: wiki\n#include "pages/a.typ"\n#include "pages/b.typ"\n#include "pages/c.typ"\n'
+                         '#include "pages/y.typ"\n')
+
+    def test_the_first_include_of_an_entry_goes_on_a_line_of_its_own_at_the_end(self):
+        for entry in ("#show: wiki\n", "#show: wiki", "#show: wiki\n\n"):
+            with self.subTest(entry=entry):
+                self.assertEqual(add_include(entry, "pages", "x", {"x": "L0"}), '#show: wiki\n#include "pages/x.typ"\n')
+
+
+class Counts(unittest.TestCase):
+    def test_the_summary_counts_every_added_and_removed_line(self):
+        for old, new, want in (("a\nb\nc\n", "x\ny\nc\nd\n", " (+3 -2 lines)"),
+                               ("a\n", "a\nb\nc\n", " (+2 -0 lines)"),
+                               ("a\nb\nc\n", "a\n", " (+0 -2 lines)"),
+                               ("a\nb\n", "a\nb\n", " (no change)")):
+            with self.subTest(old=old, new=new):
+                self.assertEqual(_counts(old, new), want)
 
 
 if __name__ == "__main__":
