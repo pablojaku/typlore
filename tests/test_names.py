@@ -39,12 +39,18 @@ CONTRACT = {
 }
 
 
+def code(file: str) -> str:
+    """A source file without its comments: a name left only in a comment is not a use of it."""
+    text = (SRC / file).read_text(encoding="utf-8")
+    return re.sub(r"/\*.*?\*/|(?<!:)//[^\n]*", "", text, flags=re.S)   # "://" is inside a URL
+
+
 class SharedNames(unittest.TestCase):
     def test_every_file_in_the_contract_uses_the_same_name(self):
         missing = []
         for name, files in CONTRACT.items():
             word = re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])")
-            missing += [f"{name} in {f}" for f in files if not word.search((SRC / f).read_text(encoding="utf-8"))]
+            missing += [f"{name} in {f}" for f in files if not word.search(code(f))]
         self.assertEqual(missing, [])
 
     def test_every_name_the_reader_reads_is_in_the_contract(self):
@@ -54,7 +60,7 @@ class SharedNames(unittest.TestCase):
     def test_only_the_colour_keys_write_a_drawing_and_its_map(self):
         # a second writer would paint keys that colour-keys never checked for collisions (ADR 0005)
         writers = {f.name for f in SRC.glob("*.typ") for name in (built_page.DRAWING, built_page.KEY_MAP)
-                   if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", f.read_text(encoding="utf-8"))}
+                   if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", code(f.name))}
         self.assertEqual(writers, {"typlore-keys.typ"})
 
 

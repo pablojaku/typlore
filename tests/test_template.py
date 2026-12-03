@@ -58,12 +58,13 @@ class Template(unittest.TestCase):
         result, dist = self.compile_pages(intro=page("intro", SHA, body=body),
                                           other=page("other", SHA, body='X.#src("c.md")'))
         self.assertEqual(result.returncode, 0, result.stderr)
-        intro = self.html(dist, "intro")
-        self.assertIn("[2]", intro)
+        intro, other = self.html(dist, "intro"), self.html(dist, "other")
+        shown = r'<sup class="tl-cite"><a [^>]*aria-label="Source (\d+)"[^>]*>\[(\d+)\]</a></sup>'
+        self.assertEqual(re.findall(shown, intro), [("1", "1"), ("2", "2")])
         self.assertIn("line 5 at", intro)
         self.assertIn("lines 2–4 at", intro)
-        self.assertIn("[1]", self.html(dist, "other"))
-        self.assertNotIn("[2]", self.html(dist, "other"))
+        self.assertEqual(re.findall(shown, other), [("1", "1")])
+        self.assertEqual(re.findall(r'<li id="([^"]+)"', other), ["other--src-1"])
 
     def test_citation_opens_its_source_and_carries_a_preview(self):
         body = 'One.#src("docs/a.md", lines: (2, 4))'
@@ -88,15 +89,31 @@ class Template(unittest.TestCase):
         self.assertIn(f'href="source/{SHA}/docs/%C3%BC%25.md.html#L1-L1"', intro)
         self.assertIn("C#/a b?.cs · line 1", intro)  # the label shows the real name
 
+    def test_a_byte_below_16_in_a_cited_path_keeps_both_hex_digits(self):
+        body = 'One.#src("a\\tb.md", lines: 1) Two.#src("c\\rd.md", lines: 1)'
+        result, dist = self.compile_pages(intro=page("intro", SHA, body=body))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        links = re.findall(r'<sup class="tl-cite"><a href="([^"]*)"', self.html(dist, "intro"))
+        self.assertEqual(links, [f"source/{SHA}/a%09b.md.html#L1-L1", f"source/{SHA}/c%0Dd.md.html#L1-L1"])
+
     def test_index_groups_pages_by_layer_with_summaries(self):
         result, dist = self.compile_pages(
             intro=page("intro", SHA),
             deep=page("deep", SHA, layer="L1", up="<intro>"),
+            more=page("more", SHA, layer="L1"),
+            code=page("code", SHA, layer="L3"),
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        index = self.html(dist, "index")
-        self.assertLess(index.index("L0 · What"), index.index("L1 · Concepts"))
-        self.assertIn("About deep.", index)
+        main = self.html(dist, "index").split('<main class="tl-main">')[1]
+        self.assertEqual(re.findall(r"<h3>(.*?)</h3>", main), [
+            '<span class="tl-layer tl-l0">L0 · What</span> Anyone',
+            '<span class="tl-layer tl-l1">L1 · Concepts</span> An engineer new to the domain',
+            '<span class="tl-layer tl-l3">L3 · Code</span> A maintainer'])
+        self.assertEqual(re.findall(r"<ul>(.*?)</ul>", main), [
+            '<li><a href="intro.html#intro">Page intro</a> — About intro.</li>',
+            '<li><a href="deep.html#deep">Page deep</a> — About deep.</li>'
+            '<li><a href="more.html#more">Page more</a> — About more.</li>',
+            '<li><a href="code.html#code">Page code</a> — About code.</li>'])
 
     def test_figures_number_from_one_on_every_page(self):
         fig = '#concept-figure(caption: [A box])[#box(width: 20pt, height: 10pt, stroke: 1pt)]'
@@ -139,6 +156,41 @@ class Template(unittest.TestCase):
         self.assertIn("no . or .. parts", result.stderr)
         result, _ = self.compile_pages(intro=page("intro", SHA, body='One.#src("a.md")', sources='("docs/",)'))
         self.assertEqual(result.returncode, 0, result.stderr)  # a folder, with its trailing /
+
+    def errors(self, result: subprocess.CompletedProcess) -> list[str]:
+        return [line for line in result.stderr.splitlines() if line.startswith("error")]
+
+    def test_lines_that_are_not_a_range_from_1_up_are_a_compile_error(self):
+        for bad in ("(0, 3)", "(5, 2)", '"x"'):
+            with self.subTest(lines=bad):
+                result, _ = self.compile_pages(intro=page("intro", SHA, body=f'One.#src("a.md", lines: {bad})'))
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(self.errors(result), [
+                    "error: assertion failed: typlore: lines must be (start, end) with 1 <= start <= end"])
+
+    def test_a_bad_slug_an_empty_summary_and_an_unknown_callout_kind_are_compile_errors(self):
+        for name, intro, error in (
+            ("slug", page("Bad Slug", SHA),
+             'typlore: slug must be lowercase letters, digits and dashes, got: "Bad Slug"'),
+            ("summary", page("intro", SHA).replace('summary: "About intro."', 'summary: ""'),
+             "typlore: page intro needs a one-line summary"),
+            ("callout", page("intro", SHA, body='#callout(kind: "bad")[Text.]'),
+             "typlore: callout kind must be note, warning or planned"),
+        ):
+            with self.subTest(name):
+                result, _ = self.compile_pages(intro=intro)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(self.errors(result), ["error: assertion failed: " + error])
+
+    def test_a_callout_is_titled_by_its_kind_unless_the_page_titles_it(self):
+        body = ('#callout[A.] #callout(kind: "warning")[B.] #callout(kind: "planned")[C.] '
+                '#callout(kind: "warning", title: [Mind the gap])[D.]')
+        result, dist = self.compile_pages(intro=page("intro", SHA, body=body))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        titled = re.findall(r'<aside class="tl-callout tl-(\w+)"><p class="tl-callout-title">([^<]*)</p>',
+                            self.html(dist, "intro"))
+        self.assertEqual(titled, [("note", "Note"), ("warning", "Warning"), ("planned", "Planned, not built yet"),
+                                  ("warning", "Mind the gap")])
 
     def test_src_outside_a_page_is_a_compile_error(self):
         wiki = make_wiki(self.project, self.project / "repo", {"intro": page("intro", SHA)})

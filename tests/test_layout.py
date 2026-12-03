@@ -1,6 +1,5 @@
 import html
 import json
-import re
 import unittest
 from pathlib import Path
 
@@ -421,7 +420,9 @@ class RealDiagrams(unittest.TestCase):
             self.assertAlmostEqual(plate.x0 - o.x0, 9.0, delta=0.5, msg="9 pt in: clear of the 7 pt corner")
             top, bottom = min(t.y0 for t in text), max(t.y1 for t in text)
             self.assertLess(abs((top + bottom) / 2 - y), 0.5, "the text, not only its plate, is centred on the edge")
-            self.assertTrue(all(0.5 < pad < 1.5 for pad in (top - plate.y0, plate.y1 - bottom)), "a 1 pt pad around the text")
+            for side, pad in (("above", top - plate.y0), ("below", plate.y1 - bottom)):
+                with self.subTest(phase=phase.name, side=side):
+                    self.assertAlmostEqual(pad, 1.0, delta=0.1, msg="a 1 pt pad around the text")
 
     def test_a_phase_label_adds_no_blank_space_beside_the_drawing(self):
         wiki = self.wiki("", PHASES)   # its leftmost and rightmost parts are phases
@@ -434,13 +435,16 @@ class RealDiagrams(unittest.TestCase):
     def test_a_phase_label_with_accents_or_descenders_is_its_phases_own_label(self):
         wiki = self.wiki("", DESCENDERS)
         self.assertEqual(build(wiki).returncode, 0)
-        self.assertEqual(page_collisions((wiki / "dist" / "intro.html").read_text()), [])
+        html = (wiki / "dist" / "intro.html").read_text()
+        self.assertEqual([(p.name, len(p.text)) for p in self.phases(html)[1]], [("Prepare query", 1), ("Étape, typing", 1)])
+        self.assertEqual(page_collisions(html), [])
 
     def test_phase_labels_in_a_walkthrough_a_compare_and_around_a_decision_are_their_phases_own(self):
         wiki = self.wiki("", EVERY_WAY)
         self.assertEqual(build(wiki).returncode, 0)
         html = (wiki / "dist" / "intro.html").read_text()
-        self.assertGreaterEqual(len(re.findall(r"<svg", html)), 3)
+        phases = [[e.name for e in measure(d).elements if e.kind == "phase"] for d in built_page.drawings(html)]
+        self.assertEqual(phases, [["Decide", "Reply"]] * 4, "the still figure, the walkthrough and both cases")
         self.assertEqual(page_collisions(html), [])
 
     def test_stacked_phases_whose_label_meets_the_other_phase_are_found_and_room_clears_them(self):
@@ -465,7 +469,10 @@ class RealDiagrams(unittest.TestCase):
     def test_a_phase_label_starts_9_pt_in_with_right_to_left_text_too(self):
         wiki = self.wiki("", '#set text(lang: "ar")\n' + PHASES)
         self.assertEqual(build(wiki).returncode, 0)
-        self.assertEqual(page_collisions((wiki / "dist" / "intro.html").read_text()), [])
+        html = (wiki / "dist" / "intro.html").read_text()
+        _, phases = self.phases(html)
+        self.assertEqual([round(p.plate.x0 - p.outline.x0, 1) for p in phases], [9.0, 9.0, 9.0])
+        self.assertEqual(page_collisions(html), [])
 
     def test_a_label_longer_than_the_gap_is_found_and_room_clears_it(self):
         tight = self.wiki("(6mm, 9mm)")
