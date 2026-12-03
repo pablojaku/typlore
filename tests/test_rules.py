@@ -6,6 +6,7 @@ from unittest.mock import Mock
 import helpers  # noqa: F401  (puts src/ on sys.path)
 from typlore.check import check_citations, check_pages, check_presents
 from typlore.cites import Citations, repo_relative
+from typlore.findings import Finding
 from typlore.git import Git
 
 SHA = "a" * 40
@@ -45,7 +46,7 @@ class CitationRules(unittest.TestCase):
 
     def test_page_at_a_short_sha_fails(self):
         findings = check_pages([page(commit="aaaaaaa")], Citations([cite()]), fake_git(commits=("aaaaaaa",)))
-        self.assertIn("FAIL", [f.level for f in findings])
+        self.assertEqual(findings, [Finding("FAIL", "intro", "page commit 'aaaaaaa' is not a full 40-character SHA")])
 
     def test_path_missing_at_commit_fails(self):
         findings = check_citations(Citations([cite(path="gone.md")]), fake_git())
@@ -82,7 +83,7 @@ class PageRules(unittest.TestCase):
 
     def test_unknown_page_commit_fails(self):
         findings = check_pages([page(commit="c" * 40)], Citations([cite(commit="c" * 40)]), fake_git())
-        self.assertIn("FAIL", [f.level for f in findings])
+        self.assertEqual(findings, [Finding("FAIL", "intro", "page commit ccccccc not found in the repo")])
 
     def test_stale_page_warns_and_names_changed_paths(self):
         git = fake_git(changed=["README.md"])
@@ -132,6 +133,18 @@ class PageRules(unittest.TestCase):
         findings = check_pages([page()], Citations([]), fake_git())
         self.assertEqual([f.level for f in findings], ["WARN"])
         self.assertIn("cites no", findings[0].message)
+
+    def test_a_page_that_cites_only_outside_pages_warns(self):
+        url = {"kind": "url", "page": "intro", "url": "https://x.invalid", "title": "X"}
+        self.assertEqual(check_pages([page()], Citations([url]), fake_git()),
+                         [Finding("WARN", "intro", "cites no repository sources")])
+
+    def test_one_bad_path_among_good_sources_fails_the_list(self):
+        findings = check_pages([page(sources=["README.md", "../x"])], Citations([cite()]), fake_git())
+        self.assertEqual(findings, [Finding(
+            "FAIL", "intro",
+            "sources must be a list of repo-relative paths (no leading /, no . or .. parts), "
+            """got ['README.md', '../x']. In Typst one path needs a trailing comma: ("a.md",)""")])
 
     def test_citations_of_other_pages_do_not_count(self):
         findings = check_pages([page()], Citations([cite(page="other")]), fake_git())

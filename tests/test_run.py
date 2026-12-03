@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from helpers import commit_files, make_repo, temp_dir
-from typlore.check import Outcome, Rule
+from typlore.check import RULES, Outcome, Rule
 from typlore.cites import Citations
 from typlore.findings import CheckError, Finding
 from typlore.hosts import Built, Progress
@@ -198,19 +198,25 @@ class RunCheck(Run):
     def test_warnings_pass_unless_strict_and_failures_always_fail(self):
         code, lines = self.run_host(self.host(example=False))          # no example on the L0 page: a WARN
         self.assertEqual(code, 0)
-        self.assertIn("  WARN intro: no L0 page shows the project in use", "\n".join(lines))
+        self.assertIn("  WARN intro: no L0 page shows the project in use: add an `example` with what goes in and what "
+                      "comes out (page-authoring.md, Present the project)", lines)
         self.assertEqual(self.run_host(self.host(example=False), strict=True)[0], 1)
         bad = self.host()
         bad.cites[0]["lines"] = [5, 9]                                  # past the end of README.md: a FAIL
         code, lines = self.run_host(bad)
         self.assertEqual(code, 1)
-        self.assertTrue(lines[-1].startswith("FAIL (1 pages, 1 citations, 1 failures"), lines[-1])
+        self.assertEqual(lines[-1], "FAIL (1 pages, 1 citations, 1 failures, 0 warnings)")
 
     def test_failures_are_listed_before_warnings(self):
-        host = self.host(example=False)
-        host.cites[0]["lines"] = [5, 9]
-        findings = [line for line in self.run_host(host)[1] if line.startswith(("  FAIL", "  WARN"))]
-        self.assertEqual([f.split()[0] for f in findings], ["FAIL", "WARN"])
+        host = self.host()
+        host.cites[0]["lines"] = [5, 9]                                 # past the end of README.md: a FAIL
+        early = stand_in("Warn before any rule fails", Finding("WARN", "intro", "found first"), note="1 findings")
+        code, lines = self.run_host(host, rules=(early, *RULES))
+        self.assertEqual((code, lines[-3:]), (1, [
+            f"  FAIL intro: README.md at {self.sha[:7]}: lines 5-9 run past the end of the file (1 lines)",
+            "  WARN intro: found first",
+            "FAIL (1 pages, 1 citations, 1 failures, 1 warnings)",
+        ]))
 
     def test_finish_runs_only_after_a_pass_and_gets_the_built_site(self):
         seen = []
