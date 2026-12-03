@@ -2,9 +2,11 @@
 
 import datetime
 import json
+import re
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from helpers import ROOT, captured, commit_files, make_repo, make_wiki, mark, page, temp_dir
 from typlore.cites import Citations
@@ -115,11 +117,12 @@ class Verdicts(unittest.TestCase):
         ledger = Ledger(self.wiki, self.claims)
         ledger.record([(one, "unsupported", "the lines are about a different queue"),
                        (two, "partial", "shows the wait, not the retry")], "tester")
-        findings = ledger.findings()
-        self.assertEqual([f.level for f in findings], ["FAIL", "WARN", "WARN"])
-        self.assertIn(f"claim {one.id} [1] is not supported by a.py:2-3@aaaaaaa: the lines are about", findings[0].message)
-        self.assertIn("only partly supported", findings[1].message)
-        self.assertIn("1 of 3 cited claims not reviewed", findings[2].message)
+        self.assertEqual(ledger.findings(), [
+            Finding("FAIL", "intro", f"claim {one.id} [1] is not supported by a.py:2-3@aaaaaaa: "
+                                     "the lines are about a different queue"),
+            Finding("WARN", "intro", f"claim {two.id} [2] is only partly supported by a.py:5-6@aaaaaaa: "
+                                     "shows the wait, not the retry"),
+            Finding("WARN", "intro", "1 of 3 cited claims not reviewed (review: pending --page intro)")])
         self.assertEqual(ledger.summary(), "3 cited claims: 0 supported, 1 partial, 1 unsupported, 1 pending")
         self.assertEqual(ledger.verdict(two)["note"], "shows the wait, not the retry")
         self.assertEqual(Ledger(self.wiki, self.claims).status(one), "unsupported")   # read back from the file
@@ -129,6 +132,39 @@ class Verdicts(unittest.TestCase):
             Ledger(self.wiki, self.claims).record([(self.claims[0], "supported", ""),
                                                    (self.claims[1], "partial", "  ")], "tester")
         self.assertFalse(reviewed(self.wiki))
+
+    def test_a_verdict_that_is_not_one_of_the_three_is_an_error_and_nothing_is_recorded(self):
+        one = self.claims[0]
+        with self.assertRaises(ReviewError) as stop:
+            Ledger(self.wiki, self.claims).record([(one, "fine", "x")], "tester")
+        self.assertEqual(str(stop.exception),
+                         f"{one.id}: verdict must be one of supported, partial, unsupported, got 'fine'")
+        self.assertFalse(reviewed(self.wiki))
+
+    def test_pending_claims_and_the_not_reviewed_count_are_per_page(self):
+        cites = [cite(page_="a"), cite(page_="b", lines=(5, 6)), cite(page_="b", lines=(8, 8))]
+        pages = {"a": f"<p>One. {mark(1)}</p>", "b": f"<p>Two. {mark(1)} Three. {mark(2)}</p>"}
+        ledger = Ledger(self.wiki, claims_of(pages, Citations(cites), FakeGit()))
+        self.assertEqual([(c.page, c.text) for c in ledger.pending("b")], [("b", "Two."), ("b", "Three.")])
+        self.assertEqual(ledger.findings(), [
+            Finding("WARN", "a", "1 of 1 cited claims not reviewed (review: pending --page a)"),
+            Finding("WARN", "b", "2 of 2 cited claims not reviewed (review: pending --page b)")])
+
+    def test_a_claim_made_twice_over_the_same_lines_is_pending_once(self):
+        twice = claims_for(f"<p>Same. {mark(1)}</p><p>Same. {mark(2)}</p>", [cite(), cite()])
+        self.assertEqual([c.label for c in Ledger(self.wiki, twice).pending()], ["[1]"])
+
+    def test_recording_writes_reviews_json_indented_by_two_with_its_text_as_written(self):
+        (claim,) = claims_for(f"<p>The café waits. {mark(1)}</p>", [cite()])
+        with mock.patch("typlore.verdicts.datetime") as clock:
+            clock.date.today.return_value = datetime.date(2026, 1, 2)
+            Ledger(self.wiki, [claim]).record([(claim, "supported", "")], "tester")
+        # 8898e55986: sha256 of "The café waits.", "" (no other text in its block), "a.py" and "line 2\nline 3",
+        # joined by U+001F; first 10 hex digits (ADR 0007)
+        self.assertEqual((self.wiki / "reviews.json").read_text(encoding="utf-8"), (
+            '{\n  "version": 1,\n  "reviews": {\n    "8898e55986": {\n      "verdict": "supported",\n'
+            '      "note": "",\n      "by": "tester",\n      "date": "2026-01-02",\n      "page": "intro",\n'
+            '      "claim": "The café waits.",\n      "source": "a.py:2-3@aaaaaaa"\n    }\n  }\n}\n'))
 
     def test_recording_drops_verdicts_for_claims_that_no_longer_exist(self):
         Ledger(self.wiki, self.claims).record([(c, "supported", "") for c in self.claims], "tester")
@@ -143,6 +179,26 @@ class Verdicts(unittest.TestCase):
         with self.assertRaisesRegex(ReviewError, "valid verdict"):
             Ledger(self.wiki, self.claims)
 
+    def test_a_review_file_that_is_not_json_is_an_error(self):
+        path = self.wiki / "reviews.json"
+        path.write_text('{"reviews": ')
+        with self.assertRaisesRegex(ReviewError, "^" + re.escape(f"{path} is not a typlore review file: ")):
+            Ledger(self.wiki, self.claims)
+
+    def test_a_review_entry_that_is_not_an_object_is_an_error(self):
+        path = self.wiki / "reviews.json"
+        path.write_text('{"reviews": {"abc": "supported"}}')
+        with self.assertRaises(ReviewError) as stop:
+            Ledger(self.wiki, self.claims)
+        self.assertEqual(str(stop.exception), f"{path}: entries without a valid verdict: abc")
+
+    def test_a_review_file_with_six_bad_entries_names_the_first_five(self):
+        path = self.wiki / "reviews.json"
+        path.write_text(json.dumps({"reviews": {name: {} for name in "abcdef"}}))
+        with self.assertRaises(ReviewError) as stop:
+            Ledger(self.wiki, self.claims)
+        self.assertEqual(str(stop.exception), f"{path}: entries without a valid verdict: a, b, c, d, e")
+
     def test_a_broken_review_stops_the_check_as_a_check_error_with_its_message(self):
         (self.wiki / "reviews.json").write_text('{"version": 1, "reviews": []}')
         with self.assertRaisesRegex(CheckError, "must map claim ids to verdicts"):
@@ -154,12 +210,22 @@ class Verdicts(unittest.TestCase):
             Ledger(self.wiki, self.claims)
 
     def test_render_marks_the_cited_lines_and_shows_lines_around_them(self):
-        text = render(self.claims[0], around=1)
-        self.assertIn("Claim: One.", text)
-        self.assertIn("Context (the claim is in [[ ]]): [[One.]] Two. Three.", text)
-        self.assertIn("Source [1]: a.py:2-3@aaaaaaa", text)
-        self.assertIn("      1  line 1\n>     2  line 2\n>     3  line 3\n      4  line 4", text)
-        self.assertNotIn("line 5", text)
+        one = self.claims[0]
+        self.assertEqual(render(one, around=1).splitlines(), [
+            f"## {one.id} · intro [1]", "Claim: One.", "Context (the claim is in [[ ]]): [[One.]] Two. Three.",
+            "Source [1]: a.py:2-3@aaaaaaa", "      1  line 1", ">     2  line 2", ">     3  line 3", "      4  line 4"])
+
+    def test_render_marks_the_claim_once_when_its_block_says_it_twice(self):
+        first, _ = claims_for(f"<p>a {mark(1)} b a {mark(2)}</p>", [cite(), cite(lines=(5, 6))])
+        self.assertIn("Context (the claim is in [[ ]]): [[a]] b a", render(first, around=0).splitlines())
+
+    def test_render_shows_a_diagram_boxs_caption_as_its_figure(self):
+        html = ('<div class="tl-diagram"><figure><svg></svg><figcaption>One call.</figcaption></figure>'
+                '<span class="tl-node-sources"><a class="tl-node-src" aria-label="Source 1">Queue</a></span></div>')
+        (box,) = claims_for(html, [cite(lines=(1, 1))])
+        self.assertEqual(render(box, around=0).splitlines(), [
+            f"## {box.id} · intro [1]", "Claim: Diagram box: Queue", "Figure: One call.",
+            "Source [1]: a.py:1-1@aaaaaaa", ">     1  line 1"])
 
     def test_render_names_the_line_a_cited_range_sits_inside(self):
         code = ["def run():", "    x = 1", "    if x:", "        go()", "LIMIT = 5"]
@@ -189,6 +255,10 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(enclosing(code, 2, 5), "def run(): (line 1)")
         self.assertIsNone(enclosing(code, 6, 6))
         self.assertEqual(enclosing(["# Title", "", "## Limits", "text", "more"], 5, 5, "a.md"), "## Limits (line 3)")
+
+    def test_enclosing_passes_over_a_comment_and_a_closing_bracket_above_the_range(self):
+        self.assertEqual(enclosing(["def run():", "# c", "    go()"], 3, 3), "def run(): (line 1)")
+        self.assertEqual(enclosing(["def f():", "    pass", "}", "    z = 1"], 4, 4, "a.py"), "def f(): (line 1)")
 
 
 class RecordedIds(unittest.TestCase):
@@ -285,13 +355,16 @@ class ReviewCommand(unittest.TestCase):
              "heading": "Page intro", "cites": [{"n": 2, "ref": "a.py:5-5" + ref, "cited": ["line 5"]}]}])
 
     def test_show_prints_each_claim_beside_its_cited_lines_with_its_verdict(self):
-        run(main, str(self.wiki), "set", "7315b90766", "partial", "--by", "tester", "--note", "line 5 never calls gh")
+        with mock.patch("typlore.verdicts.datetime") as clock:
+            clock.date.today.return_value = datetime.date(2026, 1, 2)
+            run(main, str(self.wiki), "set", "7315b90766", "partial", "--by", "tester",
+                "--note", "line 5 never calls gh")
         code, out = run(main, str(self.wiki), "show", "7315b90766", "dfcfbf1d88", "--around", "1")
         self.assertEqual(code, 0, out)
-        ref, today = f"@{self.sha[:7]}", datetime.date.today().isoformat()
+        ref = f"@{self.sha[:7]}"
         self.assertEqual(out.splitlines(), [
             "## 7315b90766 · intro [2]", "Panel: Page intro", "Claim: Then it calls `gh`.",
-            f"Verdict: partial (tester, {today}): line 5 never calls gh", "Source [2]: a.py:5-5" + ref,
+            "Verdict: partial (tester, 2026-01-02): line 5 never calls gh", "Source [2]: a.py:5-5" + ref,
             "      4  line 4", ">     5  line 5", "      6  line 6", "",
             "## dfcfbf1d88 · intro [1]", "Panel: Page intro", "Claim: It waits for its turn.",
             "Source [1]: a.py:2-3" + ref, "      1  line 1", ">     2  line 2", ">     3  line 3", "      4  line 4"])
@@ -305,7 +378,9 @@ class ReviewCommand(unittest.TestCase):
         new_sha = commit_files(self.repo, {"a.py": "\n".join(["line 1", "changed", *FILE[2:]]) + "\n"})
         page_file = self.wiki / "pages" / "intro.typ"
         page_file.write_text(page_file.read_text().replace(self.sha, new_sha))
-        self.assertEqual(len(self.pending_ids()), 1)    # only the claim whose lines changed
+        # only the claim whose lines changed, under a new id: sha256 of "It waits for its turn.", "", "a.py" and
+        # "changed\nline 3", joined by U+001F; first 10 hex digits (ADR 0007)
+        self.assertEqual(self.pending_ids(), ["4d90d3fc7f"])
 
     def test_unknown_ids_and_missing_reviewer_record_nothing(self):
         code, out = run(main, str(self.wiki), "set", "nope", "supported", "--by", "tester")
