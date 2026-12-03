@@ -7,8 +7,9 @@ import unittest
 from typing import Any
 
 from helpers import ROOT, build, colour_rules, drawings, make_repo, make_wiki, page, painted, temp_dir, text_versions
+from typlore import built_page
 from typlore.claims import extract_claims
-from typlore.layout import page_collisions
+from typlore.layout import measure, page_collisions
 
 SEQUENCE = '''#let s = sequence(
   participants: (
@@ -32,10 +33,14 @@ TIMELINE = '''#timeline(caption: [Its history.], events: (
 ))'''
 
 
-def ask(code: str) -> Any:
+def scene(code: str) -> subprocess.CompletedProcess:
     """Evaluate Typst `code` with the sequence and timeline files in scope."""
-    res = subprocess.run(["typst", "eval", 'import "/typlore-sequence.typ": *\nimport "/typlore-timeline.typ": *\n' + code,
-                          "--root", str(ROOT / "src"), "--features", "html"], capture_output=True, text=True)
+    return subprocess.run(["typst", "eval", 'import "/typlore-sequence.typ": *\nimport "/typlore-timeline.typ": *\n' + code,
+                           "--root", str(ROOT / "src"), "--features", "html"], capture_output=True, text=True)
+
+
+def ask(code: str) -> Any:
+    res = scene(code)
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)
 
@@ -56,6 +61,16 @@ class Scenes(unittest.TestCase):
         got = ask('timeline-scene(((at: "v2", title: "Later", kind: "store", body: "Kept."), (at: "v1", title: "First")))')
         self.assertEqual(got, {"events": [{"kind": "store", "body": "Kept.", "at": "v2", "title": "Later"},
                                           {"kind": None, "body": None, "at": "v1", "title": "First"}]})
+
+    def test_a_participant_id_is_reserved_only_when_it_is_m_and_digits_alone(self):
+        for bad in ("m1", "m10"):
+            with self.subTest(id=bad):
+                res = scene(f'sequence(participants: (a: (label: "A"), {bad}: (label: "B")), messages: (("a", "{bad}"),))')
+                self.assertEqual(res.returncode, 1)
+                self.assertEqual([line for line in res.stderr.splitlines() if line.startswith("error")],
+                                 [f"error: assertion failed: typlore: participant id {bad} is reserved (m<n> names messages)"])
+        self.assertEqual(ask('sequence(participants: (m: (label: "A"), m2x: (label: "B")), messages: (("m", "m2x"),)).nodes.keys()'),
+                         ["m", "m2x"])
 
 
 class Diagrams(unittest.TestCase):
@@ -108,6 +123,34 @@ class Diagrams(unittest.TestCase):
                 light, dark = rules[("fill", key)]
                 self.assertEqual(rules[("stroke", key)], (light, dark))
                 self.assertEqual(palette[("fill", light)], (light, dark))
+
+    def test_each_part_of_a_sequence_shows_the_kits_colour_for_its_role(self):
+        result, html = self.compile('#sequence-figure(sequence(participants: (a: (label: [A], kind: "actor"), '
+                                    'b: (label: [B], kind: "external")), messages: (("a", "b", [asks]),)))')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (keys, _), = drawings(html)
+        rules = colour_rules(html, "#tl-dia-1")
+        shown = {(keys["elements"][owner][1], role): rules[("fill", key)] for key, (owner, role) in keys["keys"].items()}
+        ink, lifeline = ("#1f2933", "#e5e9ee"), ("#9aa5b1", "#66727f")
+        self.assertEqual(shown, {
+            ("a", "fill"): ("#dbeafe", "#1c3554"), ("a", "stroke"): ("#3b7fc4", "#7db4e6"), ("a", "ink"): ink, ("a", "line"): lifeline,
+            ("b", "fill"): ("#fde8d8", "#462915"), ("b", "stroke"): ("#b8642a", "#f0a873"), ("b", "ink"): ink, ("b", "line"): lifeline,
+            ("1", "line"): ("#5f7183", "#9aabbd"), ("1", "ink"): ink, ("1", "plate"): ("#fffffe", "#16181b"),
+            ("1", "badge"): ("#2563eb", "#7db4e6"), ("1", "badge-ink"): ("#fefefe", "#0f1720")})
+
+    def test_a_reply_is_dashed_and_each_label_sits_above_its_arrow_whichever_way_it_points(self):
+        more = '    ("gh", "ghr", [ping]),\n    (from: "agent", to: "ghr", label: [ack], reply: true),\n  ),\n)\n'
+        result, html = self.compile(SEQUENCE.replace("  ),\n)\n", more) + "#sequence-figure(s)")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (drawing,) = built_page.drawings(html)
+        line = {owner: colour for colour, (owner, role) in drawing.key_map["keys"].items() if role == "line"}
+        plates = [e.plate for e in measure(drawing).elements]
+        arrows = {}
+        for n, element in ((1, 3), (3, 5), (4, 6), (5, 7), (6, 8)):   # the messages between two participants, and their place in the map
+            ((dash, y),) = re.findall(rf'<path fill="none" stroke="{line[element]}"[^>]*?(?: stroke-dasharray="([^"]*)")? '
+                                      r'transform="translate\([\d.]+ ([\d.]+)\)" d="M 0 0(?:m [\d.]+ 0)?h -?[\d.]+"/>', drawing.svg)
+            arrows[n] = (dash, "above" if plates[element].y1 <= float(y) else "below")
+        self.assertEqual(arrows, {1: ("", "above"), 3: ("", "above"), 4: ("3 3", "above"), 5: ("", "above"), 6: ("3 3", "above")})
 
     def test_a_participant_may_not_take_a_message_name(self):
         result, _ = self.compile(SEQUENCE.replace("gh: (", "m2: (").replace('"gh"', '"m2"') + "#sequence-figure(s)")

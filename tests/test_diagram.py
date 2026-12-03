@@ -22,6 +22,20 @@ FLOW = '''#let d = flow(
 STEPS = ('steps: ((node: "a", title: [A], body: [First.]), '
          '(route: ("a", "b"), title: [Go], body: [Second.]))')
 
+# The kit's colours, each (light, dark), typed by hand: a kind's fill and outline, then the roles every kind shares.
+KINDS = {
+    "actor": (("#dbeafe", "#1c3554"), ("#3b7fc4", "#7db4e6")),
+    "component": (("#d5f5e6", "#143a2c"), ("#2f8a63", "#6fd1a4")),
+    "store": (("#ece4fb", "#30244a"), ("#7a55b8", "#b89be6")),
+    "external": (("#fde8d8", "#462915"), ("#b8642a", "#f0a873")),
+    "decision": (("#fdf3c8", "#403311"), ("#a8820c", "#e8c45a")),
+    "stop": (("#fde2e5", "#471c23"), ("#b8404f", "#f08c98")),
+    "note": (("#eef1f4", "#252a30"), ("#8795a3", "#7d8b99")),
+}
+INK, LINE, PAGE = ("#1f2933", "#e5e9ee"), ("#5f7183", "#9aabbd"), ("#fffffe", "#16181b")
+BADGE, BADGE_INK = ("#2563eb", "#7db4e6"), ("#fefefe", "#0f1720")
+PHASE_LINE, PHASE_INK = ("#9aa5b1", "#66727f"), ("#52606d", "#aab4bf")
+
 
 class DiagramKit(unittest.TestCase):
     def setUp(self):
@@ -160,7 +174,7 @@ class DiagramKit(unittest.TestCase):
     def test_a_screen_reader_gets_the_diagram_as_text_instead_of_the_drawing(self):
         flow = FLOW.replace("  edges:", '  phases: ((label: [Prepare], nodes: ("a",)),),\n  edges:').replace(
             '(("a", "b", [goes]),)', '(("a", "b", [goes]), (from: "b", to: "a", dashed: true), '
-            '(from: "a", to: "b", marks: "-"), (from: "b", to: "a", marks: "<|-|>"))')
+            '(from: "a", to: "b", marks: "-"), (from: "b", to: "a", marks: "<|-|>"), (from: "a", to: "b", marks: "<-"))')
         wiki = make_wiki(self.project, self.project / "repo",
                          {"intro": flow + page("intro", SHA, body="#diagram-figure(d, caption: [Flow])")})
         result = build(wiki)
@@ -171,7 +185,7 @@ class DiagramKit(unittest.TestCase):
         (text,) = text_versions(html)
         self.assertEqual(text, "The diagram as text. Boxes: Alpha (Agent or person, in Prepare) Beta (Stored state) "
                                "Connections: Alpha to Beta: goes Beta to Alpha (dashed) Alpha, linked to Beta "
-                               "Beta to Alpha and back")
+                               "Beta to Alpha and back Beta to Alpha")
         self.assertIn(".tl-sr {", (wiki / "dist" / "typlore.css").read_text())   # hidden from sight
 
     def test_steps_and_cases_say_what_they_highlight(self):
@@ -225,6 +239,30 @@ class DiagramKit(unittest.TestCase):
         plate = next(c for c, (_, role) in found[0][0]["keys"].items() if role == "plate")
         self.assertEqual(still[("fill", plate)], ("#fffffe", "#16181b"))
 
+    def test_each_part_of_a_flow_shows_the_kits_colour_for_its_role(self):
+        nodes = ", ".join(f'{kind}: (pos: ({x}, 0), label: [N], kind: "{kind}")' for x, kind in enumerate(KINDS))
+        result, dist = self.compile(f'#diagram-figure(flow(nodes: ({nodes}), edges: (("actor", "component", [goes]),), '
+                                    'phases: ((label: [Prepare], nodes: ("actor",)),)))')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (dist / "intro.html").read_text()
+        (keys, _), = drawings(html)
+        rules = colour_rules(html, "#tl-dia-1")
+        shown = {(keys["elements"][owner][1], role): rules[("fill", key)] for key, (owner, role) in keys["keys"].items()}
+        expected = {("actor → component", "line"): LINE, ("actor → component", "ink"): INK, ("actor → component", "plate"): PAGE,
+                    ("Prepare", "line"): PHASE_LINE, ("Prepare", "ink"): PHASE_INK, ("Prepare", "plate"): PAGE}
+        for kind, (fill, stroke) in KINDS.items():
+            expected |= {(kind, "fill"): fill, (kind, "stroke"): stroke, (kind, "ink"): INK,
+                         (kind, "badge"): BADGE, (kind, "badge-ink"): BADGE_INK}
+        self.assertEqual(shown, expected)
+
+    def test_a_walkthrough_and_a_compare_of_a_flow_four_columns_wide_are_stacked(self):
+        wide = '#let wide = flow(nodes: (a: (pos: (0, 0), label: [A]), b: (pos: (3, 0), label: [B])), edges: (("a", "b"),))\n'
+        result, dist = self.compile(wide + f'#walkthrough(d, {STEPS})\n#walkthrough(wide, steps: ((node: "a", body: [x]),))\n'
+                                    '#compare(wide, cases: ((title: [One], node: "a"), (title: [Two], node: "b")))')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        layouts = re.findall(r'class="tl-diagram tl-(walk|compare) tl-\1-(\w+)"', (dist / "intro.html").read_text())
+        self.assertEqual(layouts, [("walk", "side"), ("walk", "stack"), ("compare", "stack")])
+
     def test_every_drawing_maps_each_colour_it_paints_to_an_element_and_a_role(self):
         flow = FLOW.replace("  edges:", '  phases: ((label: [Prepare _it_], nodes: ("a",)),),\n  edges:')
         body = ("#diagram-figure(d, caption: [Still])\n" + f"#walkthrough(d, {STEPS})\n"
@@ -255,9 +293,11 @@ class DiagramKit(unittest.TestCase):
         self.assertEqual(plates, ["#fffffa", "#fffffb"])   # the page's #fffffe, nudged for edge 0 and phase 0
         lines = html.splitlines()
         # the walkthrough's and the compare's dimming: never a plate (it keeps hiding what it covers)
-        for dim in (next(line for line in lines if line.endswith("{ opacity: 0.18; }")),
-                    next(line for line in lines if line.endswith("{ opacity: 0.22; }"))):
-            self.assertIn(':not(defs *):not([fill="#fffffb"], [fill="#fffffa"], [fill="#fffffe"])', dim)
+        spared = ' svg :is(path, use):not(defs *):not([fill="#fffffb"], [fill="#fffffa"], [fill="#fffffe"])'
+        self.assertEqual([line for line in lines if "opacity: 0.18" in line],
+                         ['#tl-walk-1[data-step]:not([data-step="0"])' + spared + " { opacity: 0.18; }"])
+        self.assertEqual([line for line in lines if "opacity: 0.22" in line],
+                         ["#tl-cmp-2 .tl-compare-case" + spared + " { opacity: 0.22; }"])
         # the walkthrough's first step and the compare's first case light node a: its box and label
         # by their fill, and its phase's outline and label
         for lit in (next(line for line in lines if line.startswith('#tl-walk-1[data-step="1"]') and "opacity: 1" in line),
@@ -370,7 +410,11 @@ class Scenes(unittest.TestCase):
         self.assertEqual(ask("compare-scene(d, cases).cases.map(c => (c.n, c.title, c.body, c.lit))"),
                          [[1, "Start", None, {"ids": ["a", "p0"], "wide": [["a", "stroke"]]}], [2, "Rest", "Second.", lit]])
 
-    def test_a_figure_is_stacked_when_its_flow_is_three_columns_wide_unless_the_page_says(self):
+    def test_a_route_lights_its_edge_whichever_way_the_edge_was_declared(self):
+        self.assertEqual(ask('walk-scene(d, ((route: ("b", "a")),)).steps.first().lit'),
+                         {"ids": ["b", "a", "e0", "p0"], "wide": [["b", "stroke"], ["a", "stroke"], ["e0", "line"]]})
+
+    def test_a_figure_is_stacked_when_its_flow_is_four_columns_wide_unless_the_page_says(self):
         # d's nodes span columns 0 to 2, wide's span 0 to 3
         self.assertEqual(ask('(walk-scene(d, steps), walk-scene(wide, ((node: "a"),)), '
                              'walk-scene(wide, ((node: "a"),), layout: "side"), compare-scene(d, cases), '
@@ -392,6 +436,26 @@ class Scenes(unittest.TestCase):
                 res = scene(code)
                 self.assertNotEqual(res.returncode, 0)
                 self.assertIn(message, res.stderr)
+
+    def test_a_node_named_like_an_edge_or_a_phase_and_a_phase_misplaced_or_empty_are_errors(self):
+        one = 'a: (pos: (0, 0), label: "A")'
+        for code, message in (
+            ('flow(nodes: (e1: (pos: (0, 0), label: "A")))',
+             "typlore: node id e1 is reserved (e<n> and p<n> name edges and phases)"),
+            ('flow(nodes: (p12: (pos: (0, 0), label: "A")))',
+             "typlore: node id p12 is reserved (e<n> and p<n> name edges and phases)"),
+            (f'flow(nodes: ({one}), phases: ((label: "P", nodes: ("a",), at: "middle"),))',
+             'typlore: a phase\'s at: is "top" or "bottom"'),
+            (f'flow(nodes: ({one}), phases: ((label: "P", nodes: ()),))',
+             "typlore: a phase is (label: [...], nodes: (ids))"),
+        ):
+            with self.subTest(code=code):
+                res = scene(code)
+                self.assertEqual(res.returncode, 1)
+                self.assertEqual([line for line in res.stderr.splitlines() if line.startswith("error")],
+                                 ["error: assertion failed: " + message])
+        self.assertEqual(ask('flow(nodes: (e: (pos: (0, 0), label: "A"), p1x: (pos: (1, 0), label: "B"))).nodes.keys()'),
+                         ["e", "p1x"])
 
 
 if __name__ == "__main__":
