@@ -2,11 +2,12 @@ import unittest
 from pathlib import Path
 
 from helpers import SHA, captured, make_repo, make_wiki, mark, page, script, temp_dir
+from typlore.built_page import parse
 from typlore.cites import Citations
 from typlore.config import Config, load_config
 from typlore.findings import CheckError
-from typlore.markdown import escape
-from typlore.readme import MARKER, compose, main
+from typlore.markdown import Converter, code_span, escape
+from typlore.readme import compose, main, write_summary
 
 OTHER_SHA = "a" * 40
 
@@ -53,6 +54,11 @@ def summary(citations=False, **kw) -> str:
     return compose(config(**kw), PAGES, HTML, CITES, citations=citations)[0]
 
 
+def markdown(html: str) -> str:
+    """The Markdown of a piece of page HTML: its blocks, a blank line between them."""
+    return "\n\n".join(Converter(set(), None, Citations([]), None).blocks(parse(html).children))
+
+
 class Sections(unittest.TestCase):
     def test_the_headings_come_in_the_order_of_a_github_readme(self):
         heads = [line for line in summary().splitlines() if line.startswith("#")]
@@ -60,13 +66,14 @@ class Sections(unittest.TestCase):
                                  "### L0 · What", "### L2 · Architecture"])
 
     def test_it_starts_with_the_marker_that_lets_the_next_run_replace_it(self):
-        self.assertTrue(summary().startswith(MARKER))
+        self.assertEqual(summary().splitlines()[0], "<!-- typlore-readme: written from the demo wiki by "
+                         "scripts/readme.sh. Edit the wiki, then run it again. -->")
 
     def test_the_description_is_the_answer_before_its_list_and_the_scope_line_is_left_out(self):
         text = summary()
         description = text.split("# demo\n\n")[1].split("\n\n## Overview")[0]
-        self.assertTrue(description.startswith("It waits **its** turn"), description)
-        self.assertTrue(description.endswith("Second paragraph."), description)
+        self.assertEqual(description, "It waits **its** turn with `a_b` and \\*stars\\* \\[x\\]. See Other page and "
+                                      "[outside](https://example.com/a%28b%29).\n\nSecond paragraph.")
         self.assertNotIn("One reason", description)
         self.assertNotIn("Scope", text)
 
@@ -78,6 +85,11 @@ class Sections(unittest.TestCase):
     def test_the_example_shows_what_goes_in_what_comes_out_and_its_caption(self):
         example = summary().split("## Example\n\n")[1].split("\n\n## Documentation")[0]
         self.assertEqual(example, "**What goes in**\n\n`run it`\n\n**What comes out**\n\n```\ndone\n```\n\n*A real run.*")
+
+    def test_the_example_comes_from_the_first_l0_page_that_has_one(self):
+        text = compose(config(), [PAGES[2], PAGES[1], PAGES[0]], HTML, CITES, citations=False)[0]
+        self.assertIn("\n\n## Example\n\n**What goes in**\n\n`run it`\n\n**What comes out**\n\n```\ndone\n```\n\n"
+                      "*A real run.*\n\n## Documentation\n\n", text)
 
     def test_a_wiki_with_no_example_or_overview_leaves_those_sections_out(self):
         text = compose(config(), [PAGES[2], PAGES[0]], {"more": "<main></main>", "deep": DEEP}, CITES,
@@ -93,9 +105,19 @@ class Sections(unittest.TestCase):
 
     def test_with_a_site_url_pages_link_to_the_site_and_the_pdf_is_named(self):
         docs = summary(site_url="https://o.github.io/repo").split("## Documentation\n\n")[1]
-        self.assertIn("Read it at <https://o.github.io/repo>, or as one PDF: "
-                      "[demo-wiki.pdf](https://o.github.io/repo/demo-wiki.pdf).", docs)
+        self.assertEqual(docs.split("\n\n")[0],
+                         "The demo wiki explains the project at four depths, from what it does to its code. "
+                         "Read it at <https://o.github.io/repo>, or as one PDF: "
+                         "[demo-wiki.pdf](https://o.github.io/repo/demo-wiki.pdf).")
         self.assertIn("- [What it is](https://o.github.io/repo/home.html): It waits.", docs)
+
+    def test_every_layer_with_a_page_gets_its_heading_in_layer_order(self):
+        pages = [{"slug": slug, "title": title, "layer": layer, "summary": ""} for slug, title, layer in
+                 [("d", "Functions", "L3"), ("b", "Ideas", "L1"), ("c", "Parts", "L2"), ("a", "Start", "L0")]]
+        docs = compose(config(), pages, {}, Citations([]), citations=False)[0].split("## Documentation\n\n")[1]
+        self.assertEqual(docs, "The demo wiki explains the project at four depths, from what it does to its code.\n\n"
+                               "### L0 · What\n\n- **Start**\n\n### L1 · Concepts\n\n- **Ideas**\n\n"
+                               "### L2 · Architecture\n\n- **Parts**\n\n### L3 · Code\n\n- **Functions**\n")
 
 
 class Text(unittest.TestCase):
@@ -124,6 +146,28 @@ class Text(unittest.TestCase):
         text = summary()
         for hidden in ("drawn", "hidden source list", "Scope"):
             self.assertNotIn(hidden, text)
+
+
+class Conversion(unittest.TestCase):
+    def test_text_after_a_drawing_is_kept(self):
+        self.assertEqual(markdown("<p>Before.</p><svg><text>drawn</text></svg><p>After.</p>"), "Before.\n\nAfter.")
+        self.assertEqual(markdown("<p>a <svg><text>drawn</text></svg>b</p>"), "a b")
+
+    def test_a_container_keeps_the_blocks_before_it(self):
+        self.assertEqual(markdown("<p>a</p><div><p>b</p></div><p>c</p>"), "a\n\nb\n\nc")
+
+    def test_an_ordered_list_with_no_start_is_numbered_from_1(self):
+        self.assertEqual(markdown("<ol><li>a</li><li>b</li></ol>"), "1. a\n2. b")
+
+    def test_a_span_keeps_its_text_and_a_line_break_becomes_a_space(self):
+        self.assertEqual(markdown("<p>a <span>b</span><br>c</p>"), "a b c")
+
+    def test_a_code_block_that_holds_a_fence_gets_a_longer_one(self):
+        self.assertEqual(markdown("<pre><code>```\nx\n```</code></pre>"), "````\n```\nx\n```\n````")
+
+    def test_a_code_span_that_starts_or_ends_with_a_backtick_is_padded(self):
+        self.assertEqual(code_span("`a"), "`` `a ``")
+        self.assertEqual(code_span("a`"), "`` a` ``")
 
 
 class Citations_(unittest.TestCase):
@@ -181,6 +225,13 @@ class ConfigKeys(unittest.TestCase):
                 load_config(self.wiki(f"{key} = 3\n"))
 
 
+class Writing(unittest.TestCase):
+    def test_a_summary_is_written_into_folders_that_do_not_exist_yet(self):
+        target = temp_dir(self) / "a" / "b" / "s.md"
+        write_summary(target, "x\n")
+        self.assertEqual(target.read_text(), "x\n")
+
+
 class Command(unittest.TestCase):
     def setUp(self):
         self.project = temp_dir(self)
@@ -232,6 +283,14 @@ class Command(unittest.TestCase):
         self.assertIn("nothing written", out.rstrip().splitlines()[-1])
         self.assertFalse((self.wiki / "readme-summary.md").exists())
 
+    def test_strict_fails_on_a_warning_and_writes_nothing(self):
+        code, out = self.run_it("--strict")
+        self.assertEqual(code, 1, out)
+        self.assertIn("  WARN deep: cites no repository sources\n", out)
+        self.assertEqual(out.rstrip().splitlines()[-1],
+                         "FAIL (2 pages, 1 citations, 0 failures, 1 warnings); nothing written")
+        self.assertFalse((self.wiki / "readme-summary.md").exists())
+
     def test_a_file_it_did_not_write_is_never_overwritten(self):
         mine = self.wiki / "readme-summary.md"
         mine.write_text("# My own README\n")
@@ -245,7 +304,7 @@ class Command(unittest.TestCase):
 
     def test_a_file_it_wrote_is_replaced(self):
         mine = self.wiki / "readme-summary.md"
-        mine.write_text(f"{MARKER} old -->\nstale\n")
+        mine.write_text("<!-- typlore-readme: old -->\nstale\n")
         code, out = self.run_it()
         self.assertEqual(code, 0, out)
         self.assertNotIn("stale", mine.read_text())
@@ -254,6 +313,12 @@ class Command(unittest.TestCase):
         code, out = captured(main, [str(self.wiki), "--nope"])
         self.assertEqual(code, 1)
         self.assertTrue(out.rstrip().splitlines()[-1].startswith("FAIL"), out)
+
+    def test_help_describes_the_command(self):
+        code, out = captured(main, ["--help"])
+        self.assertEqual(code, 0)
+        self.assertEqual(" ".join(out.split("\n\n")[1].split()),
+                         "Write a project summary for a README from a typlore wiki, in GitHub's usual README layout.")
 
 
 class Script(unittest.TestCase):
