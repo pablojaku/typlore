@@ -21,6 +21,10 @@ class GitAdapter(unittest.TestCase):
         self.assertTrue(self.git.commit_exists(self.first))
         self.assertFalse(self.git.commit_exists("0" * 40))
 
+    def test_a_file_id_is_not_a_commit(self):
+        blob = git(self.repo, "rev-parse", "HEAD:a.md")
+        self.assertIs(self.git.commit_exists(blob), False)
+
     def test_line_count_reads_committed_bytes_only(self):
         (self.repo / "a.md").write_text("changed in the working tree only\n")
         self.assertEqual(self.git.line_count(self.first, "a.md"), 3)
@@ -56,6 +60,10 @@ class GitAdapter(unittest.TestCase):
         self.assertFalse(self.git.path_exists(sha, "docs/y.md"))
         self.assertFalse(self.git.path_exists(self.first, "docs/x.md"))
 
+    def test_a_commit_the_repo_lacks_holds_no_file(self):
+        self.assertIsNone(self.git.file_text("0" * 40, "a.md"))
+        self.assertIs(self.git.path_exists("0" * 40, "a.md"), False)
+
     def test_status_leaves_the_index_untouched(self):
         index = self.repo / ".git" / "index"
         before = index.read_bytes()
@@ -84,8 +92,13 @@ class GitAdapter(unittest.TestCase):
         partial = Git(clone)
         self.assertTrue(partial.path_exists(self.first, "a.md"))       # the trees are there
         self.assertEqual(partial.line_count(partial.head(), "a.md"), 1)  # and HEAD's files
-        with self.assertRaisesRegex(CheckError, "contents aren't in this clone"):
+        with self.assertRaises(CheckError) as stop:
             partial.line_count(self.first, "a.md")                      # the old a.md isn't
+        short = git(self.repo, "rev-parse", "--short=7", self.first)
+        self.assertEqual(str(stop.exception),
+                         f"a.md is in commit {short}, but its contents aren't in this clone (a partial clone?), "
+                         "and the check doesn't download. Download them once, then check again: "
+                         f"git -C {clone} cat-file -e {self.first}:a.md")
         self.assertIsNone(partial.line_count(self.first, "nope.md"))
         self.assertEqual(partial.changed_since(self.first, ["a.md"]), ["a.md"])
         self.assertEqual(partial.uncommitted(["a.md"]), [])
@@ -95,6 +108,11 @@ class GitAdapter(unittest.TestCase):
         commit_files(self.repo, {"a.md": "new\n", "b.md": "new b\n"})
         self.assertEqual(self.git.changed_since(self.first, ["a.md"]), ["a.md"])
         self.assertEqual(self.git.changed_since(self.first, []), [])
+
+    def test_changed_since_lists_a_renamed_file_under_both_names(self):
+        git(self.repo, "mv", "b.md", "c.md")
+        git(self.repo, "commit", "-q", "-m", "rename")
+        self.assertEqual(self.git.changed_since(self.first, ["b.md", "c.md"]), ["b.md", "c.md"])
 
     def test_paths_are_paths_not_patterns(self):
         files = {"app/[slug]/page.tsx": "a\n", "app/s/page.tsx": "b\n", "star*.txt": "c\n", "starX.txt": "d\n"}
@@ -112,6 +130,15 @@ class GitAdapter(unittest.TestCase):
         (self.repo / "new.md").write_text("untracked\n")
         self.assertEqual(sorted(self.git.uncommitted(["a.md", "new.md", "b.md"])),
                          ["a.md", "new.md"])
+
+    def test_uncommitted_with_no_paths_lists_nothing(self):
+        (self.repo / "a.md").write_text("edited\n")
+        self.assertEqual(self.git.uncommitted([]), [])
+
+    def test_uncommitted_lists_each_file_in_an_untracked_folder(self):
+        (self.repo / "docs" / "sub").mkdir(parents=True)
+        (self.repo / "docs" / "sub" / "new.md").write_text("untracked\n")
+        self.assertEqual(self.git.uncommitted(["docs"]), ["docs/sub/new.md"])
 
 
 if __name__ == "__main__":

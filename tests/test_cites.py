@@ -6,7 +6,8 @@ from pathlib import Path
 from helpers import build, make_repo, make_wiki, page
 from typlore.config import load_config
 from typlore.typst import Typst
-from typlore.cites import Citations
+from typlore.check import declared_sources
+from typlore.cites import Citations, repo_relative
 
 SHA, OTHER = "a" * 40, "b" * 40
 
@@ -39,6 +40,17 @@ class Index(unittest.TestCase):
         cites = Citations([meta(page="a", lines=3), meta(page="b"), meta(page="a")])
         self.assertEqual([(c.page, c.n) for c in cites], [("a", 1), ("b", 1), ("a", 2)])
         self.assertEqual(next(iter(cites)).lines, (3, 3))
+
+
+class RepoRelative(unittest.TestCase):
+    def test_a_folder_path_ends_with_one_slash_after_a_real_name(self):
+        self.assertIs(repo_relative("a/b/"), True)
+        self.assertIs(repo_relative("a//"), False)
+        self.assertIs(repo_relative("a/./"), False)
+
+    def test_a_source_that_is_not_text_is_refused_without_a_crash(self):
+        self.assertIs(repo_relative(5), False)
+        self.assertIsNone(declared_sources({"sources": ["a.py", 5]}))
 
 
 PAGE_BODY = '''Plain claim.#src("README.md", lines: 1)
