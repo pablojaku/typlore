@@ -4,16 +4,16 @@
   slug: "four-layers",
   title: "Why is a typlore wiki split into four layers?",
   layer: "L1",
-  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
+  commit: "5a6269c9c6e77a030a6a791e1c0596268ab5a5fc",
   summary: "Each layer serves one kind of reader, from anyone (L0) to a maintainer (L3).",
   up: <what-is-typlore>,
   down: (<site-and-pdf>,),
 )[
-  #answer(scope: [Every typlore wiki, at commit `f34c026`])[
+  #answer(scope: [Every typlore wiki, at commit `5a6269c`])[
     Each layer serves one kind of reader, so each reader can stop at the depth they need.#src("skill/references/page-authoring.md", lines: (5, 13))
 
     - The page template accepts only the layers L0, L1, L2 and L3. Any other layer stops the build.#src("src/typlore.typ", lines: (13, 18)) #src("src/typlore.typ", lines: (42, 43))
-    - The sidebar and the front page group the pages by layer.#src("src/typlore.typ", lines: (106, 111)) #src("src/typlore.typ", lines: (443, 448))
+    - The sidebar and the front page group the pages by layer.#src("src/typlore.typ", lines: (106, 111)) #src("src/typlore.typ", lines: (439, 444))
     - A page links back to a shallower page and on to deeper ones.#src("skill/references/page-authoring.md", lines: (12, 13))
   ]
 
@@ -34,9 +34,9 @@
   #panel[How does a reader move between layers?][
     A page points deeper readers to the next layer with `down:`, and points back with `up:`.#src("skill/references/page-authoring.md", lines: (12, 13))
 
-    The template turns them into "Step back" and "Go deeper" links at the end of the page.#src("src/typlore.typ", lines: (249, 256)) #src("src/typlore.typ", lines: (302, 304))
+    The template turns them into "Step back" and "Go deeper" links at the end of the page.#src("src/typlore.typ", lines: (246, 253)) #src("src/typlore.typ", lines: (299, 301))
 
-    The check warns when a page below L0 has no `up:` link.#src("src/typlore/check.py", lines: (125, 126))
+    The check warns when a page below L0 has no `up:` link.#src("src/typlore/check.py", lines: (120, 121))
   ]
 
   #panel[What shape does every page have?][

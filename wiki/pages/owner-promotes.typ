@@ -23,7 +23,7 @@
   slug: "owner-promotes",
   title: "Why does the agent write drafts instead of pages?",
   layer: "L1",
-  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
+  commit: "5a6269c9c6e77a030a6a791e1c0596268ab5a5fc",
   summary: "Nothing an agent writes reaches the wiki unread: it drafts, and only the owner promotes.",
   up: <what-is-typlore>,
   down: (<check-run>,),
@@ -51,9 +51,9 @@
   ]
 
   #panel[Why can't the agent promote its own drafts?][
-    The question is asked on the terminal device itself, never on standard input, and an agent's shell has no terminal.#src("src/typlore/command.py", lines: (59, 61))
+    The question is asked on the terminal device itself, never on standard input, and an agent's shell has no terminal.#src("src/typlore/command.py", lines: (55, 57))
 
-    Without a terminal, promoting ends with FAIL and says to ask the owner.#src("src/typlore/candidates.py", lines: (141, 143)) #src("src/typlore/candidates.py", lines: 244) #src("src/typlore/command.py", lines: (49, 55))
+    Without a terminal, promoting ends with FAIL and says to ask the owner.#src("src/typlore/candidates.py", lines: (141, 143)) #src("src/typlore/candidates.py", lines: 244) #src("src/typlore/command.py", lines: (45, 51))
 
     The default answer is no, so a stray Enter promotes nothing.#src("src/typlore/candidates.py", lines: (137, 140))
 

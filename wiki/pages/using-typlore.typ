@@ -4,7 +4,7 @@
   slug: "using-typlore",
   title: "How does a project get its own typlore wiki?",
   layer: "L0",
-  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
+  commit: "5a6269c9c6e77a030a6a791e1c0596268ab5a5fc",
   summary: "Add typlore to the repository, give the agent the skill, approve its drafts, then build.",
   down: (<owner-promotes>,),
 )[
@@ -39,10 +39,10 @@
         next: scripts/check.sh {wiki}, then review the new claims (scripts/review.sh {wiki} pending)
       PASS
       ```
-      #src("src/typlore/candidates.py", lines: (65, 67)) #src("src/typlore/candidates.py", lines: 197) #src("src/typlore/command.py", lines: 69) #src("src/typlore/candidates.py", lines: (213, 215))
+      #src("src/typlore/candidates.py", lines: (65, 67)) #src("src/typlore/candidates.py", lines: 197) #src("src/typlore/command.py", lines: 65) #src("src/typlore/candidates.py", lines: (213, 215))
     ]
 
-    The question's default is no. Pressing Enter alone leaves every draft where it was.#src("src/typlore/candidates.py", lines: (137, 140)) #src("src/typlore/command.py", lines: (78, 81)) #src("src/typlore/candidates.py", lines: (197, 199))
+    The question's default is no. Pressing Enter alone leaves every draft where it was.#src("src/typlore/candidates.py", lines: (137, 140)) #src("src/typlore/command.py", lines: (74, 77)) #src("src/typlore/candidates.py", lines: (197, 199))
   ]
 
   #panel[What must be installed?][

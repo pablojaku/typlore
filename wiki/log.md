@@ -95,3 +95,21 @@
 - site-and-pdf (changed)
 - using-typlore (changed)
 - what-is-typlore (changed)
+
+## [2026-12-03] update | typlore at 5a6269c
+- Pages: all 11 moved to 5a6269c (the comment audit's wave 1, U72 to U74, which changed only comments), as drafts in candidates/; typst-library moves from 0952428, the other 10 from f34c026. Every cited range was compared at 5a6269c with its text at the page's commit: no cited line's text changed. 61 of 261 citations moved to new line numbers (typst-library 21, check-run 11, pinned-citations 8, site-and-pdf 6, four-layers 4, claim-review 3, python-package 3, owner-promotes 2, using-typlore 2, diagrams-as-data 1); the other 200 kept theirs. Answer scopes name 5a6269c.
+- Check: PASS (11 pages, 261 citations), drafts check: nothing stale; strict check and build of a scratch copy with the drafts promoted: PASS, 0 warnings
+- Review: no claim and no cited line changed, so every claim id and verdict stands. 216 cited claims: 216 supported, 0 pending
+
+## [2026-12-03] promote | 11 drafts
+- check-run (changed)
+- claim-review (changed)
+- diagrams-as-data (changed)
+- four-layers (changed)
+- owner-promotes (changed)
+- pinned-citations (changed)
+- python-package (changed)
+- site-and-pdf (changed)
+- typst-library (changed)
+- using-typlore (changed)
+- what-is-typlore (changed)

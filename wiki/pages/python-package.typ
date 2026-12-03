@@ -4,11 +4,11 @@
   slug: "python-package",
   title: "Where does each command live in typlore's Python package?",
   layer: "L3",
-  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
+  commit: "5a6269c9c6e77a030a6a791e1c0596268ab5a5fc",
   summary: "Five entry points in src/typlore, run through uv by five scripts, each ending with PASS or FAIL.",
   up: <check-run>,
 )[
-  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `f34c026`])[
+  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `5a6269c`])[
     The package `typlore` gives five commands, and each ends with one PASS or FAIL line.#src("pyproject.toml", lines: (12, 17)) #src("src/typlore/command.py", lines: (1, 3))
 
     - It needs Python 3.11 or newer, and one library: svgelements.#src("pyproject.toml", lines: (7, 10)) `layout.py`, which finds labels and boxes that collide in a page's diagrams, measures them with it.#src("src/typlore/layout.py", lines: 1) #src("src/typlore/layout.py", lines: (18, 19))
@@ -59,9 +59,9 @@
   ]
 
   #panel[How does every command end?][
-    + A usage mistake prints the usage and a FAIL line, and exits 1 where argparse would exit 2.#src("src/typlore/command.py", lines: (19, 26))
-    + `--help` prints the help and ends with PASS.#src("src/typlore/command.py", lines: (28, 36))
-    + `guarded` runs the work; if it raises, it prints why, then FAIL, and returns 1.#src("src/typlore/command.py", lines: (39, 41))
+    + A usage mistake prints the usage and a FAIL line, and exits 1 where argparse would exit 2.#src("src/typlore/command.py", lines: (15, 22))
+    + `--help` prints the help and ends with PASS.#src("src/typlore/command.py", lines: (24, 32))
+    + `guarded` runs the work; if it raises, it prints why, then FAIL, and returns 1.#src("src/typlore/command.py", lines: (35, 37))
   ]
 
   #panel[What does `typlore.toml` hold?][

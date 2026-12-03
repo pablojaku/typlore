@@ -4,12 +4,12 @@
   slug: "claim-review",
   title: "How does the claim review judge whether cited lines support a sentence?",
   layer: "L2",
-  commit: "f34c026470dd7d07f28c03fcc73d82563a018d3e",
+  commit: "5a6269c9c6e77a030a6a791e1c0596268ab5a5fc",
   summary: "Each sentence is paired with its cited lines, judged by a reviewer, and the verdict expires when either changes.",
   up: <pinned-citations>,
   down: (<python-package>,),
 )[
-  #answer(scope: [`scripts/review.sh` and the check's last step, at commit `f34c026`])[
+  #answer(scope: [`scripts/review.sh` and the check's last step, at commit `5a6269c`])[
     The review pairs every cited sentence with the lines it cites, a reviewer judges each pair, and the verdicts are kept in `reviews.json`.#src("src/typlore/review.py", lines: (4, 7))
 
     - The check proves a citation exists. Whether the lines support the sentence is a judgment, so it is reviewed, not computed.#src("README.md", lines: (107, 108))
@@ -28,7 +28,7 @@
         ),
         messages: (
           (from: "reviewer", to: "tool", label: [pending],
-           body: [The reviewer asks for every claim that has no verdict yet.#src("src/typlore/review.py", lines: 12) #src("src/typlore/review.py", lines: 51)]),
+           body: [The reviewer asks for every claim that has no verdict yet.#src("src/typlore/review.py", lines: 12) #src("src/typlore/review.py", lines: 50)]),
           (from: "tool", to: "reviewer", label: [claims and lines], reply: true,
            body: [Each claim comes with its cited lines, marked with `>`, and two lines around them.#src("skill/SKILL.md", lines: (215, 217))]),
           (from: "reviewer", to: "tool", label: [apply verdicts],
@@ -52,9 +52,9 @@
   ]
 
   #panel[When does a verdict expire?][
-    Each claim gets an id from its text, the block around it and every cited line.#src("src/typlore/claims.py", lines: (232, 239))
+    Each claim gets an id from its text, the block around it and every cited line.#src("src/typlore/claims.py", lines: (229, 236))
 
-    The id changes when the claim, its block or a cited line changes. It stays the same when a page only moves to a new commit or the lines only move.#src("src/typlore/claims.py", lines: (233, 235))
+    The id changes when the claim, its block or a cited line changes. It stays the same when a page only moves to a new commit or the lines only move.#src("src/typlore/claims.py", lines: (230, 232))
 
     When verdicts are recorded, the file keeps only the verdicts of current claims.#src("src/typlore/verdicts.py", lines: (105, 109))
   ]
