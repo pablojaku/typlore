@@ -7,7 +7,7 @@ from pathlib import Path
 
 from helpers import ROOT, SHA, build, captured, make_repo, make_wiki, mark, page, temp_dir
 from typlore.run import main as check
-from typlore.search import INDEX, build_index, page_sections
+from typlore.search import INDEX, build_index, page_sections, write_search
 
 PAGE = f"""<html><body><header class="tl-site"><a href="index.html">demo wiki</a></header>
 <div class="tl-layout"><nav class="tl-sidebar"><a href="other.html">Other page</a></nav>
@@ -33,6 +33,33 @@ class Sections(unittest.TestCase):
         text = json.dumps(page_sections(PAGE))
         for unwanted in ("Other page", "a.py", "[1]", "drawn label", "demo wiki"):
             self.assertNotIn(unwanted, text)
+
+    def test_only_what_is_inside_main_is_the_top_of_the_page(self):
+        html = ("<html><head><title>T</title></head><body><header>SITENAME</header>"
+                "<main>The answer.</main></body></html>")
+        self.assertEqual(page_sections(html), [{"id": "", "heading": "", "text": "The answer."}])
+
+    def test_a_page_with_nothing_to_search_still_has_its_top_section(self):
+        self.assertEqual(page_sections("<main></main>"), [{"id": "", "heading": "", "text": ""}])
+
+    def test_a_panel_with_only_a_heading_or_only_text_is_kept_and_an_empty_one_is_dropped(self):
+        html = ('<main><section class="tl-panel" id="p"><h3>Head</h3></section>'
+                '<section class="tl-panel" id="q"><p>Words.</p></section>'
+                '<section class="tl-panel" id="e"></section></main>')
+        self.assertEqual(page_sections(html), [{"id": "", "heading": "", "text": ""},
+                                               {"id": "p", "heading": "Head", "text": ""},
+                                               {"id": "q", "heading": "", "text": "Words."}])
+
+    def test_a_callout_deep_inside_a_panel_is_part_of_the_panel_only(self):
+        html = ('<main><section class="tl-panel" id="p"><h3>Why?</h3><div><aside class="tl-callout">'
+                '<p class="tl-callout-title">Note</p><p>Deep inside.</p></aside></div></section></main>')
+        self.assertEqual(page_sections(html), [{"id": "", "heading": "", "text": ""},
+                                               {"id": "p", "heading": "Why?", "text": "Note Deep inside."}])
+
+    def test_a_heading_that_is_not_first_stays_in_the_panels_text(self):
+        html = '<main><section class="tl-panel" id="p"><p>Lead in.</p><h3>Head</h3><p>Body.</p></section></main>'
+        self.assertEqual(page_sections(html), [{"id": "", "heading": "", "text": ""},
+                                               {"id": "p", "heading": "Head", "text": "Lead in. Head Body."}])
 
     def test_the_index_lists_pages_in_reading_order(self):
         pages = [{"slug": "deep", "title": "Deep", "layer": "L2", "summary": "s"},
@@ -94,6 +121,17 @@ class BundleNavigation(unittest.TestCase):
         intro = self.html("intro")
         self.assertIn('class="tl-search-input"', intro)
         self.assertIn('<label for="tl-nav-toggle" class="tl-nav-button">Pages</label>', intro)
+
+
+class SearchIndexFile(unittest.TestCase):
+    def test_the_index_is_written_compact_with_letters_as_they_are(self):
+        site = temp_dir(self)
+        (site / "intro.html").write_text("<main>Un café.</main>", encoding="utf-8")
+        pages = [{"slug": "intro", "title": "Café", "layer": "L0", "summary": "Résumé."}]
+        self.assertEqual(write_search(site, pages), 1)
+        self.assertEqual((site / "search-index.js").read_text(encoding="utf-8"),
+                         'window.typloreSearchIndex = {"pages":[{"slug":"intro","title":"Café","layer":"L0",'
+                         '"summary":"Résumé.","sections":[{"id":"","heading":"","text":"Résumé. Un café."}]}]};\n')
 
 
 class SearchIndexInTheBuild(unittest.TestCase):
