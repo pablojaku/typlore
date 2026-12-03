@@ -270,8 +270,17 @@ class RecordedIds(unittest.TestCase):
             f"<tr><td>502</td><td>Stop. {mark(5)}</td></tr></tbody></table>"
             '<div class="tl-diagram"><figure><svg><text>ignored</text></svg><figcaption>One call.</figcaption></figure>'
             '<span class="tl-node-sources"><a class="tl-node-src" aria-label="Source 6" data-tl-keys="#fff">Queue</a>'
-            "</span></div>")
-    CITES = [cite(), cite(lines=(5, 6)), cite(lines=(8, 8)), cite(lines=None), cite(lines=(9, 10)), cite(lines=(1, 1))]
+            "</span></div>"
+            # a walkthrough step, a sequence message and a timeline event, as the template writes them
+            f'<ol><li data-step="1" tabindex="0"><strong>Guard</strong> Refuses writes. {mark(7)} '
+            '<span class="tl-sr">Highlighted: Alpha.</span></li></ol>'
+            '<ol class="tl-seq-steps"><li data-message="1"><strong>ghr call</strong> The agent asks ghr. '
+            f"{mark(8)}</li></ol>"
+            '<ol><li class="tl-timeline-event"><span class="tl-timeline-at">v1.0</span><span class="tl-timeline-mark">'
+            '<span class="tl-timeline-dot" aria-hidden="true"></span></span><strong>No cache</strong>'
+            f'<div class="tl-timeline-body">Every call asks GitHub. {mark(9)}</div></li></ol>')
+    CITES = [cite(), cite(lines=(5, 6)), cite(lines=(8, 8)), cite(lines=None), cite(lines=(9, 10)), cite(lines=(1, 1)),
+             cite(lines=(4, 4)), cite(lines=(7, 7)), cite(lines=(3, 4))]
     # sha256 of the claim, its block and each cited path and lines, joined by U+001F; first 10 hex digits
     RECORDED = {
         "f34b350d52": "[1] is only partly supported by a.py:2-3@aaaaaaa",
@@ -279,6 +288,12 @@ class RecordedIds(unittest.TestCase):
         "eec79a6d4e": "[4] is only partly supported by a.py@aaaaaaa",
         "f326d66c86": "[5] is only partly supported by a.py:9-10@aaaaaaa",
         "0eaffa186b": "[6] is only partly supported by a.py:1-1@aaaaaaa",
+        # 'Step "Guard": Refuses writes.' over "line 4"
+        "ab642d00ca": "[7] is only partly supported by a.py:4-4@aaaaaaa",
+        # 'Message 1 "ghr call": The agent asks ghr.' over "line 7"
+        "eaa3548440": "[8] is only partly supported by a.py:7-7@aaaaaaa",
+        # 'At v1.0, "No cache": Every call asks GitHub.' over "line 3\nline 4"
+        "d6a4c6d3b4": "[9] is only partly supported by a.py:3-4@aaaaaaa",
     }
 
     def test_every_kind_of_claim_keeps_the_id_its_verdict_was_recorded_under(self):
@@ -288,7 +303,7 @@ class RecordedIds(unittest.TestCase):
         findings, summary = check_review(wiki, {"intro": self.PAGE}, Citations(self.CITES), FakeGit())
         self.assertEqual(findings, [Finding("WARN", "intro", f"claim {ident} {what}: pinned")
                                     for ident, what in self.RECORDED.items()])
-        self.assertEqual(summary, "5 cited claims: 0 supported, 5 partial, 0 unsupported, 0 pending")
+        self.assertEqual(summary, "8 cited claims: 0 supported, 8 partial, 0 unsupported, 0 pending")
 
 
 def run(command, *args: str) -> tuple[int, str]:
