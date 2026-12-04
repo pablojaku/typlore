@@ -146,6 +146,9 @@ def in_terminal(argv: list[str], *, answer: str, prompt: bytes, timeout: float) 
     pid, fd = pty.fork()
     if pid == 0:
         try:
+            # A test run started with `&` from a script ignores Ctrl-C, and so would the command:
+            # however the tests were started, Ctrl-C at this terminal stops what runs in it.
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
             os.execvp(argv[0], argv)
         finally:
             os._exit(127)

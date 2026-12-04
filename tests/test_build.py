@@ -64,6 +64,12 @@ class Build(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out.rstrip().splitlines()[-1], f"FAIL: the check failed (see above); {self.out} was not changed")
 
+    def test_a_passed_check_that_left_no_index_html_ends_with_fail(self):
+        self.out.mkdir()
+        code, out, _, _ = self.run_build(yes=True, check=mock.Mock(return_value=0))
+        self.assertEqual((code, out.rstrip().splitlines()[-2:]),
+                         (1, ["[2/2] Write the site", f"FAIL: {self.out}/index.html is missing after the build"]))
+
     def test_a_wiki_without_typlore_toml_fails_before_the_plan(self):
         (self.wiki / "typlore.toml").unlink()
         code, out, check, asked = self.run_build(yes=True)

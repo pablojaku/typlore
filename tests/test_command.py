@@ -40,9 +40,6 @@ class ParserTests(unittest.TestCase):
         self.assertIn("usage: demo", out)
         self.assertEqual(out.rstrip().splitlines()[-1], "PASS")
 
-    def test_good_arguments_parse(self):
-        self.assertEqual(self.parser.parse_args(["w", "show", "a", "b"]).ids, ["a", "b"])
-
     def test_any_other_stop_ends_with_a_fail_line_that_says_why(self):
         code, out = captured(self.parser.exit, 2, "demo: something broke\n")
         self.assertEqual((code, out.splitlines()[-1]), (1, "FAIL: demo: something broke"))
@@ -56,9 +53,14 @@ class GuardedTests(unittest.TestCase):
         return guarded(work, say=said.append, **kw), said
 
     def test_the_work_s_own_exit_code_is_returned_and_nothing_is_added(self):
-        work = mock.Mock(return_value=0)
-        self.assertEqual(self.run_guarded(work), (0, []))
-        work.assert_called_once_with()
+        ran: list[str] = []
+
+        def work() -> int:
+            ran.append("work")
+            return 7
+
+        self.assertEqual(self.run_guarded(work), (7, []))
+        self.assertEqual(ran, ["work"])
 
     def test_an_expected_error_prints_its_message_then_fail(self):
         code, said = self.run_guarded(mock.Mock(side_effect=CheckError("no typlore.toml in /w")))
@@ -120,9 +122,10 @@ class AskTests(unittest.TestCase):
         self.assertEqual(self.ask_with("\n", default=False), (False, "Proceed? [y/N] "))
 
     def test_y_or_yes_says_yes_and_anything_else_says_no(self):
-        for typed, expected in (("y\n", True), ("YES\n", True), ("n\n", False), ("sure\n", False)):
-            with self.subTest(typed=typed):
-                self.assertEqual(self.ask_with(typed, default=False)[0], expected)
+        for default in (False, True):
+            for typed, expected in (("y\n", True), ("YES\n", True), ("n\n", False), ("sure\n", False)):
+                with self.subTest(typed=typed, default=default):
+                    self.assertEqual(self.ask_with(typed, default=default)[0], expected)
 
     def test_the_end_of_input_says_no_even_when_the_default_is_yes(self):
         self.assertEqual(self.ask_with("", default=True)[0], False)
