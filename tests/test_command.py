@@ -1,3 +1,4 @@
+import contextlib
 import io
 import tempfile
 import unittest
@@ -87,10 +88,21 @@ class AskTests(unittest.TestCase):
 
     CTRL_C = "\x03"    # a real terminal turns it into SIGINT, which Python raises as KeyboardInterrupt
 
-    def ask_with(self, typed: str | None, default: bool) -> tuple[object, str]:
-        """`typed`: what the person types; None for no terminal, CTRL_C for Ctrl-C."""
+    def ask_with(self, typed: str | None, default: bool, ctrl_c_after: str = "") -> tuple[object, str]:
+        """`typed`: what the person types; None for no terminal, CTRL_C for Ctrl-C while `ask`
+        reads. `ctrl_c_after`: "write" or "flush" for a Ctrl-C that lands earlier, right after the
+        question is written or flushed."""
         shown = io.StringIO()
         shown.close = lambda: None              # keep what was shown readable after the with block
+        if ctrl_c_after:
+            real = getattr(shown, ctrl_c_after)
+
+            def interrupted(*args):
+                setattr(shown, ctrl_c_after, real)      # once: what ask writes after the Ctrl-C must get through
+                real(*args)
+                raise KeyboardInterrupt
+
+            setattr(shown, ctrl_c_after, interrupted)
 
         def fake_open(path, mode="r"):
             self.assertEqual(path, "/dev/tty")  # never stdin
@@ -120,6 +132,14 @@ class AskTests(unittest.TestCase):
 
     def test_ctrl_c_says_no_and_ends_the_question_s_line(self):
         self.assertEqual(self.ask_with(self.CTRL_C, default=True), (False, "Proceed? [Y/n] \n"))
+
+    def test_ctrl_c_between_showing_the_question_and_reading_the_answer_says_no_too(self):
+        for after in ("write", "flush"):
+            with self.subTest(ctrl_c_after=after):
+                answer: object = "Ctrl-C escaped ask()"
+                with contextlib.suppress(KeyboardInterrupt):    # escaping, it would stop the whole test run
+                    answer = self.ask_with("y\n", default=True, ctrl_c_after=after)
+                self.assertEqual(answer, (False, "Proceed? [Y/n] \n"))
 
 
 class CandidatesEndsOnFail(unittest.TestCase):

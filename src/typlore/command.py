@@ -62,9 +62,9 @@ def ask(question: str, default: bool) -> bool | None:
     """
     try:
         with open("/dev/tty", "w") as out, open("/dev/tty") as answers:  # a tty can't be opened "r+"
-            out.write(f"{question} [{'Y/n' if default else 'y/N'}] ")
-            out.flush()
             try:
+                out.write(f"{question} [{'Y/n' if default else 'y/N'}] ")
+                out.flush()
                 line = answers.readline()
             except KeyboardInterrupt:
                 out.write("\n")     # the terminal shows ^C after the question: what follows gets its own line
