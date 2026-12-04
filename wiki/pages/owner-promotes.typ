@@ -23,7 +23,7 @@
   slug: "owner-promotes",
   title: "Why does the agent write drafts instead of pages?",
   layer: "L1",
-  commit: "5a6269c9c6e77a030a6a791e1c0596268ab5a5fc",
+  commit: "8111b8e2a335ce1f82b8dfa991cf5cc7a0946f0f",
   summary: "Nothing an agent writes reaches the wiki unread: it drafts, and only the owner promotes.",
   up: <what-is-typlore>,
   down: (<check-run>,),

@@ -4,11 +4,11 @@
   slug: "python-package",
   title: "Where does each command live in typlore's Python package?",
   layer: "L3",
-  commit: "5a6269c9c6e77a030a6a791e1c0596268ab5a5fc",
+  commit: "8111b8e2a335ce1f82b8dfa991cf5cc7a0946f0f",
   summary: "Five entry points in src/typlore, run through uv by five scripts, each ending with PASS or FAIL.",
   up: <check-run>,
 )[
-  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `5a6269c`])[
+  #answer(scope: [The package `src/typlore` and `scripts/`, at commit `8111b8e`])[
     The package `typlore` gives five commands, and each ends with one PASS or FAIL line.#src("pyproject.toml", lines: (12, 17)) #src("src/typlore/command.py", lines: (1, 3))
 
     - It needs Python 3.11 or newer, and one library: svgelements.#src("pyproject.toml", lines: (7, 10)) `layout.py`, which finds labels and boxes that collide in a page's diagrams, measures them with it.#src("src/typlore/layout.py", lines: 1) #src("src/typlore/layout.py", lines: (18, 19))

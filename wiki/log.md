@@ -113,3 +113,14 @@
 - typst-library (changed)
 - using-typlore (changed)
 - what-is-typlore (changed)
+
+## [2026-12-04] update | typlore at 8111b8e
+- Pages: check-run, owner-promotes, python-package and using-typlore moved from 5a6269c to 8111b8e (the comment and test audit's wave 2, U76 to U87: U87 changed `src/typlore/command.py`, which these four cite; the other units changed only tests, which no page cites), as drafts in candidates/. Every cited range was compared at 8111b8e with its text at 5a6269c: 260 of 261 citations kept their lines and text. One changed: using-typlore cited `command.py` line 65, the `out.write(…)` of `ask`, which U87 moved into a `try:` as line 66 (same words, four more spaces); the citation now names 66. Answer scopes of check-run and python-package name 8111b8e. The other 7 pages stay at 5a6269c: nothing they cite changed.
+- Check: drafts check PASS (11 pages, 261 citations, 1 warning: the pending claim); strict check and build of a scratch copy with the drafts promoted and the verdict recorded: PASS, 0 warnings
+- Review: one claim id changed, because its cited line's indent did (using-typlore, the promote example: 98dc5aeebc becomes af9c3a160c); a fresh reviewer judged it supported. 216 cited claims: 216 supported, 0 pending
+
+## [2026-12-04] promote | 4 drafts
+- check-run (changed)
+- owner-promotes (changed)
+- python-package (changed)
+- using-typlore (changed)

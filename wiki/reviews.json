@@ -298,14 +298,14 @@
       "claim": "`wiki/typlore/scripts/candidates.sh wiki list # new or changed drafts, with titles wiki/typlore/scripts/candidates.sh wiki promote # move them all into wiki/pages/`",
       "source": "README.md:59-60@0952428"
     },
-    "98dc5aeebc": {
+    "af9c3a160c": {
       "verdict": "supported",
       "note": "",
-      "by": "claude reviewer A (fresh subagent)",
-      "date": "2026-11-28",
+      "by": "claude reviewer (fresh subagent, sonnet)",
+      "date": "2026-12-04",
       "page": "using-typlore",
       "claim": "`{slug} ({layer}): {title}. new page Promote these {n} drafts into pages/? [y/N] y promoted into pages/: {slugs} next: scripts/check.sh {wiki}, then review the new claims (scripts/review.sh {wiki} pending) PASS`",
-      "source": "src/typlore/candidates.py:65-67@0952428, src/typlore/candidates.py:197-197@0952428, src/typlore/command.py:69-69@0952428, src/typlore/candidates.py:213-215@0952428"
+      "source": "src/typlore/candidates.py:65-67@8111b8e, src/typlore/candidates.py:197-197@8111b8e, src/typlore/command.py:66-66@8111b8e, src/typlore/candidates.py:213-215@8111b8e"
     },
     "1ee6d35549": {
       "verdict": "supported",

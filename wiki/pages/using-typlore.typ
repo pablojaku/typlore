@@ -4,7 +4,7 @@
   slug: "using-typlore",
   title: "How does a project get its own typlore wiki?",
   layer: "L0",
-  commit: "5a6269c9c6e77a030a6a791e1c0596268ab5a5fc",
+  commit: "8111b8e2a335ce1f82b8dfa991cf5cc7a0946f0f",
   summary: "Add typlore to the repository, give the agent the skill, approve its drafts, then build.",
   down: (<owner-promotes>,),
 )[
@@ -39,7 +39,7 @@
         next: scripts/check.sh {wiki}, then review the new claims (scripts/review.sh {wiki} pending)
       PASS
       ```
-      #src("src/typlore/candidates.py", lines: (65, 67)) #src("src/typlore/candidates.py", lines: 197) #src("src/typlore/command.py", lines: 65) #src("src/typlore/candidates.py", lines: (213, 215))
+      #src("src/typlore/candidates.py", lines: (65, 67)) #src("src/typlore/candidates.py", lines: 197) #src("src/typlore/command.py", lines: 66) #src("src/typlore/candidates.py", lines: (213, 215))
     ]
 
     The question's default is no. Pressing Enter alone leaves every draft where it was.#src("src/typlore/candidates.py", lines: (137, 140)) #src("src/typlore/command.py", lines: (74, 77)) #src("src/typlore/candidates.py", lines: (197, 199))
