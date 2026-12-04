@@ -87,6 +87,7 @@ class TablesAndFigures(unittest.TestCase):
 
     def test_a_marker_on_its_own_line_claims_the_paragraph_or_the_whole_list_before_it(self):
         for before, claim in (("<p>Fact.</p>", "Fact."),
+                              ("<p>First.</p><p>Second.</p>", "Second."),
                               ("<ul><li>A</li><li>B</li></ul>", "A\nB"),
                               ("<ul><li>A<ul><li>B</li></ul></li></ul>", "A\nB")):
             with self.subTest(before=before):
