@@ -139,6 +139,12 @@ class SourcePages(unittest.TestCase):
         self.assertEqual(name_clashes([(a, "n" * 251)]), [
             (a, "n" * 251, "n" * 251 + ": a name in it, nnnnnnnnnnnnnnnnnnnnnnnn..., is longer than 255 bytes")])
 
+    def test_the_limit_counts_bytes_so_a_name_of_two_byte_letters_is_too_long_at_126(self):
+        a, e = "a" * 40, "\u00e9"                                             # é: 2 bytes in UTF-8
+        self.assertEqual(name_clashes([(a, e * 125)]), [])                    # with ".html": 255 bytes
+        self.assertEqual(name_clashes([(a, e * 126)]), [
+            (a, e * 126, e * 126 + ": a name in it, " + e * 24 + "..., is longer than 255 bytes")])
+
     def test_a_folder_name_too_long_anywhere_in_a_path_is_named_by_its_first_24_characters(self):
         a, path = "a" * 40, "a/" + "n" * 256 + "/f.md"
         self.assertEqual(name_clashes([(a, path)]), [
