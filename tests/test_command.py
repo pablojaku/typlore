@@ -123,7 +123,8 @@ class AskTests(unittest.TestCase):
 
     def test_y_or_yes_says_yes_and_anything_else_says_no(self):
         for default in (False, True):
-            for typed, expected in (("y\n", True), ("YES\n", True), ("n\n", False), ("sure\n", False)):
+            for typed, expected in (("y\n", True), ("YES\n", True), ("n\n", False), ("sure\n", False),
+                                    ("yeah\n", False)):
                 with self.subTest(typed=typed, default=default):
                     self.assertEqual(self.ask_with(typed, default=default)[0], expected)
 
